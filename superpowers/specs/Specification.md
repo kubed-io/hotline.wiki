@@ -1,0 +1,44 @@
+# The Hotline spec
+
+What Hotline does, one area per file. Each requirement is numbered, says one thing, and is true of
+the code unless it is tagged *(proposed)*. An agent that reads every file here can build the
+server: the requirements and use cases are in the area files.
+
+The spec holds the present only. Why a requirement is the way it is, what was verified to settle
+it, and what it replaced are in the dated designs and plans in [plans/](../plans/). The first is
+[2026-12-03-hotline-design](2026-12-03-hotline-design), which every requirement here was split from.
+
+## What Hotline is
+
+Hotline (`kubed-hotline`, package `kubed.hotline`, CLI `hotline`, image `kubed/hotline`) is an
+agent switchboard built on `kubed-mcp`. It serves MCP and A2A 1.0 to callers, consumes agentic
+backends through config-driven adapters, and normalizes every backend into one A2A-shaped model of
+agents, tasks, contexts, messages and artifacts.
+
+## Areas
+
+| Area | IDs | Covers |
+|---|---|---|
+| [Package](package.md) | PKG | The distribution, namespace, Python range, the dependency on `kubed-mcp`, extras, the image |
+| [Config](config.md) | CFG | The config file and its sections, agents, env and flags, the schema, the CLI |
+| [Domain](domain.md) | DOM | Agent cards, task states and their wire names, parts, messages, artifacts, pending inputs, task and context records |
+| [State](state.md) | STA | Records in the `kubed-mcp` store, indexes, waiting on the bus, turns as Docket work, cancel, redelivery, shutdown |
+| [Backends](backends.md) | BCK | The `AgentBackend` protocol and the `openai_responses` adapter: continuity, approvals, errors, cancellation |
+| [MCP surface](mcp-surface.md) | MCP | Request headers, the tools and their visibility, schemas and validation, the two execution paths, MCP tasks, resources, instructions, errors |
+| [A2A](a2a.md) | A2A | Protocol version, Agent Cards, the JSON-RPC endpoints and methods, blocking, streaming, error codes |
+| [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
+| [Peers](peers.md) | PEER | Interactive sessions as agents: registration, inboxes, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
+
+An area file avoids the names of the wiki's top-level pages (`Home`, `Architecture`, `Tools`,
+`Spec`). A GitHub wiki addresses a page by its basename, ignoring case and folder.
+
+## Ids and rules
+
+- An id is the area's prefix and a number: `CFG-3`. Numbers count up within an area and are never
+  reused; a removed requirement leaves a gap.
+- **A behaviour change updates its spec file in the same pull request.**
+- **Proposed work is written here as *(proposed)*** and loses the mark when it ships.
+- **Statements only.** No dates, issue numbers or "used to". Requirements from `kubed-mcp`'s own
+  spec are cited by their ids there (`STO-6`, `BUS-4`, `TSK-9`, `QUE-10`).
+- **Public repo:** no hostnames or personal names. The maintainer is Dr K; examples use
+  `example.com`.

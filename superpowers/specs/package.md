@@ -1,0 +1,46 @@
+# Package
+
+The distribution, what it depends on, and the image it ships as.
+
+## Use cases
+
+- A developer installs the wheel and runs `hotline` with no config, and gets a working server on
+  `memory://`.
+- An operator runs the image with one env var pointing at Redis and two replicas share every task.
+
+## The distribution
+
+**PKG-1.** The distribution is `kubed-hotline`; the import package is `kubed.hotline`; the CLI is
+`hotline`; the image is `kubed/hotline`.
+
+**PKG-2.** `kubed/` is a PEP 420 namespace with no `__init__.py`. Every subpackage under
+`kubed/hotline` is listed in `[tool.setuptools].packages`. `tests/test_packaging.py` enforces both.
+
+**PKG-3.** Python 3.11 is the floor. Pull requests test 3.11 and 3.14; `main` and releases sweep
+3.11 to 3.14.
+
+**PKG-4.** FastMCP and MCP names are imported through `kubed.mcp`, never from `fastmcp` directly.
+`kubed-mcp` owns the FastMCP pin.
+
+## Dependencies
+
+**PKG-5.** *(proposed)* Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
+extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket already requires
+`redis`. The range is the release that ships `kubed-mcp`'s store, tasks component and bus (its
+STO, TSK and BUS areas). Until then it is `kubed-mcp>=0.8.0,<0.9`.
+
+**PKG-6.** *(proposed)* The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
+base dependency; `test_packaging` holds the two ranges equal.
+
+**PKG-7.** *(proposed)* `httpx` is a declared runtime dependency (the backends call it directly).
+
+**PKG-8.** *(proposed)* A clean wheel install carries no `pyroscope`.
+
+## The image
+
+**PKG-9.** The image runs as a non-root user and installs the runtime requirements that
+`scripts/requirements.py` exports from `pyproject.toml`, plus the `telemetry` extra.
+
+**PKG-10.** *(proposed)* The image sets no `TRANSPORT`, `HOST` or `PORT` environment. Env beats a
+mounted `config.yaml` in `kubed-mcp`'s precedence, so a baked default would shadow the file;
+defaults live in the config classes.

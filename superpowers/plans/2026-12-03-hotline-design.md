@@ -1,8 +1,8 @@
-# Hotline — Design Specification
+# Hotline design (2026-12-03)
 
-> **Status:** Draft for review (Superpowers design spec). Covers the full Hotline architecture, the exact MCP and A2A 1.0 interfaces, the brand-agnostic OpenAI Responses backend (Epic 1), the interactive peer/hook layer for Claude Code, Antigravity (`agy`), and Codex CLI (Epic 2), the MCP Tasks (`io.modelcontextprotocol/tasks`) deep dive, and what Hotline takes from `kubed-mcp` (`quick-mcp`).
+> **History.** The first design for Hotline, written by the antigravity agent and reviewed and corrected on 2026-12-03 (section 12 logs each change with its source). Its requirements now live, numbered and present-tense, in [the spec](Specification): package (PKG), config (CFG), domain (DOM), state (STA), backends (BCK), MCP surface (MCP), A2A, HTTP and peers (PEER). This page keeps the reasoning, the verified provider facts, the candidates for quick-mcp (section 4) and the review log; where it and the spec differ, the spec wins.
 >
-> **Reviewed 2026-12-03** against the A2A 1.0.1 spec and `a2a.proto`, `kubed-mcp` 0.8.0 / FastMCP 4.2.6 / `fastmcp-tasks` 4.2.6 / pydocket 0.33.2 as installed, n8n's agent webhook channel source and tests (`n8n-io/n8n` main), OpenAI's MCP-tools and background-mode guides, and quick-mcp's Epic 8 store, bus and queue design. The review's corrections are folded in; [§12](#12-review-log) lists what changed and why.
+> **Overtaken since:** the heartbeat in section 6 is `kubed-mcp`'s `heartbeat` (TSK-10 to TSK-12, quick-mcp#114). Of the section 4 candidates, Dr K picked OpenAPI, `/health` and docs generation (one quick-mcp epic) and the CLI and logging (a foundations epic); identity and masking are held, `requirements.py` is parked.
 
 ---
 

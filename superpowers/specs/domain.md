@@ -1,0 +1,84 @@
+# Domain
+
+The model every backend is normalized into, shaped on A2A 1.0 (`a2a.proto`, v1.0.1). Lives in
+`kubed/hotline/domain/`. How each type is stored is [state](state.md); how it is written on each
+wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
+
+## Agent cards
+
+**DOM-1.** *(proposed)* An `AgentCard` is one directory entry:
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | slug | CFG-8's rule; unique across configured agents and (later) live peers |
+| `title` | `str` | Defaults to `name` |
+| `description` | `str` | Routing description shown to callers and models |
+| `kind` | `Literal["openai_responses", "peer", "a2a", "webhook", "github_dispatch"]` | The adapter |
+| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a peer's comes from its heartbeat (PEER) |
+| `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
+| `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
+| `metadata` | `dict` | Display only; never a credential or an internal URL |
+
+**DOM-2.** *(proposed)* An agent with no configured skills gets one, `{id: "default", name: title,
+description}`, because A2A requires `skills`.
+
+**DOM-3.** *(proposed)* `capabilities.streaming` is always `true`: it is what Hotline offers
+callers (A2A-10), not what the backend does. Whether the backend streams is
+`metadata.backend_streaming`. `push_notifications` is `false`. `multi_turn` and `approvals` are
+`true` for `openai_responses`.
+
+## Task states
+
+**DOM-4.** *(proposed)* A task is in one of these states, written three ways:
+
+| Domain and MCP JSON | A2A 1.0 wire | MCP tasks extension `status` | Terminal |
+|---|---|---|---|
+| `submitted` | `TASK_STATE_SUBMITTED` | `working` | no |
+| `working` | `TASK_STATE_WORKING` | `working` | no |
+| `input_required` | `TASK_STATE_INPUT_REQUIRED` | `input_required` | no (interrupted) |
+| `completed` | `TASK_STATE_COMPLETED` | `completed` | yes |
+| `failed` | `TASK_STATE_FAILED` | `failed` | yes |
+| `cancelled` | `TASK_STATE_CANCELED` | `cancelled` | yes |
+
+The A2A spelling has one L. A2A's `TASK_STATE_REJECTED` and `TASK_STATE_AUTH_REQUIRED` are not
+produced by any current backend.
+
+## Parts, messages, artifacts, pending inputs
+
+**DOM-5.** *(proposed)* A `Part` is a `TextPart` (`{kind: "text", text}`) or a `DataPart`
+(`{kind: "data", data, mime_type}`). On the A2A wire a part has no `kind`: it is `{"text": …}` or
+`{"data": …, "mediaType": …}`.
+
+**DOM-6.** *(proposed)* A `Message` is `{message_id, role: "user" | "agent", parts, created_at}`
+(A2A roles `ROLE_USER` / `ROLE_AGENT`). An `Artifact` is `{artifact_id, name, parts, metadata}`.
+
+**DOM-7.** *(proposed)* A `PendingInput` is `{input_id, kind: "approval" | "question", prompt,
+options, metadata}`. A task can carry several at once.
+
+## Records
+
+**DOM-8.** *(proposed)* A `TaskRecord` has:
+
+| Field | Type | Notes |
+|---|---|---|
+| `task_id` | `str` | `tsk_` + a ULID or UUIDv7 |
+| `context_id` | `str` | `ctx_` + a ULID; groups the turns of one conversation |
+| `agent` | `str` | The target agent's `name` |
+| `caller` | `str` | MCP-1's identity, or `a2a` |
+| `state` | DOM-4 | |
+| `version` | `int` | +1 on every write |
+| `turn` | `int` | The turn running or last run, from 1 |
+| `runner_key` | `str \| None` | The Docket key running the current turn (STA-9) |
+| `status_message` | `str \| None` | Short progress or error summary, sanitized (BCK-15) |
+| `messages` | `list[Message]` | In order |
+| `artifacts` | `list[Artifact]` | |
+| `pending_inputs` | `list[PendingInput]` | Non-empty exactly when `state == "input_required"` |
+| `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
+| `created_at`, `updated_at` | ISO-8601 UTC | |
+
+**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent, context_id)` and holds
+`{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
+another's backend conversation by guessing a `context_id`.
+
+**DOM-10.** *(proposed)* A caller's reply text is the concatenation of the text parts of the task's
+latest `agent` message, or `null` when there is none.

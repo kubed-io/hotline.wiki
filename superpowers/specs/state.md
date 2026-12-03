@@ -1,0 +1,85 @@
+# State
+
+Where tasks and contexts are kept, how a waiter learns of a change, and where a backend turn runs.
+Hotline writes no store, bus or queue of its own: it uses `kubed-mcp`'s `Store` (STO-1 to STO-14),
+`Bus` (BUS-1 to BUS-7), Docket through the tasks component (TSK, QUE-1 to QUE-3, QUE-10) and, for
+peers, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
+
+## Use cases
+
+- Two replicas share one Redis: a task started on one is read, woken and cancelled from the other.
+- A replica dies mid-turn; the caller gets a clear failure, and the agent never receives the
+  message twice.
+- A developer runs one process on `memory://` and every behaviour is the same.
+
+## Records and keys
+
+**STA-1.** *(proposed)* Records are JSON values in the `Store` (STO-5), under the store's prefix:
+
+| Key | Value | Expiry |
+|---|---|---|
+| `task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
+| `ctx:<caller>:<agent>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
+| `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
+| `idx:ctx:<caller>:<agent>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
+
+**STA-2.** *(proposed)* Every change to a record is a `Store.update` (STO-6), so two writers never
+lose each other's change; `version` is raised inside the mutator. Creation is `Store.put`.
+
+**STA-3.** *(proposed)* Creating a task writes the record, then prepends it to both indexes. An
+index entry whose task has expired reads as missing through `Store.get_many` and is dropped the
+next time that index is updated. A caller with more than 500 live tasks lists the newest 500.
+
+**STA-4.** *(proposed)* No request path calls `Store.keys()` (STO-9).
+
+## Waiting
+
+**STA-5.** *(proposed)* Every task write passes `notify=True` (BUS-5). A wait for a change is
+`Bus.wait_for(f"changed:task:{task_id}", check, timeout=…)` (BUS-4), where `check` reads the record
+and returns it when `version` is past the caller's, or the state is terminal or `input_required`,
+and `None` otherwise. Listening starts before the first check, so no change is missed.
+
+## Turns
+
+**STA-6.** *(proposed)* A turn is one outbound backend exchange: the first message, a follow-up,
+or one approval answer. Each turn runs as Docket work, never in a request handler or an in-process
+task group.
+
+**STA-7.** *(proposed)* Where a turn runs:
+- an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
+  execution, and never enqueues a second task to wait on (QUE-10);
+- every other front door enqueues `turn(task_id, turn)` with key `turn:<task_id>:<turn>` and waits
+  on the bus in the request.
+
+**STA-8.** *(proposed)* The turn function is registered with `TasksComponent(work=[turn])`
+(TSK-9), so every replica's worker can run it.
+
+**STA-9.** *(proposed)* A turn claims the task before it sends: one `Store.update` sets
+`runner_key` to the runner's Docket key and `turn` to its number, only when no other runner holds
+the task. It sets `backend_state.sent_turn` just before the POST, and clears `runner_key` when the
+turn ends.
+
+**STA-10.** *(proposed)* A new task's id exists before its work is deferred. `carry=` (TSK-6) mints
+`tsk_…` for each request that may start a task and carries it as `hotline-carried-task`; path A
+creates the record under that id or finds it. Other paths create the record before enqueueing.
+
+**STA-11.** *(proposed)* A runner that finds `runner_key` equal to its own key and `sent_turn`
+equal to `turn` with no result is a redelivery (QUE-2's at-least-once). It marks the task
+`failed` with `interrupted by a restart; send again` and does not send the message again. When
+`sent_turn` is behind `turn`, nothing was sent, and it sends.
+
+**STA-12.** *(proposed)* `tasks.concurrency` defaults to `20` (CFG-5): one worker slot per running
+turn.
+
+## Cancel and shutdown
+
+**STA-13.** *(proposed)* A cancel, from any replica, sets `state = "cancelled"` through
+`Store.update` unless the task is already terminal, then calls `docket.cancel(runner_key)`. Of a
+cancel racing a completion, whichever writes first wins, and the other sees its state.
+
+**STA-14.** *(proposed)* `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
+replica can't finish within the drain `failed`, with a message saying the server stopped, so no
+caller polls a task nobody runs.
+
+**STA-15.** *(proposed)* With `redis://`, an unreachable Redis fails the boot (STO-10). Running
+more than one replica on `memory://` is a misconfiguration; HTTP-1 reports the scheme so it shows.

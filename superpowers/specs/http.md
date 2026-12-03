@@ -1,0 +1,29 @@
+# HTTP
+
+The plain HTTP routes besides `/mcp` and the A2A routes: readiness, the roster, and the OpenAPI
+document that describes them.
+
+## Use cases
+
+- A Kubernetes probe reads `/health`; a person reads it to see which store and which agents are up.
+- A plugin mod reads the roster without an MCP handshake.
+
+## Routes
+
+**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* Its body is
+`{status: "ok", service: "hotline", version, store: {scheme, status}, agents: {<name>: {kind,
+status}}}`. The store's URL never appears.
+
+**HTTP-2.** *(proposed)* `GET /agents` is the roster as JSON: the cards of `list_agents` with
+`status: all`, for callers that don't speak MCP.
+
+## The OpenAPI document
+
+**HTTP-3.** *(proposed)* `GET /openapi.yaml` and `GET /openapi.json` are an OpenAPI 3.1 document
+for `/health`, `/agents`, the Agent Card routes and (with peers) the `/peers/*` and `/hooks/*`
+routes. `scripts/generate_openapi.py` writes the committed copy and `--check` fails on drift; CI
+lints it with Redocly.
+
+**HTTP-4.** *(proposed)* `scripts/generate_wiki.py` renders `Tools.md` from the live server,
+`Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI document, and
+`--check` fails when one is stale.
