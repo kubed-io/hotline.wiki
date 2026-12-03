@@ -10,7 +10,9 @@ document that describes them.
 
 ## Routes
 
-**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* Its body is
+**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* It is `kubed-mcp`'s health route
+(HLT-1 to HLT-8): the store and the agents report through their components' `health()`, and backend
+reachability through `ready()`. Its body is
 `{status: "ok", service: "hotline", version, store: {scheme, status}, agents: {<name>: {kind,
 status}}}`. The store's URL never appears.
 
@@ -19,11 +21,13 @@ status}}}`. The store's URL never appears.
 
 ## The OpenAPI document
 
-**HTTP-3.** *(proposed)* `GET /openapi.yaml` and `GET /openapi.json` are an OpenAPI 3.1 document
+**HTTP-3.** *(proposed)* Every route is declared with `kubed-mcp`'s
+`@mcp.route(method, path, body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's
+JSON-RPC body is a raw JSON Schema), and `kubed-mcp` serves the document. `GET /openapi.yaml` and
+`GET /openapi.json` are an OpenAPI 3.1 document
 for `/health`, `/agents`, the Agent Card routes and (with peers) the `/peers/*` and `/hooks/*`
-routes. `scripts/generate_openapi.py` writes the committed copy and `--check` fails on drift; CI
-lints it with Redocly.
+routes. The committed copy is written and checked by `kubed-mcp`'s generator; CI lints it with Redocly.
 
-**HTTP-4.** *(proposed)* `scripts/generate_wiki.py` renders `Tools.md` from the live server,
+**HTTP-4.** *(proposed)* `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the live server,
 `Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI document, and
 `--check` fails when one is stale.

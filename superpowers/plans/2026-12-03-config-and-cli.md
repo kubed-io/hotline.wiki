@@ -12,7 +12,7 @@
 
 **Spec:** `wiki/superpowers/specs/package.md` (PKG-6, PKG-7, PKG-10) and `wiki/superpowers/specs/config.md` (CFG-1 to CFG-4, CFG-6 to CFG-12). Reasoning: `wiki/superpowers/plans/2026-12-03-hotline-design.md` §3 and §10 (sub-issue 1).
 
-**Not in this plan.** CFG-5 (`HotlineTasks`) and the `store` and `tasks` sections are `kubed-mcp`'s and arrive with quick-mcp Epic 8's release (kubed-io/quick-mcp#109), which is not out. Until then the composed config has neither, a `store:` key fails the load like any unknown key, and CFG-4 keeps its *(proposed)* mark. Sub-issue 2 moves the dependency to that release (PKG-5).
+**Not in this plan.** CFG-5 (`HotlineTasks`) and the `store` and `tasks` sections are `kubed-mcp`'s and arrive with quick-mcp Epic 8's release (kubed-io/quick-mcp#109), which is not out. Until then the composed config has neither, a `store:` key fails the load like any unknown key, and CFG-4 keeps its *(proposed)* mark. Sub-issue 2 moves the dependency to that release (PKG-5). Task 4's own argument parsing is temporary: when quick-mcp#123 ships `kubed-mcp`'s `Cli`, `main.py` becomes `cli = Cli("hotline", …)` and the parsing goes; keep it small and don't build on it.
 
 ## Global Constraints
 

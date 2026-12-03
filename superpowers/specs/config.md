@@ -82,6 +82,11 @@ A `default_agent` that names no configured agent fails the load.
 
 ## The CLI
 
+The CLI becomes `kubed-mcp`'s `Cli("hotline", build=…, sections=…, components=…)` (its CLI area,
+CLI-1 to CLI-8) once that ships, with the script entry `hotline = "kubed.hotline.main:cli"`;
+Hotline's own argument parsing goes then. CFG-10 to CFG-12 hold either way. With it, the log level
+moves from `serving.log_level` to `logging.level` (still `LOG_LEVEL`, its LOG area).
+
 **CFG-10.** *(proposed)* `hotline [serve] [flags]` serves; `serve` is the default subcommand, so
 `hotline --port 9000` and `hotline serve --port 9000` are the same.
 
