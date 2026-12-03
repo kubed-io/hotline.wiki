@@ -36,6 +36,10 @@ base dependency; `test_packaging` holds the two ranges equal.
 
 **PKG-8.** *(proposed)* A clean wheel install carries no `pyroscope`.
 
+**PKG-11.** *(proposed)* The distribution registers its backends in the entry-point group
+`backends.hotline.kubed.io` (BCK-20). Entry points exist only in an installed distribution, so a
+checkout is run after `pip install -e .`, never from a bare `PYTHONPATH`.
+
 ## The image
 
 **PKG-9.** The image runs as a non-root user and installs the runtime requirements that

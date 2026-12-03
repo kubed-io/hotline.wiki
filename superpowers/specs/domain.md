@@ -13,7 +13,7 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 | `name` | slug | CFG-8's rule; unique across configured agents and (later) live peers |
 | `title` | `str` | Defaults to `name` |
 | `description` | `str` | Routing description shown to callers and models |
-| `kind` | `Literal["openai_responses", "peer", "a2a", "webhook", "github_dispatch"]` | The adapter |
+| `kind` | `str` | The backend's kind (BCK-20), or `peer` for a live session |
 | `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a peer's comes from its heartbeat (PEER) |
 | `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
@@ -22,10 +22,10 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 **DOM-2.** *(proposed)* An agent with no configured skills gets one, `{id: "default", name: title,
 description}`, because A2A requires `skills`.
 
-**DOM-3.** *(proposed)* `capabilities.streaming` is always `true`: it is what Hotline offers
-callers (A2A-10), not what the backend does. Whether the backend streams is
-`metadata.backend_streaming`. `push_notifications` is `false`. `multi_turn` and `approvals` are
-`true` for `openai_responses`.
+**DOM-3.** *(proposed)* `capabilities` is the backend's (BCK-22). `streaming` is `true` by
+default: it is what Hotline offers callers (A2A-10), not what the backend does. Whether the backend
+streams is `metadata.backend_streaming`. `push_notifications` is `false`. `multi_turn` and
+`approvals` are `true` for `openai_responses`.
 
 ## Task states
 

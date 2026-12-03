@@ -1,577 +1,665 @@
-> **History.** Planned 2026-12-03 from the spec; nothing built yet.
+> **History.** Planned 2026-12-03 from the spec. Revised the same day after the skeleton was built (see `2026-12-03-skeleton.md`): the packaging, the sections and the CLI exist, so this plan now fills the `TODO(kubed-io/hotline#3)` blanks and commits the schema and the example.
 
 # Config and CLI Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use skill://superpowers/subagent-driven-development/SKILL.md (recommended) or skill://superpowers/executing-plans/SKILL.md to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Hotline loads one composed config (file, env, flags) through `kubed-mcp` 0.8, with its own `hub`, `a2a` and `agents` sections, and the `hotline` CLI serves it, prints its schema, and fails a bad config in one line.
+**Goal:** A config that breaks one of the spec's rules fails the load naming the rule: an unset or empty env reference, a URL with a credential or no HTTP scheme, a `max_wait` below `default_wait`, a `default_agent` that isn't configured, two agents with one name. The repo commits the config's JSON Schema and an example that loads.
 
-**Architecture:** `kubed/hotline/config.py` declares Hotline's sections as `@config` pydantic models and wraps `kubed-mcp`'s `load_config` and `config_schema`; `main.py` splits a `serve | schema` word off argv (mcp-kb's `split_command`) and hands every other token to the loader; `create_app` builds `QuickMCP` from the loaded config. The image stops baking serving env, so the defaults live in the `serving` subclass.
+**Architecture:** The skeleton already declares everything. `kubed/hotline/config.py` holds the sections: `HubSettings`, `A2ASettings` and the root `HotlineConfig`, each taken by a component in `kubed/hotline/components.py`, and `HotlineServing`, which replaces `kubed-mcp`'s `serving` through `SECTIONS`. An agent entry's models are the backends': `AgentConfig`, `HttpAgentConfig`, `AgentAuth` and `EnvRef` in `kubed/hotline/backends/base.py`, `OpenAIResponsesAgent` in `kubed/hotline/backends/openai_responses.py`. `kubed-mcp`'s `load_config` composes and loads them, and `kubed.hotline.main:cli` (a `Cli`, `kubed/hotline/upstream/cli.py`) is the entry point. Each blank is a pydantic validator on the model that owns the field. A validator raises `ValueError`, and `kubed-mcp` reports its text under the item's path and source.
 
-**Tech Stack:** Python 3.11+, `kubed-mcp` 0.8 (`config`, `Field`, `load_config`, `config_schema`, `ServingSettings`, `LoadedConfig`, `QuickMCP`), pydantic 2, pytest.
+**Tech Stack:** Python 3.11+, `kubed-mcp` 0.8 (`load_config`, `config`, `Field`), pydantic 2 (`field_validator`, `model_validator`, `AfterValidator`), pytest.
 
-**Spec:** `wiki/superpowers/specs/package.md` (PKG-6, PKG-7, PKG-10) and `wiki/superpowers/specs/config.md` (CFG-1 to CFG-4, CFG-6 to CFG-12). Reasoning: `wiki/superpowers/plans/2026-12-03-hotline-design.md` §3 and §10 (sub-issue 1).
+**Spec:** `wiki/superpowers/specs/package.md` (PKG-6, PKG-7, PKG-10) and `wiki/superpowers/specs/config.md` (CFG-1 to CFG-3, CFG-6 to CFG-12). Reasoning: `wiki/superpowers/plans/2026-12-03-hotline-design.md` §3 and §10 (sub-issue 1). What the skeleton built: `wiki/superpowers/plans/2026-12-03-skeleton.md`.
 
-**Not in this plan.** CFG-5 (`HotlineTasks`) and the `store` and `tasks` sections are `kubed-mcp`'s and arrive with quick-mcp Epic 8's release (kubed-io/quick-mcp#109), which is not out. Until then the composed config has neither, a `store:` key fails the load like any unknown key, and CFG-4 keeps its *(proposed)* mark. Sub-issue 2 moves the dependency to that release (PKG-5). Task 4's own argument parsing is temporary: when quick-mcp#123 ships `kubed-mcp`'s `Cli`, `main.py` becomes `cli = Cli("hotline", …)` and the parsing goes; keep it small and don't build on it.
+**Not in this plan.** CFG-5 (`HotlineTasks`) and the `store` and `tasks` sections are `kubed-mcp`'s and arrive with quick-mcp Epic 8's release (kubed-io/quick-mcp#109); until then a `store:` key fails the load like any unknown key, and CFG-4 keeps its *(proposed)* mark. The CLI itself is done: `Cli` serves, prints the schema and the help, and exits 2 on a config that doesn't load (`tests/test_main.py`). Which agent `/a2a` serves when `a2a.default_agent` is unset is `A2A.default_agent` (`kubed/hotline/a2a/service.py`, kubed-io/hotline#7); this plan only checks a name that is given.
 
 ## Global Constraints
 
-- `kubed-mcp>=0.8.0,<0.9` in `[project].dependencies`, and `kubed-mcp[telemetry]` in the same range in the `telemetry` extra.
+- Run everything after `pip install -e ".[test]"`: the backends are entry points, which exist only in an installed distribution (PKG-11).
 - Python 3.11 floor: no 3.12+ syntax. `ruff check .` clean at 88 columns.
-- `kubed/` stays a PEP 420 namespace; this plan adds modules, no subpackages.
-- FastMCP and `kubed-mcp` names come from `kubed.mcp`. pydantic is imported directly and so declared.
-- Every Hotline model: `model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)`.
-- A Hotline validator's message never quotes the value: `kubed-mcp` keeps a server's own validator text as written (`_load` docstring).
-- The `hotline:`-prefixed config error is one line, exit code `2` (mcp-kb's code).
+- No new module or subpackage under `kubed/`. `kubed/hotline/config.py` and `kubed/hotline/backends/` import no FastMCP (`tests/test_main.py::test_schema_loads_no_fastmcp` holds this).
+- A check is a validator on the model that owns the field. It raises `ValueError`, and its message never quotes the value: `kubed-mcp` keeps a validator's text as written.
+- Filling a blank deletes its `# TODO(kubed-io/hotline#3): ...` comment. When this plan is done, `grep -rn "hotline#3" kubed/` prints nothing.
+- `tests/test_skeleton.py` asserts no blank of this issue. Leave it as it is.
+- Tests load a config with `create_app({...})`, or with `load_config(...)` as `Cli` calls it. A test never calls `cli` with a config that loads: `serve` then runs the server and the test never returns.
+- **Env references read `os.environ`.** `kubed-mcp` 0.8 validates the composed model with `model_validate(data)` and no context, so a validator cannot see the `environ` mapping given to `load_config` or to `cli(argv, environ)`. The `hotline` script passes no mapping, so both are `os.environ` there. A test sets a referenced variable with `monkeypatch.setenv`, also when it passes its own `environ` (Review Focus 1).
 - Public repo: `example.com` hosts only; no hostnames or personal names.
 - `CHANGELOG.md`: only `[Unreleased]`.
-- Names shared with `2026-12-03-responses-adapter` (its `BackendAgent` and `BackendAuth` protocols read them; keep them exactly): `AgentConfig.name`, `.title` (a `str` after load), `.kind`, `.url` (`str`), `.continuity` (`"previous_response_id" | "conversation"`), `.approvals_url` (`str | None`), `.auth.type` (`"none" | "bearer" | "header"`), `.auth.header`, `.auth.token` (`SecretStr | None` after load), `.model`, `.body`, `.stream`, `.timeout` (`float`).
+- Shared with `2026-12-03-responses-adapter`: both plans edit `kubed/hotline/backends/openai_responses.py`. This plan changes one line there, the type of `OpenAIResponsesAgent.approvals_url`; that plan changes the imports and everything below the class. Either can merge first. The adapter does not rely on this plan's checks: it reads `agent.title or agent.name` and takes a token only when it is a `SecretStr`.
 
 ## Review Focus
 
-1. A `{env: NAME}` token whose variable is set but empty: the load fails naming `NAME`, rather than sending `Bearer ` with nothing after it. (Task 3)
-2. `HOTLINE_AGENTS` holding invalid JSON: `hotline` exits 2 with one line naming `HOTLINE_AGENTS`, no traceback. (Task 4)
-3. `hotline --help` while `CONFIG_FILE` names a missing file: help prints and exits 0, since Package CI runs `hotline --help` on a bare install. (Task 4)
-4. An agent `url` with no scheme (`agents.example.com/responses`) or a non-HTTP one (`ftp://…`): the load fails naming `agents[0].url`. (Task 3)
-5. A `config.yaml` copied from the design, with a `store:` section: the load fails naming `store` until the Epic 8 release. (Task 2)
+1. **Open question.** `{env: NAME}` is read from `os.environ`, not from the `environ` mapping a caller hands `load_config` or `cli`. Nothing in `kubed-mcp` 0.8 carries that mapping to a validator. The alternatives each add machinery: a context variable that the `Cli` stand-in would have to set (a feature `upstream/` must not grow), or resolving after the load in `build`, where a failure escapes the exit-2 path. Accept `os.environ`, or ask quick-mcp for `load_config` to pass its `environ` as validation context? (Task 3)
+2. A `{env: NAME}` token whose variable is set but empty or blank: the load fails naming `NAME`, rather than sending `Bearer ` with nothing after it. (Task 3)
+3. An agent `url` with no scheme (`agents.example.com/responses`) or a non-HTTP one (`ftp://…`): the load fails naming `agents[0].url`, and the value is not in the message. (Task 3)
+4. `A2A_DEFAULT_AGENT=assistant` with no agent configured: the load fails. The line reads `the root section (env A2A_DEFAULT_AGENT): …`, because the check runs on the composed config, not on the `a2a` section. (Task 2)
+5. `config.schema.json` carries every installed backend's fields. Generate it in an environment with only `kubed-hotline` installed. (Task 4)
 
 ---
 
 ### Task 1: Packaging on kubed-mcp 0.8 and an image with no serving env (PKG-6, PKG-7, PKG-10)
 
+**Done with the skeleton.** Nothing to build.
+
 **Files:**
-- Modify: `pyproject.toml` (`[project].dependencies`, `[project.optional-dependencies].telemetry`)
-- Modify: `Dockerfile` (delete the `ENV TRANSPORT=http HOST=0.0.0.0 PORT=8000` instruction; keep `EXPOSE 8000`)
-- Modify: `AGENTS.md` (one bullet under **Learned invariants**)
-- Test: `tests/test_packaging.py`
+- Built: `pyproject.toml` (`kubed-mcp>=0.8.0,<0.9`, the same range in the `telemetry` extra, and `pydantic`, `httpx2`, `anyio`, `starlette` declared), `Dockerfile` (no `TRANSPORT`, `HOST` or `PORT`), `AGENTS.md` (the invariant)
+- Test: `tests/test_packaging.py` (`test_the_telemetry_extra_pins_kubed_mcp_as_the_dependency_does`, `test_direct_imports_are_declared`, `test_the_image_sets_no_serving_env`)
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: the dependency set later tasks import: `kubed-mcp>=0.8.0,<0.9`, `pydantic>=2.12`, `httpx2>=2.10`, `anyio>=4.9` (the backends plan imports `httpx2` and `anyio`; this plan owns the dependency list so the two plans never edit the same hunk).
+- Produces: the dependency set both plans import, and serving defaults in `config.HotlineServing` (`http`, `0.0.0.0`, port `8000`).
 
-- [ ] **Step 1: Write the failing tests**
-
-```python
-from packaging.requirements import Requirement
-from packaging.specifiers import SpecifierSet
-
-
-def _project() -> dict:
-    return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
-
-
-def _named(deps: list[str], name: str) -> Requirement:
-    return next(r for r in map(Requirement, deps) if r.name == name)
-
-
-def test_kubed_mcp_is_0_8_and_the_telemetry_extra_pins_it_the_same() -> None:
-    project = _project()
-    base = _named(project["dependencies"], "kubed-mcp")
-    extra = _named(project["optional-dependencies"]["telemetry"], "kubed-mcp")
-    assert base.specifier == SpecifierSet(">=0.8.0,<0.9")
-    assert "telemetry" in extra.extras
-    assert extra.specifier == base.specifier, "the telemetry extra must pin kubed-mcp as the dependency does"
-
-
-def test_direct_imports_are_declared() -> None:
-    names = {Requirement(d).name for d in _project()["dependencies"]}
-    assert {"httpx2", "pydantic", "anyio", "starlette"} <= names
-
-
-def test_the_image_sets_no_serving_env() -> None:
-    """Env beats a mounted config.yaml, so a baked default would shadow the file."""
-    text = DOCKERFILE.read_text(encoding="utf-8")
-    assert not re.search(r"\b(TRANSPORT|HOST|PORT)=", text)
-```
-
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 1: Verify**
 
 Run: `pytest tests/test_packaging.py -v`
-Expected: the three new tests FAIL (range is `>=0.6.0,<0.7`; `httpx2`, `pydantic`, `anyio` undeclared; `ENV TRANSPORT=http` present).
-
-- [ ] **Step 3: Edit `pyproject.toml` and `Dockerfile`**
-
-`dependencies`: `kubed-mcp>=0.8.0,<0.9`, keep `starlette>=0.48`, add `pydantic>=2.12`, `httpx2>=2.10` and `anyio>=4.9`, each with the repo's one-line "imported directly" comment (`httpx2` and `anyio`: the backends call them; `httpx2` is the client FastMCP's MCP SDK already requires, so no second HTTP client is installed). `telemetry = ["kubed-mcp[telemetry]>=0.8.0,<0.9"]`. In `Dockerfile` delete the three-line `ENV` instruction before `EXPOSE`. `main.py`'s argparse defaults still serve `http` on `0.0.0.0` until Task 4 hands serving to the config. Add to `AGENTS.md` **Learned invariants**: "The image sets no `TRANSPORT`, `HOST` or `PORT`; serving defaults live in `config.py`'s `HotlineServing`."
-
-- [ ] **Step 4: Reinstall and run the whole suite**
-
-Run: `pip install -e ".[test]" && ruff check . && pytest`
-Expected: PASS (the bootstrap server runs unchanged on `kubed-mcp` 0.8).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add pyproject.toml Dockerfile AGENTS.md tests/test_packaging.py
-git commit -m "build: kubed-mcp 0.8, declare httpx2/pydantic/anyio, drop the image's serving env"
-```
+Expected: PASS
 
 ---
 
-### Task 2: Serving, `hub` and `a2a` sections, `load` and `schema` (CFG-1, CFG-6, CFG-7 fields, CFG-12 one line)
+### Task 2: The sections' checks (CFG-1, CFG-6, CFG-7, CFG-9)
 
 **Files:**
-- Create: `kubed/hotline/config.py`
-- Test: `tests/test_config.py`
+- Modify: `kubed/hotline/config.py` (`HotlineServing`, `HubSettings`, `HotlineConfig`)
+- Create: `tests/test_config.py`
 
 **Interfaces:**
-- Consumes: `kubed.mcp`: `config`, `Field` (imported `as Item`), `ServingSettings`, `LoadedConfig`, `load_config(*, sections, argv, environ)`, `config_schema(*sections)`.
+- Consumes: `kubed.mcp.load_config(*, sections, components, argv, environ)`; `kubed.hotline.config.SECTIONS`, `HubSettings`, `A2ASettings`, `HotlineConfig`; `kubed.hotline.main.components()` and `create_app(config: Mapping | None)`.
 - Produces:
-  - `STRICT: ConfigDict` = `ConfigDict(extra="forbid", hide_input_in_errors=True)`
-  - `class ConfigError(ValueError)`: one line, safe to print.
-  - `@config("serving") class HotlineServing(ServingSettings)`; `@config("hub") class HubSettings(BaseModel)`; `@config("a2a") class A2ASettings(BaseModel)`
-  - `SECTIONS: tuple[type[BaseModel], ...]`; Task 3 puts the root section first.
-  - `load(argv: Sequence[str], environ: Mapping[str, str] | None = None) -> LoadedConfig` (raises `ConfigError`)
-  - `schema() -> dict[str, Any]`
-  - `one_line(message: str) -> str`
-  - `_ENVIRON: ContextVar[Mapping[str, str] | None]`: set by `load` for the duration of the load; Task 3's env references read it.
+  - `HotlineServing` sets `model_config = STRICT`. The skeleton left it with `kubed-mcp`'s `extra="forbid"` alone, and CFG-1 asks every Hotline section for `hide_input_in_errors` too.
+  - `HubSettings` refuses `max_wait < default_wait`: `max_wait must be at least default_wait`.
+  - `HotlineConfig` refuses two agents with one name: `two agents are named <name>`.
+  - `HotlineConfig`, on the composed config, refuses an `a2a.default_agent` that no agent has: `a2a.default_agent names no configured agent`.
+  - In `tests/test_config.py`: `AGENT` (a minimal entry), `load(argv=(), environ=None)` (the config as `hotline` loads it, without serving) and `agents(*entries, **sections)` (the config of `create_app`). Tasks 3 and 4 use them.
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 1: Write the tests**
+
+`tests/test_config.py`:
 
 ```python
+"""The config: what each section accepts, and what fails the load."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 import pytest
+from kubed.mcp import load_config
 
-from kubed.hotline.config import SECTIONS, ConfigError, load, one_line, schema
+from kubed.hotline.config import SECTIONS, A2ASettings, HotlineConfig, HubSettings
+from kubed.hotline.main import components, create_app
 
-HUB_AND_A2A = [
+pytestmark = pytest.mark.unit
+
+AGENT: dict[str, Any] = {
+    "name": "assistant",
+    "description": "General help.",
+    "kind": "openai_responses",
+    "url": "https://agents.example.com/agent-webhook/assistant/responses",
+}
+
+ITEMS = [
     ("HUB_TASK_TTL", "--hub-task-ttl", "hub", "task_ttl", "60", 60),
     ("HUB_CONTEXT_TTL", "--hub-context-ttl", "hub", "context_ttl", "120", 120),
     ("HUB_POLL_INTERVAL", "--hub-poll-interval", "hub", "poll_interval", "0.5", 0.5),
     ("HUB_DEFAULT_WAIT", "--hub-default-wait", "hub", "default_wait", "0", 0.0),
     ("HUB_MAX_WAIT", "--hub-max-wait", "hub", "max_wait", "45", 45.0),
     ("A2A_ENABLED", "--a2a-enabled", "a2a", "enabled", "false", False),
-    ("A2A_PUBLIC_URL", "--a2a-public-url", "a2a", "public_url", "https://hotline.example.com", "https://hotline.example.com"),
+    (
+        "A2A_PUBLIC_URL",
+        "--a2a-public-url",
+        "a2a",
+        "public_url",
+        "https://hotline.example.com",
+        "https://hotline.example.com",
+    ),
 ]
 
 
-def test_the_defaults_serve_http_on_every_address() -> None:
-    config = load([], environ={}).config
-    serving = config.serving
-    assert (serving.transport, serving.host, serving.port, serving.log_level) == ("http", "0.0.0.0", 8000, "INFO")
+def load(argv: Sequence[str] = (), environ: Mapping[str, str] | None = None):
+    """The config as ``hotline`` loads it, without serving: the call ``Cli`` makes."""
+    return load_config(
+        sections=SECTIONS,
+        components=components(),
+        argv=list(argv),
+        environ=environ or {},
+    ).config
+
+
+def agents(*entries: dict[str, Any], **sections: Any):
+    """The config of a server given ``entries`` in code."""
+    return create_app({"agents": list(entries), **sections}).config
+
+
+def test_the_hub_and_a2a_defaults_are_the_specs() -> None:
+    config = load()
     assert config.hub.model_dump() == {
-        "task_ttl": 86400, "context_ttl": 604800, "poll_interval": 1.0, "default_wait": 30.0, "max_wait": 90.0,
+        "task_ttl": 86400,
+        "context_ttl": 604800,
+        "poll_interval": 1.0,
+        "default_wait": 30.0,
+        "max_wait": 90.0,
     }
-    assert config.a2a.model_dump() == {"enabled": True, "public_url": None, "default_agent": None}
+    assert config.a2a.model_dump() == {
+        "enabled": True,
+        "public_url": None,
+        "default_agent": None,
+    }
+    assert config.agents == []
 
 
-@pytest.mark.parametrize(("env", "arg", "section", "field", "raw", "value"), HUB_AND_A2A)
-def test_each_item_reads_its_env_var_and_its_flag(env, arg, section, field, raw, value) -> None:
-    assert getattr(getattr(load([], environ={env: raw}).config, section), field) == value
-    assert getattr(getattr(load([arg, raw], environ={}).config, section), field) == value
+@pytest.mark.parametrize(("env", "arg", "section", "field", "raw", "value"), ITEMS)
+def test_each_item_reads_its_env_var_and_its_flag(
+    env: str, arg: str, section: str, field: str, raw: str, value: object
+) -> None:
+    assert getattr(getattr(load(environ={env: raw}), section), field) == value
+    assert getattr(getattr(load([arg, raw]), section), field) == value
 
 
 def test_a_flag_beats_env_beats_the_file(tmp_path) -> None:
     path = tmp_path / "config.yaml"
-    path.write_text("hub:\n  max_wait: 50\n")
+    path.write_text("hub:\n  max_wait: 50\n", encoding="utf-8")
     env = {"CONFIG_FILE": str(path)}
-    assert load([], environ=env).config.hub.max_wait == 50
-    assert load([], environ={**env, "HUB_MAX_WAIT": "60"}).config.hub.max_wait == 60
-    assert load(["--hub-max-wait", "70"], environ={**env, "HUB_MAX_WAIT": "60"}).config.hub.max_wait == 70
+    assert load(environ=env).hub.max_wait == 50
+    assert load(environ={**env, "HUB_MAX_WAIT": "60"}).hub.max_wait == 60
+    both = load(["--hub-max-wait", "70"], {**env, "HUB_MAX_WAIT": "60"})
+    assert both.hub.max_wait == 70
 
 
-@pytest.mark.parametrize("env", [
-    {"HUB_TASK_TTL": "0"}, {"HUB_CONTEXT_TTL": "-1"}, {"HUB_POLL_INTERVAL": "0"},
-    {"HUB_DEFAULT_WAIT": "-0.5"}, {"HUB_DEFAULT_WAIT": "100"},  # above max_wait's 90
-])
-def test_an_out_of_range_hub_value_fails_naming_hub(env) -> None:
-    with pytest.raises(ConfigError, match="hub"):
-        load([], environ=env)
-
-
-def test_an_unknown_key_fails_naming_it_and_no_value_is_echoed(tmp_path) -> None:
-    path = tmp_path / "config.yaml"
-    path.write_text("hub:\n  task_tll: 5\n  poll_interval: s3cr3t-value\n")
-    with pytest.raises(ConfigError) as raised:
-        load(["--config-file", str(path)], environ={})
-    message = str(raised.value)
-    assert "task_tll" in message and "poll_interval" in message
-    assert "s3cr3t-value" not in message and "\n" not in message
-
-
-def test_a_store_section_is_refused_until_kubed_mcp_ships_one(tmp_path) -> None:
-    path = tmp_path / "config.yaml"
-    path.write_text("store:\n  url: redis://redis.example.com:6379/3\n")
-    with pytest.raises(ConfigError, match="store") as raised:
-        load(["--config-file", str(path)], environ={})
-    assert "redis.example.com" not in str(raised.value)
+def test_agents_load_from_env_as_json() -> None:
+    config = load(environ={"HOTLINE_AGENTS": json.dumps([AGENT])})
+    assert [agent.name for agent in config.agents] == ["assistant"]
 
 
 def test_every_section_forbids_unknown_keys_and_hides_input() -> None:
-    for section in SECTIONS:
+    for section in (*SECTIONS, HotlineConfig, HubSettings, A2ASettings):
         assert section.model_config["extra"] == "forbid", section
         assert section.model_config["hide_input_in_errors"] is True, section
 
 
-def test_one_line() -> None:
-    message = "the config did not load:\n  a (env A): bad\n  b (arg --b): worse"
-    assert one_line(message) == "the config did not load: a (env A): bad; b (arg --b): worse"
-    assert one_line("the config did not load:\n  config file /nope does not exist") == (
-        "the config did not load: config file /nope does not exist"
+def test_an_unknown_key_fails_naming_it_and_no_value_is_echoed(tmp_path) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        "hub:\n  task_tll: 5\n  poll_interval: s3cr3t-value\n", encoding="utf-8"
     )
-    assert one_line("plain") == "plain"
+    with pytest.raises(ValueError, match="task_tll") as raised:
+        load(["--config-file", str(path)])
+    assert "hub.poll_interval" in str(raised.value)
+    assert "s3cr3t-value" not in str(raised.value)
 
 
-def test_the_schema_has_hotlines_sections_and_no_store() -> None:
-    properties = schema()["properties"]
-    assert {"serving", "telemetry", "delivery", "hub", "a2a"} <= set(properties)
-    assert "store" not in properties and "redis" not in properties
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"HUB_TASK_TTL": "0"},
+        {"HUB_CONTEXT_TTL": "-1"},
+        {"HUB_POLL_INTERVAL": "0"},
+        {"HUB_DEFAULT_WAIT": "-0.5"},
+    ],
+)
+def test_an_out_of_range_hub_value_fails_naming_its_item(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError, match=r"hub\.\w+ \(env HUB_"):
+        load(environ=env)
+
+
+@pytest.mark.parametrize(
+    "hub", [{"default_wait": 100}, {"max_wait": 10}, {"default_wait": 5, "max_wait": 4}]
+)
+def test_max_wait_below_default_wait_fails(hub: dict[str, float]) -> None:
+    with pytest.raises(ValueError, match="max_wait must be at least default_wait"):
+        create_app({"hub": hub})
+
+
+def test_max_wait_may_equal_default_wait() -> None:
+    hub = create_app({"hub": {"default_wait": 45, "max_wait": 45}}).config.hub
+    assert (hub.default_wait, hub.max_wait) == (45, 45)
+
+
+def test_two_agents_with_one_name_fail_naming_it() -> None:
+    with pytest.raises(ValueError, match="two agents are named assistant"):
+        agents(AGENT, {**AGENT, "description": "Another."})
+
+
+def test_default_agent_must_name_a_configured_agent() -> None:
+    with pytest.raises(
+        ValueError, match=r"a2a\.default_agent names no configured agent"
+    ):
+        agents(AGENT, a2a={"default_agent": "nobody"})
+    with pytest.raises(
+        ValueError, match=r"a2a\.default_agent names no configured agent"
+    ):
+        load(environ={"A2A_DEFAULT_AGENT": "assistant"})
+    config = agents(AGENT, a2a={"default_agent": "assistant"})
+    assert config.a2a.default_agent == "assistant"
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [ ] **Step 2: Run to verify which fail**
 
 Run: `pytest tests/test_config.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'kubed.hotline.config'`.
+Expected: six FAIL. `test_every_section_forbids_unknown_keys_and_hides_input` fails with `KeyError: 'hide_input_in_errors'` on `HotlineServing`. Five fail with `DID NOT RAISE`: the three `test_max_wait_below_default_wait_fails` cases, `test_two_agents_with_one_name_fail_naming_it` and `test_default_agent_must_name_a_configured_agent`. The rest PASS: they pin what the skeleton's sections already do (CFG-6's and CFG-7's fields, each item's env var and flag).
 
-- [ ] **Step 3: Implement `kubed/hotline/config.py`**
+- [ ] **Step 3: Fill the three blanks in `kubed/hotline/config.py`, and make `HotlineServing` strict**
 
-A module docstring with the item, env, flag and default table (mcp-kb's `config.py` layout). `HotlineServing` restates only `transport: Literal["stdio", "http"] = Item("http", env="TRANSPORT", arg="--transport")` and `host: str = Item("0.0.0.0", env="HOST", arg="--host")`, each with a `doc=` (`kubed-mcp` refuses a redefined field without its names). `HubSettings` and `A2ASettings` take CFG-6's and CFG-7's tables as written (types, defaults, `gt=0` / `ge=0`, env and arg names, a `doc=` from the spec's wording); `HubSettings` has a `mode="after"` validator raising `ValueError("max_wait must be at least default_wait")`. `SECTIONS = (HotlineServing, HubSettings, A2ASettings)`. `load` sets `_ENVIRON` to `environ` (or `os.environ` when None), calls `load_config(sections=SECTIONS, argv=list(argv), environ=environ)`, resets `_ENVIRON` in a `finally`, and turns a `ValueError` into `ConfigError(one_line(str(exc)))` raised `from None`. `one_line` keeps the first non-blank line and appends the rest, stripped, joined by `"; "`, after one space. `schema` is `config_schema(*SECTIONS)`.
+Imports: `from typing import Annotated, Any, Literal, Self, Union` and `from pydantic import BaseModel, Field, model_validator`.
+
+In `HotlineServing`, after the docstring: `model_config = STRICT`.
+
+In `HubSettings`, in place of the `# TODO(kubed-io/hotline#3): CFG-6, …` comment:
+
+```python
+    @model_validator(mode="after")
+    def _max_wait_covers_default_wait(self) -> Self:
+        if self.max_wait < self.default_wait:
+            raise ValueError("max_wait must be at least default_wait")
+        return self
+```
+
+In `HotlineConfig`, in place of its two `# TODO(kubed-io/hotline#3): …` comments:
+
+```python
+    @model_validator(mode="after")
+    def _names_are_unique(self) -> Self:
+        seen: set[str] = set()
+        for agent in self.agents:
+            if agent.name in seen:
+                raise ValueError(f"two agents are named {agent.name}")
+            seen.add(agent.name)
+        return self
+
+    @model_validator(mode="after")
+    def _default_agent_is_configured(self) -> Self:
+        # kubed-mcp's composed config subclasses the root section, so this runs on
+        # it, where ``a2a`` is a field. A bare HotlineConfig has none.
+        a2a = getattr(self, "a2a", None)
+        wanted = getattr(a2a, "default_agent", None)
+        if wanted is not None and wanted not in {agent.name for agent in self.agents}:
+            raise ValueError("a2a.default_agent names no configured agent")
+        return self
+```
+
+A name is a slug the pattern already accepted, so naming it quotes no secret.
 
 - [ ] **Step 4: Run to verify they pass**
 
-Run: `pytest tests/test_config.py -v`
+Run: `ruff check . && pytest tests/test_config.py tests/test_main.py tests/test_skeleton.py -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add kubed/hotline/config.py tests/test_config.py
-git commit -m "feat: serving, hub and a2a config sections on kubed-mcp's loader"
+git commit -m "feat: the config refuses max_wait below default_wait, duplicate agent names and an unknown default agent"
 ```
 
 ---
 
-### Task 3: Agents (CFG-2, CFG-3, CFG-4, CFG-7 `default_agent`, CFG-8, CFG-9)
+### Task 3: An agent entry's checks (CFG-2, CFG-3, `title`)
 
 **Files:**
-- Modify: `kubed/hotline/config.py`
+- Modify: `kubed/hotline/backends/base.py` (`AgentConfig`, `AgentAuth`, `HttpAgentConfig`; new `AgentUrl`)
+- Modify: `kubed/hotline/backends/__init__.py` (export `AgentUrl`)
+- Modify: `kubed/hotline/backends/openai_responses.py` (the type of `OpenAIResponsesAgent.approvals_url`, and its import; nothing else)
 - Test: `tests/test_config.py`
 
 **Interfaces:**
-- Consumes: Task 2's `STRICT`, `_ENVIRON`, `SECTIONS`, `load`, `ConfigError`.
+- Consumes: Task 2's `AGENT`, `load` and `agents`; `kubed.hotline.backends`: `AgentConfig`, `HttpAgentConfig`, `AgentAuth`, `EnvRef`; `kubed.hotline.backends.openai_responses.OpenAIResponsesAgent`.
 - Produces:
-  - `Continuity = Literal["previous_response_id", "conversation"]`; `AuthType = Literal["none", "bearer", "header"]`
-  - `class EnvRef(BaseModel)`: `env: str`
-  - `class AgentSkill(BaseModel)`: `id: str`, `name: str`, `description: str`, `tags: list[str] = []`
-  - `class AgentAuth(BaseModel)`: `type: AuthType = "none"`, `header: str = "Authorization"`, `token: SecretStr | EnvRef | None = None` (a `SecretStr` or `None` once validated)
-  - `class AgentConfig(BaseModel)`: CFG-8's fields, names and defaults exactly; `url: str`, `approvals_url: str | None`, `title: str | None = None` filled with `name` after validation, `timeout: float = 300` with `gt=0`.
-  - `@config() class HotlineConfig(BaseModel)`: `agents: list[AgentConfig] = Item(default_factory=list, env="HOTLINE_AGENTS", arg="--agents", doc=...)`
-  - `SECTIONS = (HotlineConfig, HotlineServing, HubSettings, A2ASettings)`
-  - `default_agent_name(config: kubed.mcp.Config) -> str | None`
+  - `kubed.hotline.backends.AgentUrl = Annotated[str, AfterValidator(_http_url)]`: an `http` or `https` URL with a host and no userinfo. A backend's entry model uses it for any endpoint field. Messages: `must not embed a credential: put it in auth` (checked first) and `must be an http or https URL`.
+  - `HttpAgentConfig.url: AgentUrl`; `OpenAIResponsesAgent.approvals_url: AgentUrl | None`.
+  - `AgentConfig.title` is the entry's `name` once validated, when none was given.
+  - `AgentAuth.token` is a `SecretStr` or `None` once validated: an `EnvRef` is replaced by the variable's value from `os.environ`. Messages: `environment variable <NAME> is not set`, `environment variable <NAME> is empty`, and on the model `auth type <type> needs a token`.
 
 - [ ] **Step 1: Write the failing tests**
 
+In `tests/test_config.py`, add `from pydantic import SecretStr` after the `kubed.mcp` import, and these two lines before the `kubed.hotline.config` import:
+
 ```python
-import json
+from kubed.hotline.backends import AgentAuth, AgentConfig, EnvRef, HttpAgentConfig
+from kubed.hotline.backends.openai_responses import OpenAIResponsesAgent
+```
 
-from pydantic import SecretStr
+Append:
 
-from kubed.hotline.config import (
-    AgentAuth, AgentConfig, AgentSkill, EnvRef, default_agent_name,
-)
-
-AGENT = {
-    "name": "assistant",
-    "description": "General help.",
-    "kind": "openai_responses",
-    "url": "https://agents.example.com/agent-webhook/assistant/responses",
-}
+```python
 BEARER_REF = {"type": "bearer", "token": {"env": "ASSISTANT_TOKEN"}}
 
 
-def _loaded(*agents: dict, **env: str):
-    return load([], environ={"HOTLINE_AGENTS": json.dumps(list(agents)), **env}).config
-
-
 def test_an_agent_takes_the_spec_defaults() -> None:
-    agent = _loaded(AGENT).agents[0]
-    assert (agent.title, agent.enabled, agent.continuity, agent.approvals_url) == (
-        "assistant", True, "previous_response_id", None,
+    (agent,) = agents(AGENT).agents
+    assert (agent.title, agent.enabled, agent.skills) == ("assistant", True, [])
+    assert (agent.auth.type, agent.auth.header, agent.auth.token) == (
+        "none",
+        "Authorization",
+        None,
     )
-    assert (agent.auth.type, agent.auth.header, agent.auth.token) == ("none", "Authorization", None)
-    assert (agent.model, agent.body, agent.stream, agent.timeout, agent.skills) == (None, {}, False, 300, [])
-    assert load([], environ={}).config.agents == []
+    assert (agent.continuity, agent.approvals_url, agent.model) == (
+        "previous_response_id",
+        None,
+        None,
+    )
+    assert (agent.body, agent.stream, agent.timeout) == ({}, False, 300)
+
+
+def test_a_title_given_is_kept() -> None:
+    assert agents({**AGENT, "title": "Assistant"}).agents[0].title == "Assistant"
 
 
 @pytest.mark.parametrize("name", ["Assistant", "-a", "a-", "a_b", "x" * 65, ""])
-def test_a_name_off_the_slug_rule_fails(name) -> None:
-    with pytest.raises(ConfigError, match=r"agents\[0\]\.name"):
-        _loaded({**AGENT, "name": name})
+def test_a_name_off_the_slug_rule_fails(name: str) -> None:
+    with pytest.raises(ValueError, match=r"agents\[0\]\.name"):
+        agents({**AGENT, "name": name})
 
 
-def test_two_agents_with_one_name_fail_naming_it() -> None:
-    with pytest.raises(ConfigError, match="two agents are named assistant"):
-        _loaded(AGENT, AGENT)
+@pytest.mark.parametrize(
+    ("change", "where"),
+    [
+        ({"modle": "gpt-5"}, r"agents\[0\]\.modle"),
+        ({"kind": "a2a"}, r"agents\[0\]\.kind"),
+        ({"timeout": 0}, r"agents\[0\]\.timeout"),
+        ({"continuity": "session"}, r"agents\[0\]\.continuity"),
+    ],
+)
+def test_a_bad_agent_field_fails_naming_it(change: dict[str, Any], where: str) -> None:
+    with pytest.raises(ValueError, match=where):
+        agents({**AGENT, **change})
 
 
-@pytest.mark.parametrize(("change", "where"), [
-    ({"modle": "gpt-5"}, r"agents\[0\]\.modle"),
-    ({"kind": "a2a"}, r"agents\[0\]\.kind"),
-    ({"timeout": 0}, r"agents\[0\]\.timeout"),
-    ({"continuity": "session"}, r"agents\[0\]\.continuity"),
-])
-def test_a_bad_agent_field_fails_naming_it(change, where) -> None:
-    with pytest.raises(ConfigError, match=where):
-        _loaded({**AGENT, **change})
-
-
-def test_an_env_reference_resolves_from_the_loads_environ_and_never_shows() -> None:
-    config = _loaded({**AGENT, "auth": BEARER_REF}, ASSISTANT_TOKEN="tok-123")
+def test_an_env_reference_resolves_and_never_shows(monkeypatch) -> None:
+    monkeypatch.setenv("ASSISTANT_TOKEN", "tok-123")
+    config = agents({**AGENT, "auth": BEARER_REF})
     token = config.agents[0].auth.token
-    assert isinstance(token, SecretStr) and token.get_secret_value() == "tok-123"
-    assert "tok-123" not in repr(config) and "tok-123" not in config.model_dump_json()
+    assert isinstance(token, SecretStr)
+    assert token.get_secret_value() == "tok-123"
+    assert "tok-123" not in repr(config)
+    assert "tok-123" not in config.model_dump_json()
+
+
+def test_an_env_reference_in_hotline_agents_resolves(monkeypatch) -> None:
+    monkeypatch.setenv("ASSISTANT_TOKEN", "tok-123")
+    entry = json.dumps([{**AGENT, "auth": BEARER_REF}])
+    token = load(environ={"HOTLINE_AGENTS": entry}).agents[0].auth.token
+    assert token.get_secret_value() == "tok-123"
 
 
 def test_a_literal_token_is_a_secret() -> None:
     auth = {"type": "header", "header": "X-Api-Key", "token": "tok-456"}
-    token = _loaded({**AGENT, "auth": auth}).agents[0].auth.token
-    assert isinstance(token, SecretStr) and token.get_secret_value() == "tok-456"
+    token = agents({**AGENT, "auth": auth}).agents[0].auth.token
+    assert isinstance(token, SecretStr)
+    assert token.get_secret_value() == "tok-456"
 
 
-def test_an_unset_env_reference_fails_naming_only_the_variable(monkeypatch) -> None:
-    monkeypatch.setenv("ASSISTANT_TOKEN", "from-os-environ")  # the load's environ is the one read
-    with pytest.raises(ConfigError, match="environment variable ASSISTANT_TOKEN is not set"):
-        _loaded({**AGENT, "auth": BEARER_REF})
+def test_an_unset_env_reference_fails_naming_the_variable(monkeypatch) -> None:
+    monkeypatch.delenv("ASSISTANT_TOKEN", raising=False)
+    with pytest.raises(
+        ValueError, match="environment variable ASSISTANT_TOKEN is not set"
+    ):
+        agents({**AGENT, "auth": BEARER_REF})
 
 
-def test_an_empty_env_reference_fails() -> None:
-    with pytest.raises(ConfigError, match="environment variable ASSISTANT_TOKEN is empty"):
-        _loaded({**AGENT, "auth": BEARER_REF}, ASSISTANT_TOKEN="")
+@pytest.mark.parametrize("value", ["", "  "])
+def test_an_empty_env_reference_fails(monkeypatch, value: str) -> None:
+    monkeypatch.setenv("ASSISTANT_TOKEN", value)
+    with pytest.raises(
+        ValueError, match="environment variable ASSISTANT_TOKEN is empty"
+    ):
+        agents({**AGENT, "auth": BEARER_REF})
 
 
-@pytest.mark.parametrize("auth_type", ["bearer", "header"])
-def test_bearer_and_header_need_a_token(auth_type) -> None:
-    with pytest.raises(ConfigError, match="needs a token"):
-        _loaded({**AGENT, "auth": {"type": auth_type}})
+@pytest.mark.parametrize(
+    "auth", [{"type": "bearer"}, {"type": "header"}, {"type": "bearer", "token": ""}]
+)
+def test_bearer_and_header_need_a_token(auth: dict[str, str]) -> None:
+    with pytest.raises(ValueError, match=r"agents\[0\]\.auth .*needs a token"):
+        agents({**AGENT, "auth": auth})
 
 
 @pytest.mark.parametrize("field", ["url", "approvals_url"])
-def test_a_url_with_userinfo_fails_without_echoing_it(field) -> None:
-    with pytest.raises(ConfigError) as raised:
-        _loaded({**AGENT, field: "https://bot:hunter2@agents.example.com/x"})
-    message = str(raised.value)
-    assert f"agents[0].{field}" in message and "put it in auth" in message
-    assert "hunter2" not in message
+def test_a_url_with_userinfo_fails_without_echoing_it(field: str) -> None:
+    with pytest.raises(ValueError, match="put it in auth") as raised:
+        agents({**AGENT, field: "https://bot:hunter2@agents.example.com/x"})
+    assert f"agents[0].{field}" in str(raised.value)
+    assert "hunter2" not in str(raised.value)
 
 
-@pytest.mark.parametrize("url", ["agents.example.com/responses", "ftp://agents.example.com/r", "https:///responses"])
-def test_a_url_that_is_not_http_fails(url) -> None:
-    with pytest.raises(ConfigError, match=r"agents\[0\]\.url"):
-        _loaded({**AGENT, "url": url})
+@pytest.mark.parametrize("field", ["url", "approvals_url"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "agents.example.com/responses",
+        "ftp://agents.example.com/r",
+        "https:///responses",
+    ],
+)
+def test_a_url_that_is_not_http_fails(field: str, url: str) -> None:
+    with pytest.raises(ValueError, match="must be an http or https URL") as raised:
+        agents({**AGENT, field: url})
+    assert f"agents[0].{field}" in str(raised.value)
 
 
-def test_default_agent_must_name_a_configured_agent() -> None:
-    with pytest.raises(ConfigError, match="a2a.default_agent names no configured agent"):
-        _loaded(AGENT, A2A_DEFAULT_AGENT="nobody")
-    assert _loaded(AGENT, A2A_DEFAULT_AGENT="assistant").a2a.default_agent == "assistant"
-
-
-def test_default_agent_name() -> None:
-    researcher = {**AGENT, "name": "researcher"}
-    assert default_agent_name(_loaded(AGENT)) == "assistant"
-    assert default_agent_name(_loaded(AGENT, researcher)) is None
-    assert default_agent_name(_loaded(AGENT, researcher, A2A_DEFAULT_AGENT="researcher")) == "researcher"
-    assert default_agent_name(_loaded()) is None
-
-
-def test_the_config_is_kubed_mcps_sections_and_hotlines() -> None:
-    assert set(schema()["properties"]) == {"agents", "serving", "telemetry", "delivery", "hub", "a2a"}
-
-
-def test_every_hotline_model_forbids_unknown_keys_and_hides_input() -> None:
-    for model in (*SECTIONS, AgentConfig, AgentAuth, AgentSkill, EnvRef):
+def test_every_agent_model_forbids_unknown_keys_and_hides_input() -> None:
+    models = (AgentConfig, HttpAgentConfig, AgentAuth, EnvRef, OpenAIResponsesAgent)
+    for model in models:
         assert model.model_config["extra"] == "forbid", model
         assert model.model_config["hide_input_in_errors"] is True, model
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+`test_an_env_reference_in_hotline_agents_resolves` passes `environ` and still sets the variable with `monkeypatch`: the entry is read from the mapping, the reference from `os.environ` (Global Constraints).
+
+- [ ] **Step 2: Run to verify which fail**
 
 Run: `pytest tests/test_config.py -v`
-Expected: the new tests FAIL with `ImportError: cannot import name 'AgentAuth'`.
+Expected: FAIL for `test_an_agent_takes_the_spec_defaults` (`title` is `None`), the two `test_an_env_reference_…` tests (the token is still an `EnvRef`), and with `DID NOT RAISE` for the unset and empty references, `test_bearer_and_header_need_a_token`, and the two URL tests. The slug, bad-field, literal-token and model-config tests PASS already.
 
-- [ ] **Step 3: Implement the agent models in `kubed/hotline/config.py`**
+- [ ] **Step 3: Fill the three blanks in `kubed/hotline/backends/base.py`**
 
-- `AgentAuth.token`: a `field_validator("token")` turns an `EnvRef` into `SecretStr` from `_ENVIRON.get()`, else `os.environ`, raising `ValueError(f"environment variable {name} is not set")` or `"… is empty"`; a `mode="after"` model validator raises `ValueError(f"auth type {type} needs a token")` when `type != "none"` and the token is `None`.
-- `url` and `approvals_url`: `Annotated[str, AfterValidator(_http_url)]`, where `_http_url(value: str) -> str` refuses userinfo (`"must not embed a credential: put it in auth"`, checked first) and anything whose `urlsplit` scheme is not `http`/`https` or has no hostname (`"must be an http or https URL"`). Neither message quotes the value.
-- `name`: `Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")`. `kind: Literal["openai_responses"]`. Every field carries a `description` from CFG-8's "Meaning" column.
-- `HotlineConfig`: one `mode="after"` validator. It raises `ValueError(f"two agents are named {name}")` for the first duplicate in list order, then, reading `getattr(self, "a2a", None)` (the composed model subclasses the root, so the root's validator sees every section), raises `ValueError("a2a.default_agent names no configured agent")`.
-- `default_agent_name`: `config.a2a.default_agent`, else the sole agent's `name`, else `None`.
+Imports: add `import os` and `from urllib.parse import urlsplit`; add `Annotated` and `Self` to the `typing` import; add `AfterValidator`, `field_validator` and `model_validator` to the `pydantic` import.
+
+After `AuthType`:
+
+```python
+def _http_url(value: str) -> str:
+    """CFG-3. Neither message quotes the value: it may hold a credential."""
+    parts = urlsplit(value)
+    if "@" in parts.netloc:
+        raise ValueError("must not embed a credential: put it in auth")
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("must be an http or https URL")
+    return value
+
+
+# An agent's endpoint: http or https, with a host and no userinfo.
+AgentUrl = Annotated[str, AfterValidator(_http_url)]
+```
+
+In `AgentConfig`, in place of the `# TODO(kubed-io/hotline#3): title defaults …` comment:
+
+```python
+    @model_validator(mode="after")
+    def _title_defaults_to_name(self) -> Self:
+        if self.title is None:
+            self.title = self.name
+        return self
+```
+
+In `AgentAuth`, in place of its `# TODO(kubed-io/hotline#3): CFG-2, …` comment:
+
+```python
+    @field_validator("token")
+    @classmethod
+    def _resolve(cls, value: SecretStr | EnvRef | None) -> SecretStr | None:
+        """CFG-2. Reads ``os.environ``: kubed-mcp hands a validator no environ."""
+        if not isinstance(value, EnvRef):
+            return value
+        found = os.environ.get(value.env)
+        if found is None:
+            raise ValueError(f"environment variable {value.env} is not set")
+        if not found.strip():
+            raise ValueError(f"environment variable {value.env} is empty")
+        return SecretStr(found)
+
+    @model_validator(mode="after")
+    def _token_goes_with_type(self) -> Self:
+        token = self.token
+        if self.type != "none" and (
+            not isinstance(token, SecretStr) or not token.get_secret_value()
+        ):
+            raise ValueError(f"auth type {self.type} needs a token")
+        return self
+```
+
+The message names the variable, never its content. `_resolve` returns a `SecretStr` unchanged, so validating a loaded entry a second time, as `kubed-mcp` does with section instances given in code, changes nothing.
+
+In `HttpAgentConfig`, delete the `# TODO(kubed-io/hotline#3): CFG-3, …` comment and change the field: `url: AgentUrl = Field(description="The agent's endpoint.")`.
+
+In `kubed/hotline/backends/__init__.py`, add `AgentUrl` to the `.base` import and to `__all__`, each after `AgentConfig`.
+
+In `kubed/hotline/backends/openai_responses.py`, add `AgentUrl` to the `.base` import and change one field's type: `approvals_url: AgentUrl | None = Field(`. Leave the rest of the file to `2026-12-03-responses-adapter`.
 
 - [ ] **Step 4: Run to verify they pass**
 
-Run: `pytest tests/test_config.py -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add kubed/hotline/config.py tests/test_config.py
-git commit -m "feat: agents config with env-referenced tokens, slug names and URL checks"
-```
-
----
-
-### Task 4: The CLI: `serve | schema`, help, one-line failures (CFG-10, CFG-12)
-
-**Files:**
-- Modify: `kubed/hotline/main.py` (drop `build_parser` and argparse; keep `THIRD_PARTY_LOGGERS` and `configure_logging`)
-- Modify: `kubed/hotline/app.py` (`create_app` takes the loaded config)
-- Modify: `tests/test_hello.py` (delete `test_cli_defaults` and the `build_parser` import; Task 2's defaults test replaces it)
-- Test: `tests/test_main.py`
-
-**Interfaces:**
-- Consumes: Task 3's `SECTIONS`, `load`, `schema`, `ConfigError`; `kubed.mcp.load_config(sections=, config={})`, `QuickMCP(name, loaded=, version=)`, `QuickMCP.run(**http_options)`.
-- Produces:
-  - `COMMANDS = ("serve", "schema")`
-  - `split_command(argv: Sequence[str]) -> tuple[str, list[str]]`: mcp-kb's, verbatim.
-  - `named_items(published: dict) -> list[tuple[str, str, str]]` and `help_text() -> str`: mcp-kb's, with `hotline` in the usage line.
-  - `main(argv: list[str] | None = None) -> None`
-  - `create_app(loaded: LoadedConfig | None = None) -> QuickMCP`: `None` builds from `load_config(sections=SECTIONS, config={})`, which reads no file, env var or flag.
-
-- [ ] **Step 1: Write the failing tests**
-
-```python
-import json
-from types import SimpleNamespace
-
-import pytest
-
-from kubed.hotline import create_app, main as main_module
-from kubed.hotline.config import schema
-from kubed.hotline.main import main, split_command
-
-
-@pytest.fixture
-def no_env(monkeypatch):
-    for name in ("CONFIG_FILE", "PORT", "TRANSPORT", "HOST", "HOTLINE_AGENTS", "HUB_MAX_WAIT"):
-        monkeypatch.delenv(name, raising=False)
-
-
-def test_split_command() -> None:
-    assert split_command([]) == ("serve", [])
-    assert split_command(["schema"]) == ("schema", [])
-    assert split_command(["serve", "--port", "9000"]) == ("serve", ["--port", "9000"])
-    assert split_command(["--port", "9000"]) == ("serve", ["--port", "9000"])
-
-
-def test_serve_is_the_default_subcommand(monkeypatch, no_env) -> None:
-    ports = []
-    monkeypatch.setattr(main_module, "configure_logging", lambda level: None)
-    monkeypatch.setattr(
-        main_module, "create_app",
-        lambda loaded: SimpleNamespace(run=lambda **_: ports.append(loaded.config.serving.port)),
-    )
-    main(["--port", "9000"])
-    main(["serve", "--port", "9000"])
-    assert ports == [9000, 9000]
-
-
-def test_schema_prints_the_composed_schema_and_reads_no_config(monkeypatch, capsys) -> None:
-    monkeypatch.setenv("CONFIG_FILE", "/nope")
-    main(["schema", "--port", "not-a-port"])
-    assert json.loads(capsys.readouterr().out) == schema()
-
-
-@pytest.mark.parametrize("argv", [["--help"], ["serve", "-h"]])
-def test_help_lists_the_flags_and_reads_no_config(monkeypatch, capsys, argv) -> None:
-    monkeypatch.setenv("CONFIG_FILE", "/nope")
-    main(argv)
-    out = capsys.readouterr().out
-    assert out.startswith("usage: hotline [serve|schema]")
-    for flag in ("--config-file", "--agents", "--hub-max-wait", "--a2a-default-agent", "--port"):
-        assert flag in out
-
-
-def test_a_config_error_exits_2_in_one_line_without_a_traceback(monkeypatch, capsys, no_env) -> None:
-    monkeypatch.setenv("HOTLINE_AGENTS", "[nope")
-    monkeypatch.setenv("HUB_MAX_WAIT", "abc")
-    with pytest.raises(SystemExit) as raised:
-        main(["serve"])
-    assert raised.value.code == 2
-    err = capsys.readouterr().err
-    assert err.startswith("hotline: the config did not load:") and err.count("\n") == 1
-    assert "HOTLINE_AGENTS" in err and "HUB_MAX_WAIT" in err and "Traceback" not in err
-
-
-def test_a_missing_config_file_exits_2_naming_it(capsys, no_env) -> None:
-    with pytest.raises(SystemExit) as raised:
-        main(["--config-file", "/nope"])
-    assert raised.value.code == 2
-    assert "/nope" in capsys.readouterr().err
-
-
-def test_create_app_without_a_config_reads_nothing(monkeypatch) -> None:
-    monkeypatch.setenv("PORT", "not-a-port")
-    assert create_app().config.serving.port == 8000
-```
-
-- [ ] **Step 2: Run to verify they fail**
-
-Run: `pytest tests/test_main.py -v`
-Expected: FAIL with `ImportError: cannot import name 'split_command'`.
-
-- [ ] **Step 3: Implement `main` and `create_app`**
-
-`main`: `tokens = sys.argv[1:] if argv is None else list(argv)`; when `-h` or `--help` is among the tokens before any `--`, print `help_text()` and return; `split_command`; `schema` prints `json.dumps(schema(), indent=2)` and returns; `serve` calls `load(rest)`, and on `ConfigError` prints `f"hotline: {exc}"` to stderr and raises `SystemExit(2) from None`; then `configure_logging(loaded.config.serving.log_level)` and `create_app(loaded).run(uvicorn_config={"log_config": None})`. `create_app` keeps `hello-world` and `/health` (sub-issue 4 replaces them) and passes `version=package_version()` through to `QuickMCP`.
-
-- [ ] **Step 4: Run the suite**
-
 Run: `ruff check . && pytest`
-Expected: PASS
+Expected: PASS. `grep -rn "hotline#3" kubed/` prints nothing.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add kubed/hotline/main.py kubed/hotline/app.py tests/test_main.py tests/test_hello.py
-git commit -m "feat: hotline [serve|schema] on the composed config; one-line config errors"
+git add kubed/hotline/backends/base.py kubed/hotline/backends/__init__.py kubed/hotline/backends/openai_responses.py tests/test_config.py
+git commit -m "feat: agent entries resolve env-referenced tokens and refuse a URL with a credential or no HTTP scheme"
 ```
 
 ---
 
-### Task 5: The committed schema, the example config, docs and spec marks (CFG-11, CFG-12)
+### Task 4: The committed schema, the example config, docs and spec marks (CFG-10, CFG-11, CFG-12)
 
 **Files:**
 - Create: `config.schema.json` (generated: `hotline schema > config.schema.json`)
 - Create: `examples/config.yaml`
-- Modify: `CHANGELOG.md` (`[Unreleased]`), `AGENTS.md` (Layout table: one row for `kubed/hotline/config.py` after the `main.py` row, one for `config.schema.json` and `examples/`)
+- Modify: `CHANGELOG.md` (`[Unreleased]`), `AGENTS.md` (two Layout rows, two Learned invariants)
 - Modify (wiki submodule): `wiki/superpowers/specs/package.md`, `wiki/superpowers/specs/config.md`
-- Test: `tests/test_main.py`
+- Test: `tests/test_main.py`, `tests/test_config.py`
 
 **Interfaces:**
-- Consumes: Task 3's `load`, `schema`; Task 4's `main`.
+- Consumes: `kubed.hotline.main.cli(argv, environ) -> int`; Task 2's `load`; Task 3's env references.
 - Produces: `config.schema.json` (editors and the drift test read it) and `examples/config.yaml`.
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 1: Write the tests**
+
+In `tests/test_main.py`, add `import pathlib` after `import json`, add this constant after `pytestmark`, and append the two tests:
 
 ```python
-from pathlib import Path
+SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "config.schema.json"
+```
 
-from kubed.hotline.config import load
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
+```python
 def test_the_committed_schema_is_what_hotline_schema_prints(capsys) -> None:
-    main(["schema"])
-    committed = (ROOT / "config.schema.json").read_text(encoding="utf-8")
-    assert committed == capsys.readouterr().out, "config.schema.json is stale: run `hotline schema > config.schema.json`"
+    assert cli(["schema"], {}) == 0
+    assert SCHEMA.read_text(encoding="utf-8") == capsys.readouterr().out, (
+        "config.schema.json is stale: run `hotline schema > config.schema.json`"
+    )
 
 
-def test_the_example_config_loads() -> None:
-    example = ROOT / "examples" / "config.yaml"
-    loaded = load(["--config-file", str(example)], environ={"ASSISTANT_TOKEN": "a", "OPENAI_API_KEY": "b"})
-    agents = loaded.config.agents
-    assert [a.name for a in agents] == ["assistant", "researcher"]
-    assert agents[0].continuity == "conversation" and agents[0].approvals_url
-    assert agents[1].model == "gpt-5" and agents[1].body["tools"] == []
+def test_serve_is_the_default_command(capsys) -> None:
+    assert cli(["serve", "--port", "nine"], {}) == 2
+    named = capsys.readouterr().err
+    assert cli(["--port", "nine"], {}) == 2
+    assert capsys.readouterr().err == named
+    assert "serving.port (arg --port)" in named
+```
+
+Both `cli` calls in the second test fail the load, so neither serves.
+
+In `tests/test_config.py`, add `import pathlib` after `import json`, add this constant after `pytestmark`, and append the test:
+
+```python
+EXAMPLE = pathlib.Path(__file__).resolve().parent.parent / "examples" / "config.yaml"
+```
+
+```python
+def test_the_example_config_loads(monkeypatch) -> None:
+    monkeypatch.setenv("ASSISTANT_TOKEN", "a")
+    monkeypatch.setenv("OPENAI_API_KEY", "b")
+    config = load(["--config-file", str(EXAMPLE)])
+    assistant, researcher = config.agents
+    assert (assistant.name, researcher.name) == ("assistant", "researcher")
+    assert assistant.continuity == "conversation"
+    assert assistant.approvals_url.endswith("/assistant/approvals")
+    assert assistant.auth.token.get_secret_value() == "a"
+    assert (researcher.model, researcher.body["tools"]) == ("gpt-5", [])
+    assert config.a2a.public_url == "https://hotline.example.com"
 ```
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `pytest tests/test_main.py -k "committed or example" -v`
-Expected: FAIL with `FileNotFoundError` for both files.
+Run: `pytest tests/test_main.py tests/test_config.py -k "committed or example or default_command" -v`
+Expected: `test_the_committed_schema_…` FAILS with `FileNotFoundError`, and `test_the_example_config_loads` FAILS naming the missing config file. `test_serve_is_the_default_command` PASSES: it pins CFG-10, which the `Cli` stand-in already does.
 
 - [ ] **Step 3: Write the files**
 
-`examples/config.yaml` is the design's §3 example with its `store:` and `tasks:` sections replaced by one comment: "`store` and `tasks` are kubed-mcp's and arrive with its Epic 8 release." Generate the schema with `hotline schema > config.schema.json`. `CHANGELOG.md` `[Unreleased]`:
+`examples/config.yaml`:
+
+```yaml
+# yaml-language-server: $schema=../config.schema.json
+# An example Hotline config. Run it with: hotline --config-file examples/config.yaml
+# Every item also has an env var and a flag (hotline --help), and a flag beats an
+# env var, which beats this file.
+
+serving:
+  transport: http
+  host: 0.0.0.0
+  port: 8000
+
+hub:
+  task_ttl: 86400        # seconds a task record is kept after its last write
+  context_ttl: 604800    # seconds a conversation is kept after its last turn
+  poll_interval: 1.0     # seconds an MCP tasks client waits between polls
+  default_wait: 30.0     # seconds send_message waits when wait_seconds isn't given
+  max_wait: 90.0         # the most a caller's wait_seconds is honoured for
+
+a2a:
+  enabled: true
+  public_url: https://hotline.example.com
+  # default_agent: assistant    # the agent /a2a serves; the sole agent when unset
+
+# store and tasks are kubed-mcp's sections and arrive with its next release.
+
+agents:
+# An n8n standalone Agent behind its webhook channel.
+- name: assistant
+  title: Assistant
+  description: General-purpose assistant with the team's tools and workflows.
+  kind: openai_responses
+  url: https://agents.example.com/agent-webhook/assistant/responses
+  continuity: conversation    # n8n drops previous_response_id
+  approvals_url: https://agents.example.com/agent-webhook/assistant/approvals
+  auth:
+    type: bearer
+    token:
+      env: ASSISTANT_TOKEN    # read from the environment at load
+  stream: false               # n8n's webhook channel refuses stream: true
+  skills:
+  - id: general
+    name: General assistant
+    description: Answers questions and runs the configured tools and workflows.
+# An OpenAI-style Responses endpoint: model is required, tools are re-sent every turn.
+- name: researcher
+  description: Research agent that answers with sources.
+  kind: openai_responses
+  url: https://openai.example.com/v1/responses
+  auth:
+    type: bearer
+    token:
+      env: OPENAI_API_KEY
+  model: gpt-5
+  body:                       # merged into every request body; Hotline's own keys win
+    instructions: Answer with sources.
+    tools: []
+```
+
+Generate the schema, in an environment with no other backend installed: `hotline schema > config.schema.json`.
+
+`CHANGELOG.md`, under `[Unreleased]`:
 
 ```markdown
 ### Added
@@ -584,19 +672,37 @@ Expected: FAIL with `FileNotFoundError` for both files.
 - **The image sets no `TRANSPORT`, `HOST` or `PORT`**, so a mounted `config.yaml` decides how it serves.
 ```
 
+`AGENTS.md`, Layout table, two rows after the `scripts/generate_wiki.py` row:
+
+```markdown
+| `config.schema.json` | The config's JSON Schema, generated: `hotline schema > config.schema.json`. A test fails when it is stale |
+| `examples/config.yaml` | An example config that loads. A test holds it |
+```
+
+`AGENTS.md`, two bullets at the end of **Learned invariants**:
+
+```markdown
+- **A config check is a validator that quotes no value.** It goes on the model that owns the
+  field and raises `ValueError`; `kubed-mcp` keeps its text as written. A check that reads two
+  sections goes on the root section, which the composed config subclasses. An `{env: NAME}`
+  reference reads `os.environ`, so a test sets it with `monkeypatch.setenv`.
+- **A test never serves.** `cli([...])` with a config that loads runs the server and never
+  returns. Load with `create_app({...})`, or with `load_config(...)` as `Cli` calls it.
+```
+
 Wiki: drop *(proposed)* from PKG-6, PKG-7, PKG-10, CFG-1 to CFG-3 and CFG-6 to CFG-12. CFG-4 (its `store` and `tasks` half) and CFG-5 keep it.
 
 - [ ] **Step 4: Run the full check**
 
 Run: `ruff check . && pytest && python scripts/generate_wiki.py --check && hotline --help`
-Expected: PASS, and the help lists `--agents`.
+Expected: PASS, and the help lists `--agents  (env HOTLINE_AGENTS)`.
 
 - [ ] **Step 5: Commit (wiki first, then the repo)**
 
 ```bash
 git -C wiki add superpowers/specs/package.md superpowers/specs/config.md
-git -C wiki commit -m "spec: config and CLI shipped (PKG-6/7/10, CFG-1-3, CFG-6-12)"
-git add config.schema.json examples/config.yaml CHANGELOG.md AGENTS.md tests/test_main.py wiki
+git -C wiki commit -m "spec: the config's checks, schema and example shipped (PKG-6/7/10, CFG-1-3, CFG-6-12)"
+git add config.schema.json examples/config.yaml CHANGELOG.md AGENTS.md tests/test_main.py tests/test_config.py wiki
 git commit -m "feat: commit config.schema.json and examples/config.yaml"
 ```
 
@@ -606,12 +712,15 @@ git commit -m "feat: commit config.schema.json and examples/config.yaml"
 
 | Requirement | Task |
 |---|---|
-| PKG-6, PKG-7, PKG-10 | 1 |
-| CFG-1 | 2 (sections), 3 (agent models) |
-| CFG-2, CFG-3, CFG-8, CFG-9 | 3 |
-| CFG-4 | 2 and 3 (`serving`, `telemetry`, `delivery`, `hub`, `a2a`, `agents`); `store` and `tasks` wait on quick-mcp#109 |
-| CFG-6 | 2 |
-| CFG-7 | 2 (fields), 3 (`default_agent` check, `default_agent_name`) |
-| CFG-10 | 4 |
-| CFG-11 | 5 |
-| CFG-12 | 2 (`one_line`), 4 (exit 2, no traceback), 5 (example loads) |
+| PKG-6, PKG-7, PKG-10 | 1 (done with the skeleton) |
+| CFG-1 | The skeleton (`STRICT` on its own models); 2 (`HotlineServing`, and a test over every section); 3 (a test over the agent models) |
+| CFG-2 | 3 |
+| CFG-3 | 3 (`url`, `approvals_url`) |
+| CFG-4 | The skeleton (`serving`, `telemetry`, `delivery`, `hub`, `a2a`, `agents`); `store` and `tasks` wait on quick-mcp#109 |
+| CFG-6 | The skeleton (fields); 2 (`max_wait >= default_wait`, each item's env var and flag) |
+| CFG-7 | The skeleton (fields); 2 (`default_agent` check) |
+| CFG-8 | The skeleton (entry models by kind); 3 (`title` default, `auth.token`, URLs) |
+| CFG-9 | 2 |
+| CFG-10 | The skeleton (`upstream.cli.Cli`); pinned in 4 |
+| CFG-11 | The skeleton (`hotline schema`); 4 (the committed file and its drift test) |
+| CFG-12 | The skeleton (exit 2, each line prefixed `hotline: `, `tests/test_main.py`); 4 (the example loads) |

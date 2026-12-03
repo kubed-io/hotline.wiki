@@ -57,7 +57,7 @@ touches, failing when FastMCP moves it.
 ## `list_agents`
 
 **MCP-7.** *(proposed)* Inputs: `status` (`online | busy | offline | all`, default `online`) and
-`kind` (DOM-1's kinds, optional). Output: `{agents: [card, …]}` with DOM-1's fields except
+`kind` (a backend's kind, optional). Output: `{agents: [card, …]}` with DOM-1's fields except
 `metadata`, as text and `structuredContent`.
 
 ## `send_message`

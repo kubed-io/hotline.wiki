@@ -23,7 +23,7 @@ agents, tasks, contexts, messages and artifacts.
 | [Config](config.md) | CFG | The config file and its sections, agents, env and flags, the schema, the CLI |
 | [Domain](domain.md) | DOM | Agent cards, task states and their wire names, parts, messages, artifacts, pending inputs, task and context records |
 | [State](state.md) | STA | Records in the `kubed-mcp` store, indexes, waiting on the bus, turns as Docket work, cancel, redelivery, shutdown |
-| [Backends](backends.md) | BCK | The `AgentBackend` protocol and the `openai_responses` adapter: continuity, approvals, errors, cancellation |
+| [Backends](backends.md) | BCK | The `Backend` interface and its entry-point group, and the `openai_responses` backend: continuity, approvals, errors, cancellation |
 | [MCP surface](mcp-surface.md) | MCP | Request headers, the tools and their visibility, schemas and validation, the two execution paths, MCP tasks, resources, instructions, errors |
 | [A2A](a2a.md) | A2A | Protocol version, Agent Cards, the JSON-RPC endpoints and methods, blocking, streaming, error codes |
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |

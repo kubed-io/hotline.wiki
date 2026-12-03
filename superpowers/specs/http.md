@@ -10,11 +10,12 @@ document that describes them.
 
 ## Routes
 
-**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* It is `kubed-mcp`'s health route
-(HLT-1 to HLT-8): the store and the agents report through their components' `health()`, and backend
-reachability through `ready()`. Its body is
-`{status: "ok", service: "hotline", version, store: {scheme, status}, agents: {<name>: {kind,
-status}}}`. The store's URL never appears.
+**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* It is `kubed-mcp`'s health
+route (HLT-1 to HLT-8): each component reports through its `health()`, and backend reachability
+through `ready()`. Its body is `kubed-mcp`'s (HLT-4):
+`{status: "ok", name: "hotline", version, components: {<component>: <its report>}}`. The agents
+report `{<name>: {kind, status}}`, the A2A front door `{enabled}`, and the store its scheme and
+status. The store's URL never appears.
 
 **HTTP-2.** *(proposed)* `GET /agents` is the roster as JSON: the cards of `list_agents` with
 `status: all`, for callers that don't speak MCP.
