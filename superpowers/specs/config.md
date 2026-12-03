@@ -88,5 +88,4 @@ A `default_agent` that names no configured agent fails the load.
 **CFG-11.** *(proposed)* `hotline schema` prints the composed config JSON Schema. The repo commits
 it as `config.schema.json`, and a test fails when the committed file differs from the output.
 
-**CFG-12.** *(proposed)* A config error exits non-zero with one line naming the problem and no
-traceback. The repo ships `examples/config.yaml`, which loads without error.
+**CFG-12.** *(proposed)* A config error exits with code `2` and one `hotline:`-prefixed line on stderr naming every problem (joined with `; `), and no traceback. The repo ships `examples/config.yaml`, which loads without error.

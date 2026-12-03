@@ -32,7 +32,7 @@ STO, TSK and BUS areas). Until then it is `kubed-mcp>=0.8.0,<0.9`.
 **PKG-6.** *(proposed)* The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
 base dependency; `test_packaging` holds the two ranges equal.
 
-**PKG-7.** *(proposed)* `httpx` is a declared runtime dependency (the backends call it directly).
+**PKG-7.** *(proposed)* `httpx2` is a declared runtime dependency (the backends call it directly). It is the HTTP client the MCP SDK under FastMCP already requires, so Hotline installs no second one.
 
 **PKG-8.** *(proposed)* A clean wheel install carries no `pyroscope`.
 

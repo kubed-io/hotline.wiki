@@ -22,6 +22,12 @@ approval answer) and `cancel(task) -> None` (best effort, BCK-16). A `TurnResult
 state, the agent message, artifacts, pending inputs, status message and the updated
 `backend_state` and context cursor. `BackendRegistry` maps each configured agent to its backend.
 
+**BCK-19.** *(proposed)* The adapter touches no store. The hub starts a new task in an existing
+context with `backend_state = {"cursor": <the context's backend_cursor>}`; the adapter sends that
+cursor (BCK-4), and returns the next one as `TurnResult.cursor`, which the hub stores back on the
+context record. A `TurnResult` with `forget_context` set tells the hub to delete the context
+record.
+
 ## Requests
 
 **BCK-2.** *(proposed)* A request is `POST <url>` with `Content-Type: application/json` and the
@@ -49,7 +55,7 @@ without an error, so an n8n agent needs `conversation`.)
 | `id` | `backend_state.response_id`; the cursor under `previous_response_id` |
 | `conversation.id` | `backend_state.conversation_id`; the cursor under `conversation` |
 | `status: queued` / `in_progress` | `submitted` / `working` |
-| `status: completed` | approvals first (BCK-7); otherwise `completed`, with the text of `output[]` `message` items joined into the agent message and other non-`reasoning` items as artifacts |
+| `status: completed` | approvals first (BCK-7); otherwise `completed`, with the text of `output[]` `message` items joined into the agent message, and other items as artifacts except `reasoning` and `mcp_list_tools` |
 | `status: incomplete` | approvals first; otherwise `failed` with `incomplete_details.reason` |
 | `status: failed` | `failed` with `error.message` |
 | `status: cancelled` | `cancelled` |
@@ -85,7 +91,8 @@ agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a mess
 full response, mapped by BCK-6, and may carry further approvals.
 
 **BCK-12.** *(proposed)* While other inputs stay pending, the task stays `input_required` with the
-answered one removed.
+answered one removed, plus any new approvals the answer's response brings. A later OpenAI answer
+goes against the latest `response_id`.
 
 **BCK-13.** *(proposed)* Approve-for-the-session (n8n's `scope: "session"`) is not offered.
 
@@ -102,4 +109,9 @@ scope. When the agent's `body` sets `background: true` and a response id is know
 best-effort `POST <url>/<response_id>/cancel` (2 s; `404` and `405` are ignored).
 
 **BCK-17.** *(proposed)* An n8n `404 conversation_not_found` fails the turn with a message telling
-the caller to start a new conversation, and deletes the context record.
+the caller to start a new conversation, and sets `forget_context` (BCK-19).
+
+**BCK-18.** *(proposed)* A non-streaming response that comes back `queued` or `in_progress` (a
+`background: true` agent) is polled with `GET <url>/<response_id>` every 2 seconds until it
+leaves those states, within the agent's `timeout`. Its `response_id` is in `backend_state` from the
+first answer, so BCK-16's cancel can reach it.
