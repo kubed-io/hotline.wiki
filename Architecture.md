@@ -22,4 +22,6 @@ Hotline is an A2A-style MCP and A2A hub that bridges **interactive coding agents
 
 ## Current milestone
 
-The repository is currently at the **bootstrap milestone** (`hello-world` MCP tool + `/health` HTTP route + full CI/CD, container build, wiki generation, and `agent-flow` automation). Upcoming milestones will be tracked as GitHub Issues and PRs.
+The repository is currently at the **bootstrap milestone** (`hello-world` MCP tool + `/health` HTTP route + full CI/CD, container build, wiki generation, and `agent-flow` automation).
+
+For the full interface contracts, `openai_responses` backend design, `tasks` extension analysis, per-harness hooks, and Epic 1 breakdown, see **[Spec](Spec)**.

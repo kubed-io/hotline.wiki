@@ -1,3 +1,4 @@
 - [Home](Home)
+- [Spec](Spec)
 - [Architecture](Architecture)
 - [Tools](Tools)
