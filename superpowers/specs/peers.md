@@ -69,7 +69,8 @@ take mail and reply as it, and its title never renames it.
 (MAIL-5).
 
 **PEER-18.** *(proposed)* Labels are a string map given at join or registration. They are shown in
-`GET /agents` and in the card's `metadata.hotline.labels`, and they are never credentials. `GET
+`GET /agents` and as `labels` in the card's Mail extension `params` (A2A-19), and they are never
+credentials. A2A's own `tags` belong to skills, not cards, so labels are not tags. `GET
 /agents` filters by `namespace`, by `label=KEY=VALUE` (repeatable, all must match) and by
 `status`.
 

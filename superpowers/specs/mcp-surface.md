@@ -17,6 +17,9 @@ Streamable HTTP at `/mcp` and stdio, through `kubed-mcp`.
   `bar`, each one agent, with nothing to list first.
 - A caller in the directory mode sends `Hotline-Agents: selenium-flow/*`, and `list_agents` shows it
   only that namespace.
+- A kagent 1.0 agent can't name an agent outside kagent as a tool. It binds Hotline as a
+  `RemoteMCPServer` whose URL is `…/mcp?tools=agents&agents=agy-ide&agent=foo`, and its model sees
+  one tool, `agy-ide`, that sends to the Antigravity session joined under that name.
 
 ## Request values
 
@@ -119,9 +122,11 @@ or from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…', de
 
 A2A has no operation that lists agents: each card describes one agent, and how a client finds
 cards is left to registries the spec doesn't define (design §3.14). Clients that talk to many
-agents get them from their own config instead: kagent turns each agent named in an Agent's
-`tools` into one function tool, named after the peer and described by its card. The `agents` mode
-gives any MCP client that shape, and the selection serves both modes.
+agents get them from their own config instead, in one of two shapes. One tool per peer: kagent
+0.x's `type: Agent` made each peer a tool named after it, sending over A2A. One tool that takes the
+peer's name: kagent 1.0's `subAgent` is reached through ADK's `transfer_to_agent` or Claude Code's
+`Agent` tool. The `directory` mode is the second shape and the `agents` mode the first, for any
+MCP client; the selection serves both.
 
 **MCP-23.** *(proposed)* `Hotline-Agents` is a comma-separated list, spaces around items ignored.
 Each item is `[<alias>=]<selector>`, where the selector is an address (`selenium-flow/code-245`),

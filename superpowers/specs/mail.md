@@ -78,7 +78,7 @@ new expiry (MAIL-16). The event:
 `labels` are the last known (PEER-18), empty for a name that never joined. MAIL-18 says what later mail does.
 
 **MAIL-8.** *(proposed)* A wake is sent once. The box then records its wake state, shown in
-`GET /agents` and the card's `metadata.hotline.wake`:
+`GET /agents` and as `wake` in the card's Mail extension `params` (A2A-19):
 
 | State | Means |
 |---|---|

@@ -480,12 +480,29 @@ Dr K asked whether A2A is a mesh, how a kagent agent knows about another, and wh
   (eed1537): it recognizes a card GET, rewrites its URLs and strips the suffix to find the base.
   Its admin `config_dump` shows configured backends, an operator's view. kagent lists its own
   agents through its REST API, not through A2A.
-- **A kagent agent knows a peer because a person wrote it down.** An Agent's
-  `tools: [{type: Agent, agent: {name, namespace}}]` becomes a `remote_agents` entry
-  (`{name, description, url}`) in its runtime config, and the runtime makes each one a function
-  tool named after the peer (`go/adk/pkg/agent/agent.go`, `NewKAgentRemoteA2ATool`). The model
-  sees a tool `bar(request)`, never A2A.
-- **What that tool does** (`go/adk/pkg/tools/remote_a2a_tool.go`, kagent 4cb8e88):
+- **A kagent agent knows a peer because a person wrote it down.**
+  - **kagent 0.x** (`v1alpha2`): an Agent's `tools: [{type: Agent, agent: {name, namespace}}]`
+    became a `remote_agents` entry (`{name, description, url}`) in its runtime config, and the
+    runtime made each one a function tool named after the peer (`go/adk/pkg/agent/agent.go`,
+    `NewKAgentRemoteA2ATool`). The model saw a tool `bar(request)`, never A2A.
+  - **kagent 1.0** (`v1alpha3`, checked at v1.0.1 and main 4cb8e88) dropped that binding. An
+    AgentTemplate's `tools` are each `mcp` (a server, optionally narrowed to some of its tools,
+    optionally `requireApproval`) or `subAgent` (`{name, description, templateRef}`, a
+    same-namespace AgentTemplate compiled into the parent's own runtime); `agentRef` to a
+    running Agent is commented "deferred".
+  - **How 1.0 sends to a subagent** (`go/core/internal/translator/adkconfig/builder.go`,
+    `go/adk/pkg/agent/agent.go`, `go/harness/claude/config/config.go`): on the kagent (Google
+    ADK) harness the child's config is appended to the parent's `SubAgents` and built into the
+    same `llmagent` (`llmagent.Config.SubAgents`). The model hands over with ADK's built-in
+    `transfer_to_agent(agent_name)`, and control passes in-process, sharing the root runner's
+    session store. On the Claude harness the child is a local subagent passed with `--agents`
+    (`{description, prompt, model}`), reached with Claude Code's `Agent` tool. No A2A, no
+    network. The A2A tool below is still in 1.0's
+    runtimes, but nothing in the 1.0 controller fills `remote_agents`. (Corrected 2026-12-04:
+    this section first described 0.x as current.)
+  - So in kagent 1.0 the only way out to an agent elsewhere is an MCP server, which is Hotline.
+- **What that tool does** (`go/adk/pkg/tools/remote_a2a_tool.go`, kagent 4cb8e88; it is what any
+  A2A client library does):
   1. Once, lazily: resolves the card with `a2a-go`'s resolver (a base URL with no path gets
      `/.well-known/agent-card.json`; one with a path is the card's URL), takes the card's
      description when none was configured, and builds a client from the card with only the
@@ -503,13 +520,35 @@ Dr K asked whether A2A is a mesh, how a kagent agent knows about another, and wh
      prefix `/agents/`, port 8083), not agentgateway. agentgateway is only in the path when a URL
      points at it.
 
-So everything that reaches many agents keeps its own list: kagent's `type: Agent` entries, Gemini
+So everything that reaches many agents keeps its own list: kagent's tool bindings, Gemini
 CLI's `~/.gemini/agents` files, Claude Code's `ListAgents` for its own sessions. Hotline's
 `list_agents` is that list across platforms, the only one in Dr K's setup, and its `a2a` backend
 (#24) is the same client the kagent tool is, started by config instead of a model.
 
 **Decisions:**
 
+- **A card has no metadata or labels.** A2A 1.0's `AgentCard` is `name`, `description`,
+  `supportedInterfaces`, `provider`, `version`, `documentationUrl`, `capabilities` (`streaming`,
+  `pushNotifications`, `extensions`, `extendedAgentCard`), `securitySchemes`,
+  `securityRequirements`, `defaultInputModes`, `defaultOutputModes`, `skills`, `signatures` and
+  `iconUrl`. Tags exist only on skills (`skills[].tags`, required, with `examples`). The one place
+  for data of your own is an extension's `params`, so Hotline's labels, presence, waiting count
+  and wake state move from a `metadata.hotline` the card doesn't have into the Mail extension's
+  `params` (A2A-19, MAIL-8, PEER-18).
+- **Three kinds of agent behind one `send_message`** (Dr K's reading, confirmed): a configured
+  agent on an `a2a` backend, relayed to a real A2A server such as kagent's (#24); a configured
+  agent on a shim backend such as `openai_responses` (n8n, OpenAI); and a peer, a harness session
+  that joined and has a box (Epic 2). The caller can't tell them apart: Hotline looks up the
+  agent's kind and sends. Two of Dr K's cases:
+  - **Gemini in the IDE to kagent's foo.** The IDE speaks MCP only, so it calls
+    `send_message(to="kagent/foo")`, or a `foo` tool in the `agents` mode. Hotline sees foo is on
+    the `a2a` backend and sends a `SendMessage` to kagent's gateway. It isn't a byte relay:
+    Hotline keeps its own task and holds kagent's `contextId` as the context's cursor.
+  - **kagent's foo to the IDE session.** kagent 1.0 can't name a non-kagent agent as a tool, so foo
+    binds Hotline as a `RemoteMCPServer` in the `agents` mode with `agents=agy-ide`, and its model
+    sees a tool `agy-ide`, the shape 0.x's `type: Agent` had. The session receives it as mail through its
+    harness's hooks (#20 for Antigravity). Anything that speaks A2A, Gemini CLI or an ADK
+    `RemoteA2aAgent`, reaches the same session at its Hotline card URL instead.
 - **Three tool modes, one setting** (Dr K: two modes, then "a third mode for hidden"):
   `Hotline-Tools: directory | agents | off` (MCP-4). `directory` is `list_agents` and
   `send_message`; `agents` is one tool per agent, kagent's shape; `off` is the existing hidden

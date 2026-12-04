@@ -101,9 +101,14 @@ that may not start for hours. To a present peer it waits at most `hub.max_wait`,
 task as it stands; the client goes on with `SubscribeToTask` or `GetTask`.
 
 **A2A-19.** *(proposed)* A peer's card declares the extension
-`{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false}` under
-`capabilities.extensions`, and puts its labels, presence and the count of waiting mail in
-`metadata.hotline`. A client that ignores the extension loses nothing it needs.
+`{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false, params: {…}}` under
+`capabilities.extensions`, its `params` being
+`{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
+"wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
+wake state, MAIL-8). A2A 1.0's `AgentCard` has no `metadata` field (`a2a.proto`, fields 1 to 14),
+so an extension's `params` is the card's one place for data of Hotline's own; agentgateway
+rewrites cards as raw JSON, so it passes `params` through. A client that ignores the extension
+loses nothing it needs.
 
 ## The Responses binding
 
