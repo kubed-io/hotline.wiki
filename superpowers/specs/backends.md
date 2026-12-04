@@ -22,7 +22,7 @@ kind allows (BCK-22), never a check on the URL or the brand.
 
 ## The extension point
 
-**BCK-20.** *(proposed)* A backend is a subclass of `kubed.hotline.backends.Backend` that sets
+**BCK-20.** A backend is a subclass of `kubed.hotline.backends.Backend` that sets
 `kind`, and its distribution names the class in the entry-point group `backends.hotline.kubed.io`,
 the entry's name being the kind:
 
@@ -34,10 +34,13 @@ openai_responses = "kubed.hotline.backends.openai_responses:OpenAIResponsesBacke
 Hotline's own backends are registered this way, in its own `pyproject.toml`, and found the same
 way as anyone's. Nothing else lists them.
 
-**BCK-21.** *(proposed)* Discovery loads every entry of the group once per process and fails,
-naming the entry and never a value, when: an entry isn't a `Backend` subclass; its name isn't the
-class's `kind`; its `config` model doesn't declare `kind: Literal["<name>"]`; two distributions
-register one name (both are named); or the group is empty, which says the package isn't installed.
+**BCK-21.** Discovery is `kubed-mcp`'s entry-point `Group` over `backends.hotline.kubed.io` (base
+`Backend`, name attribute `kind`, required), plus Hotline's own checks. Each entry is imported
+once per process. Discovery fails, naming the entry and never a value, when: an entry isn't a
+`Backend` subclass; its name isn't the class's `kind`; two distributions register one name; the
+group is empty, which says the package isn't installed; its `config` doesn't subclass
+`BackendConfig` or doesn't declare `kind: Literal["<name>"]`; or its `agent_fields` names a field
+its `config` doesn't have.
 
 **BCK-22.** *(proposed)* A backend names the model its `backends` entries are validated as,
 `config`, a subclass of `BackendConfig` (CFG-15); `HttpBackendConfig` adds `url`, `auth` and
@@ -55,16 +58,17 @@ keeps the agent's card fields beside it for the directory, looked up by address.
 sees the unresolved entries, and a resolution that fails validation fails the load naming the
 agent.
 
-**BCK-23.** *(proposed)* One instance serves every agent of its kind, and the container builds it
+**BCK-23.** One instance serves every agent of its kind, and the container builds it
 on the first use of such an agent: its `__init__` takes what it needs as annotated parameters.
 Hotline registers one shared `httpx2.AsyncClient`, closed with the server, and every config section
 class.
 A backend holds no agent: each call is handed the loaded entry. A test replaces one with
-`mcp.override(TheBackend, fake)`.
+`mcp.override(TheBackend, fake)`. The container builds it through `Implementations[Backend]`,
+which `kubed-mcp` injects for the group.
 
 ## The interface
 
-**BCK-1.** *(proposed)* `Backend` has three async methods, each given the agent's resolved
+**BCK-1.** `Backend` has three async methods, each given the agent's resolved
 config (BCK-27):
 `send(agent, task, text, *, progress=None) -> TurnResult` (a new turn with a user message),
 `answer(agent, task, input_id, approve, reason, *, progress=None) -> TurnResult` (one approval
@@ -86,13 +90,13 @@ The rest of this page is the `openai_responses` backend. Its entry adds `continu
 `approvals_url`, `conversations_url`, `model`, `body` and `stream` to `HttpBackendConfig`
 (CFG-15).
 
-**BCK-2.** *(proposed)* A request is `POST <url>` with `Content-Type: application/json` and the
+**BCK-2.** A request is `POST <url>` with `Content-Type: application/json` and the
 agent's auth: `bearer` sends `<header>: Bearer <token>`, `header` sends `<header>: <token>`.
 
-**BCK-3.** *(proposed)* The body is the agent's `body`, then Hotline's keys over it: `input` (the
+**BCK-3.** The body is the agent's `body`, then Hotline's keys over it: `input` (the
 message text), the cursor (BCK-4), `model` when set, and `stream`.
 
-**BCK-4.** *(proposed)* `continuity: previous_response_id` sends the last response's `id` as
+**BCK-4.** `continuity: previous_response_id` sends the last response's `id` as
 `previous_response_id`. `continuity: conversation` sends the context's conversation id as
 `conversation`, never together with `previous_response_id`. n8n creates a conversation on a first
 turn and returns its id; OpenAI never does, so with `conversations_url` set the backend first makes
@@ -100,7 +104,7 @@ one with `POST <conversations_url>` and sends its id from the first turn on. Wit
 sent on a context's first turn. (n8n drops `previous_response_id` without an error, so an n8n agent
 needs `conversation`.)
 
-**BCK-5.** *(proposed)* With `stream: true` the request sends `"stream": true` and `Accept:
+**BCK-5.** With `stream: true` the request sends `"stream": true` and `Accept:
 text/event-stream`, and reads `response.created`, `response.queued`, `response.in_progress`,
 `response.output_text.delta` (progress), `response.output_item.done`, `response.completed`,
 `response.incomplete`, `response.failed` and a bare `error` event; other event types and keepalive
@@ -110,7 +114,7 @@ unsupported_parameter`.)
 
 ## `openai_responses`: responses
 
-**BCK-6.** *(proposed)* A response maps to the task as follows:
+**BCK-6.** A response maps to the task as follows:
 
 | Response | Task |
 |---|---|
@@ -125,7 +129,7 @@ unsupported_parameter`.)
 
 ## `openai_responses`: approvals
 
-**BCK-7.** *(proposed)* Each approval item in `output[]` becomes one pending input, and the task
+**BCK-7.** Each approval item in `output[]` becomes one pending input, and the task
 becomes `input_required`. Two shapes are recognized:
 - OpenAI `{"type": "mcp_approval_request", "id", "name", "arguments", "server_label"}`;
 - n8n `{"type": "approval_request", "id", "name", "display_name", "arguments",
@@ -133,42 +137,42 @@ becomes `input_required`. Two shapes are recognized:
 
 A message item in the same response is kept as the agent message.
 
-**BCK-8.** *(proposed)* A pending input's `input_id` is the item's `id`, its `prompt` names the
+**BCK-8.** A pending input's `input_id` is the item's `id`, its `prompt` names the
 tool by `display_name` or `name` with its arguments, its `options` are `["approve", "reject"]`, and
 its `metadata` has `tool` and, for n8n, `session_scope`. `backend_state.approvals[input_id]` keeps
 `{kind: "openai" | "n8n", path}`.
 
-**BCK-9.** *(proposed)* An n8n item's `url` is never called as given. Hotline takes the part after
+**BCK-9.** An n8n item's `url` is never called as given. Hotline takes the part after
 `/approvals/` and joins it to the agent's `approvals_url`, so the agent's credential only goes to
 the configured origin. An `approval_request` item on an agent without `approvals_url` fails the
 turn with a message naming the setting.
 
-**BCK-10.** *(proposed)* Answering an `openai` approval is `POST <url>` continued as the agent's
+**BCK-10.** Answering an `openai` approval is `POST <url>` continued as the agent's
 `continuity` says (BCK-4: `previous_response_id`, or `conversation` alone), with the agent's `body`
 (its `tools` included), and
 `input: [{"type": "mcp_approval_response", "approval_request_id": input_id, "approve": …,
 "reason": …}]`, `reason` only when one was given (the item's own field).
 
-**BCK-11.** *(proposed)* Answering an `n8n` approval is `POST <approvals_url>/<path>` with the
+**BCK-11.** Answering an `n8n` approval is `POST <approvals_url>/<path>` with the
 agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a message. The reply is a
 full response, mapped by BCK-6, and may carry further approvals.
 
-**BCK-12.** *(proposed)* While other inputs stay pending, the task stays `input_required` with the
+**BCK-12.** While other inputs stay pending, the task stays `input_required` with the
 answered one removed, plus any new approvals the answer's response brings. A later OpenAI answer
 goes against the latest `response_id`.
 
-**BCK-13.** *(proposed)* Approve-for-the-session (n8n's `scope: "session"`) is not offered.
+**BCK-13.** Approve-for-the-session (n8n's `scope: "session"`) is not offered.
 
 ## `openai_responses`: errors and cancellation
 
-**BCK-14.** *(proposed)* A connection error, a timeout (`timeout` per exchange) or an unparseable
+**BCK-14.** A connection error, a timeout (`timeout` per exchange) or an unparseable
 body fails the turn with a sanitized `status_message`.
 
 **BCK-15.** *(proposed)* Every `status_message` and error text has URL userinfo and the agent's
 token removed before it is stored. The hub does this for every backend's result, so a third-party
 backend that forgets can't leak one; `openai_responses` also does it itself.
 
-**BCK-16.** *(proposed)* A cancelled turn closes its outbound request inside a shielded cancel
+**BCK-16.** A cancelled turn closes its outbound request inside a shielded cancel
 scope. When the agent's `body` sets `background: true` and a response id is known, it also makes a
 best-effort `POST <url>/<response_id>/cancel` (2 s; whatever it answers is ignored). OpenAI cancels
 only background responses, and a second cancel is harmless.
@@ -176,12 +180,12 @@ only background responses, and a second cancel is harmless.
 **BCK-17.** *(proposed)* An n8n `404 conversation_not_found` fails the turn with a message telling
 the caller to start a new conversation, and sets `forget_context` (BCK-19).
 
-**BCK-18.** *(proposed)* A non-streaming response that comes back `queued` or `in_progress` (a
+**BCK-18.** A non-streaming response that comes back `queued` or `in_progress` (a
 `background: true` agent) is polled with `GET <url>/<response_id>` every 2 seconds until it
 leaves those states, within the agent's `timeout`. A turn cancelled while it polls posts BCK-16's
 cancel itself: the hub hasn't stored the `response_id` yet, since `send` hasn't returned.
 
-**BCK-29.** *(proposed)* n8n's Agent webhook channel serves only `POST …/responses` and
+**BCK-29.** n8n's Agent webhook channel serves only `POST …/responses` and
 `POST …/approvals/<conversation>/<run>/<call>`: no retrieve, cancel, list or stream. It ignores
 `previous_response_id` and `background`, always answers `status: completed`, and mints a response
 id nothing can fetch later. So an n8n backend entry sets `continuity: conversation`, no
