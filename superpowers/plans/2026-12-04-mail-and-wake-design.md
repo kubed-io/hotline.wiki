@@ -497,15 +497,17 @@ writer *(my calls)*, now in the spec:
 | What counts as presence, and when the first wake goes | Join starts presence; the wake goes when mail lands with no wake state; later mail raises `waiting` (MAIL-7, MAIL-18) |
 | A blocking send to a present peer | Waits at most `hub.max_wait`, then returns the task as it stands (A2A-18) |
 
-## 7. Open for Dr K
+## 7. Dr K's answers (2026-12-04)
 
-1. Whether a peer's namespace is its workspace (the repository's name) and a runner turn's name is
-   `<role>-<number>`. This is what n8n builds addresses from.
-2. Whether Epic 2 carries all of this, or delivery becomes an epic of its own after the peers.
-3. Whether push webhooks are worth having beside the bus topic, given that n8n is the first sender
-   that doesn't wait.
-4. Who may join a namespace: today any caller the gateway lets through can take over a name and
-   its mail (PEER-22). Is that enough, or should a namespace name the callers allowed to join it?
-5. ~~Whether Hotline should discover remote agents itself~~ Settled by Dr K: remote agents are
-   registered by hand, one `a2a` entry each, because Hotline is a shim and each will have its own
-   nuances. Directory sources (3.11) are not built.
+1. **Addresses: yes.** A peer's namespace is its repository's name, and a runner turn is
+   `<role>-<number>`, so `selenium-flow/code-245`. The agent-flow orchestrator builds addresses
+   that way.
+2. **Epic shape:** delegated to the agent-flow orchestrator, which plans the issues with this
+   design's writer. Section 5 is the starting proposal.
+3. **Push webhooks:** left to the orchestrator and the writer. The proposal is to keep A2A-17 in
+   the spec and build it last in Epic 2, so it can be cut without touching anything else.
+4. **Who may join a namespace:** gateway auth is enough (PEER-22 stands).
+5. **Remote agents registered by hand:** confirmed (directory sources are not built).
+
+Deeper questions stay open on purpose. The agent flow collects them as the sub-issues are specced,
+planned and built (each turn's open questions), so they are answered when the work reaches them.
