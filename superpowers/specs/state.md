@@ -3,7 +3,7 @@
 Where tasks and contexts are kept, how a waiter learns of a change, and where a backend turn runs.
 Hotline writes no store, bus or queue of its own: it uses `kubed-mcp`'s `Store` (STO-1 to STO-14),
 `Bus` (BUS-1 to BUS-7), Docket through the tasks component (TSK, QUE-1 to QUE-3, QUE-10) and, for
-peers, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
+members, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
 
 ## Use cases
 

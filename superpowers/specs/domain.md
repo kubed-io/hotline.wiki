@@ -10,12 +10,12 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 
 | Field | Type | Notes |
 |---|---|---|
-| `namespace` | slug | MAIL-1; `default` unless the entry or the peer names another |
-| `name` | slug | CFG-8's rule; unique within its namespace among configured agents and peers |
+| `namespace` | slug | MAIL-1; `default` unless the entry or the member names another |
+| `name` | slug | CFG-8's rule; unique within its namespace among configured agents and members |
 | `title` | `str` | Defaults to `name` |
 | `description` | `str` | Routing description shown to callers and models |
-| `kind` | `str` | The backend's kind (BCK-20), or `peer` for a live session |
-| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a peer's comes from its heartbeat (PEER) |
+| `kind` | `str` | The backend's kind (BCK-20), or `member` for a live session |
+| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its heartbeat (MEMBER) |
 | `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
 | `metadata` | `dict` | Display only; never a credential or an internal URL |
@@ -77,8 +77,8 @@ options, metadata}`. A task can carry several at once.
 | `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
 | `created_at`, `updated_at` | ISO-8601 UTC | |
 
-**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent address, context_id)` and holds
-`{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
+**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent address, context_id)` and
+holds `{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
 another's backend conversation by guessing a `context_id`.
 
 **DOM-10.** *(proposed)* A caller's reply text is the concatenation of the text parts of the task's

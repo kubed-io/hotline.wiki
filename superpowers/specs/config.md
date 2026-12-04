@@ -28,7 +28,7 @@ a host, checked after its placeholders are filled (CFG-16). One with userinfo
 
 **CFG-4.** *(proposed)* The config is composed of `kubed-mcp`'s built-in sections (`serving`,
 `telemetry`, `delivery`, `store`), the tasks component's `tasks`, and Hotline's `hub`, `a2a`,
-`peers`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads
+`members`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads
 it (`kubed-mcp` CMP-2), which is how it joins the config. Hotline declares no `redis` section and no
 store backend switch: `store.url` picks the backend (`kubed-mcp` STO-2).
 
@@ -62,15 +62,15 @@ class HotlineTasks(TasksSettings):
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** *(proposed)* `peers` (`PeersSettings`):
+**CFG-13.** *(proposed)* `members` (`MembersSettings`):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
-| `ttl` | `int`, seconds, `> 0` | `300` | `PEERS_TTL` | `--peers-ttl` |
-| `join_ttl` | `int`, seconds, `> 0` | `3600` | `PEERS_JOIN_TTL` | `--peers-join-ttl` |
-| `undelivered_ttl` | `int`, seconds, `> 0`, `< hub.task_ttl` | `43200` | `PEERS_UNDELIVERED_TTL` | `--peers-undelivered-ttl` |
-| `bus_ingress` | `bool` | `true` | `PEERS_BUS_INGRESS` | `--peers-bus-ingress` |
-| `namespaces` | list of namespace entries | `[]` | `PEERS_NAMESPACES` (JSON) | `--peers-namespaces` |
+| `ttl` | `int`, seconds, `> 0` | `300` | `MEMBERS_TTL` | `--members-ttl` |
+| `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
+| `undelivered_ttl` | `int`, seconds, `> 0`, `< hub.task_ttl` | `43200` | `MEMBERS_UNDELIVERED_TTL` | `--members-undelivered-ttl` |
+| `bus_ingress` | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
+| `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
 A namespace entry is `{name, mailbox: "registered" | "open" = "registered", wake: {stuck_after:
 int seconds > 0 = 900, max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`;

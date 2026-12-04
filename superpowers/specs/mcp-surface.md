@@ -27,7 +27,7 @@ request's values, header beating query parameter:
 
 | Header | Query | Values | Default |
 |---|---|---|---|
-| `Hotline-Agent` | `agent` | a slug, or a session's `peer_id` (PEER-1) | `anonymous` |
+| `Hotline-Agent` | `agent` | a slug, or a session's `member_id` (MBR-1) | `anonymous` |
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
@@ -41,7 +41,7 @@ has its gateway set it from a verified token claim and drop the client's.
 ## Tools and visibility
 
 **MCP-3.** *(proposed)* Three tools are registered: `list_agents`, `send_message`, `get_task`.
-The bootstrap `hello-world` tool is removed. With peers, `check_inbox` (PEER-7) is registered too
+The bootstrap `hello-world` tool is removed. With members, `check_inbox` (MBR-7) is registered too
 and listed in the `directory` and `agents` modes. In the `agents` mode one more tool per selected
 agent is listed (MCP-25 to MCP-28); those are made per request, never registered.
 
@@ -51,8 +51,8 @@ agent is listed (MCP-25 to MCP-28); those are made per request, never registered
 | Mode | Listed | For |
 |---|---|---|
 | `directory` | `list_agents`, `send_message`, `get_task` | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), and `get_task` | a model given a fixed set of agents, as kagent gives its agents (one tool per peer) |
-| `off` | nothing | a plugin mod that calls the tools itself (PEER-10) |
+| `agents` | one agent tool per selected agent (MCP-25), and `get_task` | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
 With no request (the wiki generator) the three registered tools are listed. In every mode, a
 client that declares `io.modelcontextprotocol/tasks` with `Hotline-Tasks: auto` isn't shown
@@ -111,12 +111,12 @@ touches, failing when FastMCP moves it.
 **MCP-10.** *(proposed)* `wait_seconds` is clamped to `[0, hub.max_wait]`, and is
 `hub.default_wait` when absent.
 
-**MCP-11.** *(proposed)* Output, as text and `structuredContent`:
-`{task_id, context_id, agent, state, reply, artifacts, pending_inputs, status_message}`, with
-`reply` per DOM-10. In `input_required`, `status_message` says how to answer, naming the tool the
-call came through:
-`Waiting for approval: call send_message(to='a', task_id='tsk_…', decision='approve'|'reject').`,
-or from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…', decision='approve'|'reject').`
+**MCP-11.** *(proposed)* Output, as text and `structuredContent`: `{task_id, context_id, agent,
+state, reply, artifacts, pending_inputs, status_message}`, with `reply` per DOM-10. In
+`input_required`, `status_message` says how to answer, naming the tool the call came through:
+`Waiting for approval: call send_message(to='a', task_id='tsk_…', decision='approve'|'reject').`, or
+from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…',
+decision='approve'|'reject').`
 
 ## The selection and agent tools
 
@@ -132,7 +132,7 @@ Each item is `[<alias>=]<selector>`, where the selector is an address (`selenium
 a bare name (`default/<name>`, MAIL-2) or `<namespace>/*` (every agent in that namespace). Without
 it the selection is every agent. It is matched on every `tools/list` and `tools/call` against the
 configured agents and every name with a box (MAIL-4), whatever its presence: mail to an absent
-peer waits, so its tool stays listed while it's offline. An item that matches nothing adds
+member waits, so its tool stays listed while it's offline. An item that matches nothing adds
 nothing. An item that doesn't parse, an alias on a `<namespace>/*` selector, or two items that give
 one tool name (MCP-25) fail the request with invalid params naming the item.
 

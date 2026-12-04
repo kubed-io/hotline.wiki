@@ -15,7 +15,7 @@ binding, the `a2a` backend's wire and the tool modes.
 Hotline (`kubed-hotline`, package `kubed.hotline`, CLI `hotline`, image `kubed/hotline`) is an
 agent switchboard built on `kubed-mcp`. It serves MCP and A2A 1.0 to callers, and delivers to
 three kinds of agent under one address scheme: remote A2A agents, other agent APIs through
-config-driven backends (OpenAI Responses first), and live harness sessions that join as peers.
+config-driven backends (OpenAI Responses first), and live harness sessions that join as members.
 Every agent is normalized into one A2A-shaped model of agents, tasks, contexts, messages and
 artifacts.
 
@@ -24,14 +24,14 @@ artifacts.
 | Area | IDs | Covers |
 |---|---|---|
 | [Package](package.md) | PKG | The distribution, namespace, Python range, the dependency on `kubed-mcp`, extras, the image |
-| [Config](config.md) | CFG | The config file and its sections (`hub`, `a2a`, `peers`, `backends`, `agents`), placeholders, env and flags, the schema, the CLI |
+| [Config](config.md) | CFG | The config file and its sections (`hub`, `a2a`, `members`, `backends`, `agents`), placeholders, env and flags, the schema, the CLI |
 | [Domain](domain.md) | DOM | Agent cards and addresses, task states and their wire names, parts, messages, artifacts, pending inputs, task and context records |
 | [State](state.md) | STA | Records in the `kubed-mcp` store, indexes, waiting on the bus, turns as Docket work, cancel, redelivery, shutdown |
 | [Backends](backends.md) | BCK | The `Backend` interface and its entry-point group, resolving an agent onto its backend, the `openai_responses` backend (continuity, approvals, errors, cancellation) and the `a2a` backend (its wire, kagent's approvals) |
 | [MCP surface](mcp-surface.md) | MCP | Request headers, the three tool modes and the agent selection, schemas and validation, the two execution paths, MCP tasks, resources, instructions, errors |
 | [A2A](a2a.md) | A2A | Protocol version, Agent Cards, namespaced JSON-RPC endpoints and methods, blocking, streaming, push notifications, the Mail extension, the Responses binding, error codes |
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
-| [Peers](peers.md) | PEER | Interactive sessions as agents: registration, joining before the harness, labels, tokens, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
+| [Members](members.md) | MBR | Agents that join Hotline's pool themselves: registration, joining before the harness, labels, tokens, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
 | [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events, mail in and out over the bus |
 | [Responses binding](responses-binding.md) | RSB | Hotline's custom A2A binding over the OpenAI Responses API: routes, request and response shapes, states, approvals, streaming, listing, errors |
 

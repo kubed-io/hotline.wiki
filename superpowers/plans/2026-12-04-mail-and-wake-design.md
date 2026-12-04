@@ -7,7 +7,7 @@
 >
 > - the new [Mail](mail) area (MAIL-1 to MAIL-20);
 > - the new [Responses binding](responses-binding) area (RSB-1 to RSB-11);
-> - [Peers](peers): PEER-1 to PEER-3, PEER-5, PEER-15 to PEER-22;
+> - [Members](members), then named Peers: MBR-1 to MBR-3, MBR-5, MBR-15 to MBR-22;
 > - [A2A](a2a): A2A-2, A2A-5, A2A-7, A2A-9, A2A-15, A2A-17 to A2A-23;
 > - [Domain](domain): DOM-1, DOM-3, DOM-8, DOM-9; [State](state): STA-1's keys;
 > - [Config](config): CFG-4, CFG-8, CFG-9, CFG-13 to CFG-16, and `conversations_url`;
@@ -18,6 +18,10 @@
 > **Overtakes:** in [2026-12-03-hotline-design](2026-12-03-hotline-design), Epic 3's
 > `github_dispatch`, `redis_queue` and `webhook` backends (§1) become wake events that something
 > outside Hotline answers (§4 here). The outbound `a2a` backend stays.
+>
+> **Renamed later the same day (§3.15):** what this design calls a *peer* is a **member** in the
+> spec (`MBR-*`, `hotline member join`, `/members/*`, the `members` config section). This page keeps
+> its original words.
 >
 > Calls marked *(my call)* are the writer's, not Dr K's, and are open to his correction.
 
@@ -578,6 +582,38 @@ stays the default, its list read when the model wants it rather than printed int
 - kagent's `ask_user` questions, and its call-chain headers.
 - If A2A adopts a list (#2276 or another), Hotline serves it beside its cards: it already holds the
   list.
+
+### 3.15 Members join a pool; peers and subagents stay in the harness (Dr K, 2026-12-04)
+
+Dr K, reading Claude Code's own `ListAgents`: it lists the orchestrator under "Peer sessions".
+Checked in the pod: the orchestrator and this session are two `claude` processes (1069952 and
+1156459) under one VS Code extension host, each with a socket in the pod-local `/tmp/cc-socks/`.
+ListAgents finds peers there and `SendMessage` uses those sockets. Dr K's levels:
+
+| Level | Shares | Reached by |
+|---|---|---|
+| Subagent | the parent's process and conversation | the harness (the `Agent` tool) |
+| Peer | the machine and the harness's host | the harness (`ListAgents`, `SendMessage`) |
+| Session | `/claude` only, e.g. a GHA runner in another pod | nothing built in |
+| Member | nothing: any harness, any A2A endpoint | nothing built in |
+
+**Decision** (Dr K: "hotline doesn't really have peers or subagents because those are reserved
+for in harness … we are joining the members into a hotline pool"): every agent is in Hotline's
+pool, and one that joins it itself is a **member**. The Peers area is now Members (`MBR-*`, same
+numbers), with `hotline member join`, `/members/{member_key}`, `member_token`, `HOTLINE_MEMBER*`,
+`kind: "member"` and the `members` config section (`MEMBERS_*`). Hotline uses neither "peer" nor
+"subagent". The `hotline:<name>` agents the Claude plugin mod shows (MBR-10) are still presented as
+subagent types, because that is Claude Code's surface, not Hotline's word.
+
+**Per connection** (Dr K: "each mcp config uses the standard quickmcp headers, params, etc style to
+say what agents are in that mcp connections list"): that is `Hotline-Agents` or `?agents=` (MCP-23),
+`kubed-mcp`'s request values, so each MCP server entry in a client's config carries its own
+selection, mode and caller.
+
+**Later:** tags (Dr K: "then later on we can have tags too, then we list the tags and any agents
+with those tags are pulled"). A selector by label, such as `label:role=code`, would pull every
+agent with that label. Members already have labels (MBR-18) and `GET /agents` filters on them
+(HTTP-2); configured agents would need `labels` in their config entry too.
 
 ## 4. The agent flow's side (outside Hotline, for context)
 

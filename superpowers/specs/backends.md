@@ -99,13 +99,13 @@ one with `POST <conversations_url>` and sends its id from the first turn on. Wit
 sent on a context's first turn. (n8n drops `previous_response_id` without an error, so an n8n agent
 needs `conversation`.)
 
-**BCK-5.** *(proposed)* With `stream: true` the request sends `"stream": true` and
-`Accept: text/event-stream`, and reads `response.created`, `response.queued`, `response.in_progress`,
+**BCK-5.** *(proposed)* With `stream: true` the request sends `"stream": true` and `Accept:
+text/event-stream`, and reads `response.created`, `response.queued`, `response.in_progress`,
 `response.output_text.delta` (progress), `response.output_item.done`, `response.completed`,
 `response.incomplete`, `response.failed` and a bare `error` event; other event types and keepalive
 lines are skipped. Every event carries `sequence_number`; the backend records the last one in
-`backend_state`, and resumes nothing from it.
-(n8n refuses `stream: true` with `400 unsupported_parameter`.)
+`backend_state`, and resumes nothing from it. (n8n refuses `stream: true` with `400
+unsupported_parameter`.)
 
 ## `openai_responses`: responses
 
@@ -234,9 +234,10 @@ terminal or interrupted; its status message and artifacts become the turn's (DOM
 the task's `taskId` and `contextId`, and BCK-30 when the remote is kagent. `cancel` calls
 `CancelTask`.
 
-**BCK-30.** *(proposed)* When the card declares the extension `https://kagent.dev/extensions/hitl/v1`
-(kagent's approvals), Hotline activates it on every request (`A2A-Extensions`) and reads an
-`input-required` task's status message's `metadata["https://kagent.dev/extensions/hitl/v1"]`:
+**BCK-30.** *(proposed)* When the card declares the extension
+`https://kagent.dev/extensions/hitl/v1` (kagent's approvals), Hotline activates it on every request
+(`A2A-Extensions`) and reads an `input-required` task's status message's
+`metadata["https://kagent.dev/extensions/hitl/v1"]`:
 - `{"type": "tool_approval_request", "hint"?, "tools": [{"id", "call_id", "name", "args"}]}`: each
   tool is a pending input whose `input_id` is the tool's `id` and whose prompt names its `name` and
   `args`. Answers are held until every tool of the request has one (BCK-12), then sent as one
