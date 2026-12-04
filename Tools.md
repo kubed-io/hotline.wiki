@@ -4,44 +4,12 @@
 
 | Tool | Description |
 |---|---|
-| `get_task` | Read a task send_message left working, optionally waiting for it to change, or cancel it. |
-| `list_agents` | List the agents you can send a message to, each with its name, what it is for and whether it is online. Pass a name as `to` in send_message. |
-| `send_message` | Send a message to an agent and get its reply, or answer an approval it asked for. A reply that takes longer than the wait comes back as a task still working: poll it with get_task. A state of input_required lists pending_inputs to answer with another send_message carrying task_id and decision. |
+| `hello-world` | Greet a caller to prove the hotline MCP surface is reachable. |
 
-## `get_task`
+## `hello-world`
 
-Read a task send_message left working, optionally waiting for it to change,
-or cancel it.
+Greet a caller to prove the hotline MCP surface is reachable.
 
 | Argument | Type | Required | Default |
 |---|---|---|---|
-| `task_id` | `string` | yes | — |
-| `wait_seconds` | `number` | no | `0` |
-| `cancel` | `boolean` | no | `False` |
-
-## `list_agents`
-
-List the agents you can send a message to, each with its name, what it is for
-and whether it is online. Pass a name as `to` in send_message.
-
-| Argument | Type | Required | Default |
-|---|---|---|---|
-| `status` | `string` | no | `'online'` |
-| `kind` | `any` | no | `None` |
-
-## `send_message`
-
-Send a message to an agent and get its reply, or answer an approval it asked
-for. A reply that takes longer than the wait comes back as a task still working:
-poll it with get_task. A state of input_required lists pending_inputs to answer
-with another send_message carrying task_id and decision.
-
-| Argument | Type | Required | Default |
-|---|---|---|---|
-| `to` | `string` | yes | — |
-| `message` | `any` | no | `None` |
-| `context_id` | `any` | no | `None` |
-| `task_id` | `any` | no | `None` |
-| `decision` | `any` | no | `None` |
-| `input_id` | `any` | no | `None` |
-| `wait_seconds` | `any` | no | `None` |
+| `name` | `string` | no | `'world'` |
