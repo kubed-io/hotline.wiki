@@ -77,8 +77,8 @@ credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filt
 (HTTP-2).
 
 **MBR-19.** *(proposed)* `hotline member` and `hotline hook` reach Hotline at `HOTLINE_URL`. With no
-`HOTLINE_URL` and a `STORE_URL`, they act on the store directly (MAIL-14), so a stdio deployment
-needs no HTTP server.
+`HOTLINE_URL` and a Redis store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store
+directly (MAIL-14), so a stdio deployment needs no HTTP server.
 
 **MBR-20.** *(proposed)* `POST /members/register` (MBR-3) without `member_id` is a join: it is what
 `member join` calls. `DELETE /members/{member_key}` is `member leave`.

@@ -5,8 +5,9 @@ The distribution, what it depends on, and the image it ships as.
 ## Use cases
 
 - A developer installs the wheel and runs `hotline` with no config, and gets a working server on
-  `memory://`.
-- An operator runs the image with one env var pointing at Redis and two replicas share every task.
+  the memory engine.
+- An operator runs the image with `STORE_ENGINE=redis` and `REDIS_HOST` pointing at Redis, and two
+  replicas share every task.
 
 ## The distribution
 
@@ -24,7 +25,7 @@ The distribution, what it depends on, and the image it ships as.
 
 ## Dependencies
 
-**PKG-5.** *(proposed)* Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
+**PKG-5.** Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
 extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket already requires
 `redis`. The range is `kubed-mcp>=0.10,<0.11`, the release with its store, tasks component and
 bus (its STO, TSK and BUS areas). `Inbox` (QUE-4 to QUE-9), which Mail and Members need, comes in a
@@ -37,7 +38,7 @@ base dependency; `test_packaging` holds the two ranges equal.
 directly). It is the HTTP client the MCP SDK under FastMCP already requires, so Hotline installs no
 second one.
 
-**PKG-8.** *(proposed)* A clean wheel install carries no `pyroscope`.
+**PKG-8.** A clean wheel install carries no `pyroscope`.
 
 **PKG-11.** *(proposed)* The distribution registers its backends in the entry-point group
 `backends.hotline.kubed.io` (BCK-20). Entry points exist only in an installed distribution, so a

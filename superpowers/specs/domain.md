@@ -6,7 +6,7 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 
 ## Agent cards
 
-**DOM-1.** *(proposed)* An `AgentCard` is one directory entry:
+**DOM-1.** An `AgentCard` is one directory entry:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -20,13 +20,13 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
 | `metadata` | `dict` | Display only; never a credential or an internal URL |
 
-**DOM-2.** *(proposed)* An agent with no configured skills gets one, `{id: "default", name: title,
+**DOM-2.** An agent with no configured skills gets one, `{id: "default", name: title,
 description}`, because A2A requires `skills`.
 
-**DOM-3.** *(proposed)* `capabilities` is the backend's (BCK-22). `streaming` is `true` by
+**DOM-3.** `capabilities` is the backend's (BCK-22). `streaming` is `true` by
 default: it is what Hotline offers callers (A2A-10), not what the backend does. Whether the backend
-streams is `metadata.backend_streaming`. `push_notifications` is `true` (A2A-17). `multi_turn` and
-`approvals` are `true` for `openai_responses`.
+streams is `metadata.backend_streaming`. `push_notifications` is `false` until push is served
+(A2A-17, Epic 2). `multi_turn` and `approvals` are `true` for `openai_responses`.
 
 ## Task states
 
@@ -58,7 +58,7 @@ options, metadata}`. A task can carry several at once.
 
 ## Records
 
-**DOM-8.** *(proposed)* A `TaskRecord` has:
+**DOM-8.** A `TaskRecord` has:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -77,7 +77,7 @@ options, metadata}`. A task can carry several at once.
 | `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
 | `created_at`, `updated_at` | ISO-8601 UTC | |
 
-**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent address, context_id)` and
+**DOM-9.** A `ContextRecord` is keyed by `(caller, agent address, context_id)` and
 holds `{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
 another's backend conversation by guessing a `context_id`.
 

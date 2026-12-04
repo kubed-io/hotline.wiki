@@ -155,5 +155,6 @@ while no Hotline listens is lost. The HTTP routes and the A2A methods are the re
 ## Transports
 
 **MAIL-14.** *(proposed)* Mail lives in the store, so Hotlines on any transport that share a
-`redis://` store serve the same boxes, members and tasks. A Hotline on `memory://` serves only its
-own process: over stdio, nothing outside that process can reach its members.
+Redis store (`store.engine: redis`) serve the same boxes, members and tasks. A Hotline on the
+memory engine serves only its own process: over stdio, nothing outside that process can reach its
+members.

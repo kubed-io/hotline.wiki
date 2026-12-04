@@ -3,18 +3,19 @@
 Where tasks and contexts are kept, how a waiter learns of a change, and where a backend turn runs.
 Hotline writes no store, bus or queue of its own: it uses `kubed-mcp`'s `Store` (STO-1 to STO-14),
 `Bus` (BUS-1 to BUS-7), Docket through the tasks component (TSK, QUE-1 to QUE-3, QUE-10) and, for
-members, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
+members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` section (`engine`:
+`memory` | `redis`) and, on Redis, the `redis` section.
 
 ## Use cases
 
 - Two replicas share one Redis: a task started on one is read, woken and cancelled from the other.
 - A replica dies mid-turn; the caller gets a clear failure, and the agent never receives the
   message twice.
-- A developer runs one process on `memory://` and every behaviour is the same.
+- A developer runs one process on the memory engine and every behaviour is the same.
 
 ## Records and keys
 
-**STA-1.** *(proposed)* Records are JSON values in the `Store` (STO-5), under the store's prefix:
+**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix:
 
 | Key | Value | Expiry |
 |---|---|---|
@@ -23,18 +24,20 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
 | `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 
-**STA-2.** *(proposed)* Every change to a record is a `Store.update` (STO-6), so two writers never
-lose each other's change; `version` is raised inside the mutator. Creation is `Store.put`.
+**STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
+other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it
+writes only when the key is absent, and otherwise returns the record already there, so a
+redelivered create (STA-10) never overwrites a task.
 
-**STA-3.** *(proposed)* Creating a task writes the record, then prepends it to both indexes. An
+**STA-3.** Creating a task writes the record, then prepends it to both indexes. An
 index entry whose task has expired reads as missing through `Store.get_many` and is dropped the
 next time that index is updated. A caller with more than 500 live tasks lists the newest 500.
 
-**STA-4.** *(proposed)* No request path calls `Store.keys()` (STO-9).
+**STA-4.** No request path calls `Store.keys()` (STO-9).
 
 ## Waiting
 
-**STA-5.** *(proposed)* Every task write passes `notify=True` (BUS-5). A wait for a change is
+**STA-5.** Every task write passes `notify=True` (BUS-5). A wait for a change is
 `Bus.wait_for(f"changed:task:{task_id}", check, timeout=…)` (BUS-4), where `check` reads the record
 and returns it when `version` is past the caller's, or the state is terminal or `input_required`,
 and `None` otherwise. Listening starts before the first check, so no change is missed.
@@ -81,5 +84,6 @@ cancel racing a completion, whichever writes first wins, and the other sees its 
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
 caller polls a task nobody runs.
 
-**STA-15.** *(proposed)* With `redis://`, an unreachable Redis fails the boot (STO-10). Running
-more than one replica on `memory://` is a misconfiguration; HTTP-1 reports the scheme so it shows.
+**STA-15.** *(proposed)* With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
+Running more than one replica on the memory engine is a misconfiguration; HTTP-1 reports the
+store's engine so it shows.
