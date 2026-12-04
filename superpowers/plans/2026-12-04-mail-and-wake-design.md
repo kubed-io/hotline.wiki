@@ -565,7 +565,14 @@ CLI's `~/.gemini/agents` files, Claude Code's `ListAgents` for its own sessions.
   answered** (BCK-30), since a kagent agent with a tool that needs approval pauses in
   `input-required` with that extension's payload.
 
+Dr K, after reading how ADK and Claude Code list their subagents: "i like list_agents … because
+yes agents can come and go and they do with your own claude list agents". The `directory` mode
+stays the default, its list read when the model wants it rather than printed into the prompt.
+
 **Later:**
+- A toggle for `list_agents` itself (Dr K: "we can have a toggle to turn it on and off too
+  possibly"), for example `list_agents` beside the agent tools in the `agents` mode, or
+  `Hotline-Tools` taking a list of tool groups.
 - kagent's tool reuses one `contextId` per tool for its lifetime; Hotline's agent tool leaves it to
   the model's `context_id`. A shared context per caller and agent can be a header later.
 - kagent's `ask_user` questions, and its call-chain headers.

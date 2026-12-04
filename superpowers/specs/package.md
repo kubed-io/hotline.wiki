@@ -26,13 +26,16 @@ The distribution, what it depends on, and the image it ships as.
 
 **PKG-5.** *(proposed)* Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
 extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket already requires
-`redis`. The range is the release that ships `kubed-mcp`'s store, tasks component and bus (its
-STO, TSK and BUS areas). Until then it is `kubed-mcp>=0.8.0,<0.9`.
+`redis`. The range is `kubed-mcp>=0.10,<0.11`, the release with its store, tasks component and
+bus (its STO, TSK and BUS areas). `Inbox` (QUE-4 to QUE-9), which Mail and Peers need, comes in a
+later release, and the range moves to it with them.
 
 **PKG-6.** *(proposed)* The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
 base dependency; `test_packaging` holds the two ranges equal.
 
-**PKG-7.** *(proposed)* `httpx2` is a declared runtime dependency (the backends call it directly). It is the HTTP client the MCP SDK under FastMCP already requires, so Hotline installs no second one.
+**PKG-7.** *(proposed)* `httpx2` is a declared runtime dependency (the backends call it
+directly). It is the HTTP client the MCP SDK under FastMCP already requires, so Hotline installs no
+second one.
 
 **PKG-8.** *(proposed)* A clean wheel install carries no `pyroscope`.
 

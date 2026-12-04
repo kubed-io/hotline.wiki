@@ -18,10 +18,10 @@ session through its harness's hooks. Hook facts are as of Claude Code 2.1.332, `
 
 **PEER-1.** *(proposed)* A peer is identified by its `peer_key` (PEER-21) and addressed by
 `<namespace>/<name>` (MAIL-1). A session's `peer_id` is `<harness>:<session id>` (`claude:…`,
-`agy:…`, `codex:…`), from the id each harness gives its hooks: it tells sessions apart, and a joined
-peer has none until its session binds (PEER-16). A peer that joined (PEER-15) is addressed by the name it
-joined with. Any other peer's alias is a slug, from the session's title when there is one, else
-`<harness>-<repo>-<4 chars>`, unique in its namespace (MAIL-1) and changeable.
+`agy:…`, `codex:…`), from the id each harness gives its hooks: it tells sessions apart, and a
+joined peer has none until its session binds (PEER-16). A peer that joined (PEER-15) is addressed by
+the name it joined with. Any other peer's name, its alias, is a slug from the session's title when
+there is one, else `<harness>-<repo>-<4 chars>`, unique in its namespace (MAIL-1) and changeable.
 
 **PEER-2.** *(proposed)* A peer's card is kept with a TTL (`peers.ttl`, 5 minutes by default) that
 registration and heartbeats refresh; a join's first TTL is `peers.join_ttl` (an hour by default),
@@ -70,17 +70,15 @@ take mail and reply as it, and its title never renames it.
 
 **PEER-18.** *(proposed)* Labels are a string map given at join or registration. They are shown in
 `GET /agents` and as `labels` in the card's Mail extension `params` (A2A-19), and they are never
-credentials. A2A's own `tags` belong to skills, not cards, so labels are not tags. `GET
-/agents` filters by `namespace`, by `label=KEY=VALUE` (repeatable, all must match) and by
-`status`.
+credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
+(HTTP-2).
 
 **PEER-19.** *(proposed)* `hotline peer` and `hotline hook` reach Hotline at `HOTLINE_URL`. With no
 `HOTLINE_URL` and a `STORE_URL`, they act on the store directly (MAIL-14), so a stdio deployment
 needs no HTTP server.
 
-**PEER-20.** *(proposed)* `POST /peers/register` (PEER-3) also takes `namespace`, `name` and
-`labels`, and may omit the session; that is what `peer join` calls. `DELETE /peers/{peer_key}` is
-`peer leave`.
+**PEER-20.** *(proposed)* `POST /peers/register` (PEER-3) without `peer_id` is a join: it is what
+`peer join` calls. `DELETE /peers/{peer_key}` is `peer leave`.
 
 **PEER-21.** *(proposed)* Join and registration return `{peer_key, peer_token, address}`. The
 `peer_key` is opaque, minted once and kept for the peer's whole record; every `/peers/{peer_key}`

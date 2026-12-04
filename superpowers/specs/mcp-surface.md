@@ -1,9 +1,8 @@
 # MCP surface
 
-What an MCP client sees: request headers, the tools in each of three modes (a directory, one
-tool per agent, or hidden), their inputs and outputs, how a long turn reaches the caller,
-resources, instructions and errors. Served over
-Streamable HTTP at `/mcp` and stdio, through `kubed-mcp`.
+What an MCP client sees: request headers, the tools in each of three modes (a directory, one tool
+per agent, or hidden), their inputs and outputs, how a long turn reaches the caller, resources,
+instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, through `kubed-mcp`.
 
 ## Use cases
 
@@ -12,7 +11,7 @@ Streamable HTTP at `/mcp` and stdio, through `kubed-mcp`.
 - A client that supports MCP tasks gets the turn as a task and never sees `get_task`.
 - A session that drives Hotline through a plugin mod hides every tool from the model but can still
   call them.
-- A caller set up the way kagent wires its agents sends `Hotline-Tools: agents` and
+- A caller that wants one tool per agent sends `Hotline-Tools: agents` and
   `Hotline-Agents: reviewer=selenium-flow/code-245,bar`. Its model sees two tools, `reviewer` and
   `bar`, each one agent, with nothing to list first.
 - A caller in the directory mode sends `Hotline-Agents: selenium-flow/*`, and `list_agents` shows it
@@ -28,7 +27,7 @@ request's values, header beating query parameter:
 
 | Header | Query | Values | Default |
 |---|---|---|---|
-| `Hotline-Agent` | `agent` | slug | `anonymous` |
+| `Hotline-Agent` | `agent` | a slug, or a session's `peer_id` (PEER-1) | `anonymous` |
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
@@ -42,8 +41,9 @@ has its gateway set it from a verified token claim and drop the client's.
 ## Tools and visibility
 
 **MCP-3.** *(proposed)* Three tools are registered: `list_agents`, `send_message`, `get_task`.
-The bootstrap `hello-world` tool is removed. In the `agents` mode one more tool per selected agent
-is listed (MCP-25 to MCP-28); those are made per request, never registered.
+The bootstrap `hello-world` tool is removed. With peers, `check_inbox` (PEER-7) is registered too
+and listed in the `directory` and `agents` modes. In the `agents` mode one more tool per selected
+agent is listed (MCP-25 to MCP-28); those are made per request, never registered.
 
 **MCP-4.** *(proposed)* `HotlineVisibilityMiddleware` decides `tools/list` from the mode,
 `Hotline-Tools`:
@@ -84,7 +84,7 @@ touches, failing when FastMCP moves it.
 
 | Input | Type | Meaning |
 |---|---|---|
-| `to` | string, required | The agent's `name` |
+| `to` | string, required | The agent's address; a bare name is in `default` (MAIL-2) |
 | `message` | string | The text; required unless `decision` is given. With `decision`, the reason given to the agent |
 | `context_id` | string | Continue that conversation |
 | `task_id` | string | The task being answered |
@@ -120,13 +120,12 @@ or from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…', de
 
 ## The selection and agent tools
 
-A2A has no operation that lists agents: each card describes one agent, and how a client finds
-cards is left to registries the spec doesn't define (design §3.14). Clients that talk to many
-agents get them from their own config instead, in one of two shapes. One tool per peer: kagent
-0.x's `type: Agent` made each peer a tool named after it, sending over A2A. One tool that takes the
-peer's name: kagent 1.0's `subAgent` is reached through ADK's `transfer_to_agent` or Claude Code's
-`Agent` tool. The `directory` mode is the second shape and the `agents` mode the first, for any
-MCP client; the selection serves both.
+A2A has no operation that lists agents: each card describes one agent, and finding cards is left
+to registries the spec doesn't define. So clients that reach many agents keep their own list, in
+one of two shapes: one tool that takes the agent's name (ADK's `transfer_to_agent`, Claude Code's
+`Agent` tool), or one tool per agent. The `directory` mode is the first, with a list the model reads
+when it wants, so agents can come and go; the `agents` mode is the second. The selection serves
+both.
 
 **MCP-23.** *(proposed)* `Hotline-Agents` is a comma-separated list, spaces around items ignored.
 Each item is `[<alias>=]<selector>`, where the selector is an address (`selenium-flow/code-245`),
@@ -208,7 +207,7 @@ doesn't exist or belongs to another caller is `Task 'tsk_…' not found.`
 
 ## Resources, instructions, skill
 
-**MCP-19.** *(proposed)* Resources: `agent://<name>` is the agent's A2A card (A2A-5);
+**MCP-19.** *(proposed)* Resources: `agent://<namespace>/<name>` is the agent's A2A card (A2A-5);
 `task://<task_id>` is the caller's task record without `backend_state`, and not found for any other
 caller.
 

@@ -75,7 +75,8 @@ new expiry (MAIL-16). The event:
  "waiting": 1, "attempt": 1}
 ```
 
-`labels` are the last known (PEER-18), empty for a name that never joined. MAIL-18 says what later mail does.
+`labels` are the last known (PEER-18), empty for a name that never joined. MAIL-18 says what
+later mail does.
 
 **MAIL-8.** *(proposed)* A wake is sent once. The box then records its wake state, shown in
 `GET /agents` and as `wake` in the card's Mail extension `params` (A2A-19):
@@ -99,8 +100,8 @@ admits, as caller identity is (MCP-2); they take no peer token.
 **MAIL-18.** *(proposed)* A wake is redriven, as a new wake with `attempt` `n + 1` and the state back
 to `pending`, by `POST /peers/{peer_key}/wake`, or by new mail landing in a `stuck` box while the
 box has had fewer than `wake.max_attempts` wakes (default `5`); a redrive by the route is allowed
-past the cap. Mail
-landing in a `pending` or `claimed` box sends nothing: it raises `waiting` in the box's state.
+past the cap. Mail landing in a `pending` or `claimed` box sends nothing: it raises `waiting` in the
+box's state.
 Finding stuck boxes is `GET /agents?wake=stuck`; whatever redrives them, a poller or a person, runs
 outside Hotline.
 
@@ -113,9 +114,8 @@ which marks the box `stuck` if it is still `pending` or `claimed` on that attemp
 `expire:` (a second add with the same key is a no-op while it is scheduled or running),
 `docket.replace(fn, when, key)` for `lapse:` at every heartbeat, and `docket.cancel(key)` for an
 `expire:` whose mail was taken and a `lapse:` whose peer left. One replica runs each, and they
-survive a restart. Nothing in Hotline runs on a schedule of its own.
-They need at least one serving Hotline on the store: a deployment with none sends no wake events
-and expires nothing.
+survive a restart. Nothing in Hotline runs on a schedule of its own. They need at least one
+serving Hotline on the store: a deployment with none sends no wake events and expires nothing.
 
 **MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.
@@ -127,17 +127,16 @@ logged with the status and counted, and the box stays `pending`.
 ## The bus
 
 **MAIL-11.** *(proposed)* Hotline takes mail from the bus topic `send`:
-`{to, from, message_id, text, context_id?, task_id?, metadata?}`. Every serving replica subscribes. The
-task's id is `tsk_` and the first 32 hex digits of SHA-256 of `<from>`, a newline and
-`<message_id>`, so the sender can compute it and read the task with `GetTask` or `get_task`; the
+`{to, from, message_id, text, context_id?, task_id?, metadata?}`. Every serving replica
+subscribes. The task's id is `tsk_` and the first 32 hex digits of SHA-256 of `<from>`, a newline
+and `<message_id>`, so the sender can compute it and read the task with `GetTask` or `get_task`; the
 replica that creates it does so with `Store.update(create=True)` keeping any value already there,
 so exactly one does. A `task_id` in the message continues that existing task, as A2A-9 does.
 `from` is the caller, self-asserted: whoever can publish on the store's Redis is trusted, so
 `peers.bus_ingress: false` turns this door off. A `task_id` naming a terminal task, or a
 `context_id` Hotline never made (A2A contexts are server-made), gets the task created `failed` with
-the reason. A `to` with no box, or a disabled agent, still gets
-the task, created `failed` with the reason, so `get_task` explains; a message that doesn't
-validate is logged and dropped.
+the reason. A `to` with no box, or a disabled agent, still gets the task, created `failed` with the
+reason, so `get_task` explains; a message that doesn't validate is logged and dropped.
 
 **MAIL-12.** *(proposed)* Every state change of a task is published on `task.<caller>` as
 `{task_id, agent, state, message?}`, `message` being the agent's latest message when there is one.

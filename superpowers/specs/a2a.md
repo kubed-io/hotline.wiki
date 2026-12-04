@@ -1,7 +1,7 @@
 # A2A
 
-Hotline as an A2A 1.0 server (spec v1.0.1, `a2a.proto`): each configured agent has its own Agent
-Card and JSON-RPC endpoint, mounted on the same app as `/mcp`.
+Hotline as an A2A 1.0 server (spec v1.0.1, `a2a.proto`): every agent, configured or peer, has its
+own Agent Card and JSON-RPC endpoint, mounted on the same app as `/mcp`.
 
 ## Use cases
 
@@ -58,9 +58,9 @@ caveat.
 **A2A-9.** *(proposed)* `SendMessage` reads `message.contextId`, `message.taskId`, the text parts,
 and an optional data part `{decision, inputId?, message?}`, under MCP-9's rules (an unknown context
 is `-32602`). It is blocking unless `configuration.returnImmediately` is `true`: it waits, with no
-Hotline cap except for a peer (A2A-18), until the task is terminal or `TASK_STATE_INPUT_REQUIRED`. `returnImmediately` returns
-at once with `TASK_STATE_SUBMITTED` or `TASK_STATE_WORKING`. `configuration.historyLength` is
-honoured. The result is `{task}`.
+Hotline cap except for a peer (A2A-18), until the task is terminal or
+`TASK_STATE_INPUT_REQUIRED`. `returnImmediately` returns at once with `TASK_STATE_SUBMITTED` or
+`TASK_STATE_WORKING`. `configuration.historyLength` is honoured. The result is `{task}`.
 
 **A2A-10.** *(proposed)* `SendStreamingMessage` answers with SSE `StreamResponse` frames: `task`
 first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or interrupted state.
@@ -90,10 +90,9 @@ dependency.
 **A2A-17.** *(proposed)* A push config, given as `configuration.taskPushNotificationConfig` in a
 send or through `CreateTaskPushNotificationConfig`, and read back with the Get, List and Delete
 methods, is kept on the task record. Its `url`'s host must be one of `a2a.push_hosts`, else
-`-32602`; with the list empty every config is refused.
-On each state change and artifact Hotline POSTs the `StreamResponse` to it, authenticated as the
-config's `authentication` says and carrying its `token` as A2A requires; a failure is logged and
-not retried.
+`-32602`; with the list empty every config is refused. On each state change and artifact Hotline
+POSTs the `StreamResponse` to it, authenticated as the config's `authentication` says and carrying
+its `token` as A2A requires; a failure is logged and not retried.
 
 **A2A-18.** *(proposed)* A blocking `SendMessage` to a peer with no live presence returns as soon as
 the mail is stored (MAIL-3), with the task in `TASK_STATE_SUBMITTED`, instead of waiting for a peer

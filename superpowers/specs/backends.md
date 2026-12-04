@@ -2,16 +2,17 @@
 
 How Hotline reaches a remote agent. A backend is one class per kind of agent, in
 `kubed/hotline/backends/` or in another distribution: it implements the `Backend` interface and is
-registered as a Python entry point. The first, `openai_responses`, speaks the OpenAI Responses API
-to OpenAI itself, n8n standalone Agents (their webhook channel), gateways and LiteLLM. Providers
+registered as a Python entry point. Two ship with Hotline: `openai_responses` speaks the OpenAI
+Responses API to OpenAI itself, n8n standalone Agents (their webhook channel), gateways and LiteLLM,
+and `a2a` is a client of any A2A 1.0 server, such as kagent's. Providers
 differ, and every difference is a field of the backend entry (CFG-15), or of an agent where its
 kind allows (BCK-22), never a check on the URL or the brand.
 
 ## Use cases
 
 - Someone outside Hotline writes a backend for their own agent protocol, publishes it as its own
-  package, and an operator who installs it beside Hotline configures a backend of that kind and the agents
-  that use it.
+  package, and an operator who installs it beside Hotline configures a backend of that kind and
+  the agents that use it.
 - An n8n Agent asks for approval of two tool calls in one reply; the caller approves one and
   rejects the other, and the agent goes on.
 - An OpenAI agent with an MCP tool that requires approval is approved through the same tool call
@@ -42,20 +43,22 @@ register one name (both are named); or the group is empty, which says the packag
 `config`, a subclass of `BackendConfig` (CFG-15); `HttpBackendConfig` adds `url`, `auth` and
 `timeout` for a backend reached over HTTP. The model lists `url_fields`, the fields that may hold
 placeholders: `url`, `approvals_url` and `conversations_url` for `openai_responses`, `card_url`
-for `a2a`. It names `agent_fields`, the settings an agent entry
-may set for itself and that override the backend entry's (CFG-8). It also names `capabilities`,
-what a caller is told an agent of its kind can do (DOM-3).
+for `a2a`. It names `agent_fields`, the settings an agent entry may set for itself and that
+override the backend entry's (CFG-8). It also names `capabilities`, what a caller is told an agent
+of its kind can do (DOM-3).
 
 **BCK-27.** *(proposed)* At load, `BackendRegistry` resolves each agent into one value of its
 backend's `config` model: the backend entry, with the agent's `agent_fields` applied over it and
 every placeholder filled (CFG-16), carrying the agent's `name`, `namespace` and `title`, which only
 resolution sets. That flat value is what each `Backend` method receives as `agent`; the registry
-keeps the agent's card fields beside it for the directory, looked up by name and namespace. A backend never sees the unresolved entries, and
-a resolution that fails validation fails the load naming the agent.
+keeps the agent's card fields beside it for the directory, looked up by address. A backend never
+sees the unresolved entries, and a resolution that fails validation fails the load naming the
+agent.
 
 **BCK-23.** *(proposed)* One instance serves every agent of its kind, and the container builds it
-on the first use of such an agent: its `__init__` takes what it needs as annotated parameters. Hotline
-registers one shared `httpx2.AsyncClient`, closed with the server, and every config section class.
+on the first use of such an agent: its `__init__` takes what it needs as annotated parameters.
+Hotline registers one shared `httpx2.AsyncClient`, closed with the server, and every config section
+class.
 A backend holds no agent: each call is handed the loaded entry. A test replaces one with
 `mcp.override(TheBackend, fake)`.
 
@@ -69,7 +72,7 @@ answer; a backend that never asks for input leaves the default) and `cancel(agen
 (best effort, BCK-16; the default does nothing). `progress` is called with the agent's text so far
 by a backend that streams. A `TurnResult` carries the state, the agent message, artifacts, pending
 inputs, status message and the updated `backend_state` and context cursor. `BackendRegistry` maps
-each configured agent's name to its entry and its backend.
+each configured agent's address to its resolved entry (BCK-27) and its backend.
 
 **BCK-19.** *(proposed)* A backend touches no store. The hub starts a new task in an existing
 context with `backend_state = {"cursor": <the context's backend_cursor>}`; the backend sends that
@@ -243,8 +246,8 @@ the task's `taskId` and `contextId`, and BCK-30 when the remote is kagent. `canc
   "approvals": [{"id", "approved", "rejection_reason"?}]}`, `rejection_reason` being the
   caller's reason.
 - `{"type": "ask_user_request", "id", "questions": [{"question", "choices", "multiple"}]}`: fails
-  the turn with `<agent> asked a question; Hotline can't answer questions yet`, until DOM-7
-  carries questions.
+  the turn with `<agent> asked a question; Hotline can't answer questions yet`: a pending input is
+  answered only with a decision (MCP-9).
 
 A `nested` request (one kagent passed up from its own subagent) is answered the same way, by the
 tool ids it lists. An `input-required` task without that payload is BCK-26's generic case. kagent's
