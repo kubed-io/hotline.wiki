@@ -10,7 +10,8 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 
 | Field | Type | Notes |
 |---|---|---|
-| `name` | slug | CFG-8's rule; unique across configured agents and (later) live peers |
+| `namespace` | slug | MAIL-1; `default` unless the entry or the peer names another |
+| `name` | slug | CFG-8's rule; unique within its namespace among configured agents and peers |
 | `title` | `str` | Defaults to `name` |
 | `description` | `str` | Routing description shown to callers and models |
 | `kind` | `str` | The backend's kind (BCK-20), or `peer` for a live session |
@@ -24,7 +25,7 @@ description}`, because A2A requires `skills`.
 
 **DOM-3.** *(proposed)* `capabilities` is the backend's (BCK-22). `streaming` is `true` by
 default: it is what Hotline offers callers (A2A-10), not what the backend does. Whether the backend
-streams is `metadata.backend_streaming`. `push_notifications` is `false`. `multi_turn` and
+streams is `metadata.backend_streaming`. `push_notifications` is `true` (A2A-17). `multi_turn` and
 `approvals` are `true` for `openai_responses`.
 
 ## Task states
@@ -63,7 +64,7 @@ options, metadata}`. A task can carry several at once.
 |---|---|---|
 | `task_id` | `str` | `tsk_` + a ULID or UUIDv7 |
 | `context_id` | `str` | `ctx_` + a ULID; groups the turns of one conversation |
-| `agent` | `str` | The target agent's `name` |
+| `agent` | `str` | The target agent's address, `<namespace>/<name>` (MAIL-1) |
 | `caller` | `str` | MCP-1's identity, or `a2a` |
 | `state` | DOM-4 | |
 | `version` | `int` | +1 on every write |
@@ -76,7 +77,7 @@ options, metadata}`. A task can carry several at once.
 | `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
 | `created_at`, `updated_at` | ISO-8601 UTC | |
 
-**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent, context_id)` and holds
+**DOM-9.** *(proposed)* A `ContextRecord` is keyed by `(caller, agent address, context_id)` and holds
 `{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
 another's backend conversation by guessing a `context_id`.
 

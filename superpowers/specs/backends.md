@@ -4,13 +4,14 @@ How Hotline reaches a remote agent. A backend is one class per kind of agent, in
 `kubed/hotline/backends/` or in another distribution: it implements the `Backend` interface and is
 registered as a Python entry point. The first, `openai_responses`, speaks the OpenAI Responses API
 to OpenAI itself, n8n standalone Agents (their webhook channel), gateways and LiteLLM. Providers
-differ, and every difference is a field of the agent's entry (CFG-8), never a check on the URL or
-the brand.
+differ, and every difference is a field of the backend entry (CFG-15), or of an agent where its
+kind allows (BCK-22), never a check on the URL or the brand.
 
 ## Use cases
 
 - Someone outside Hotline writes a backend for their own agent protocol, publishes it as its own
-  package, and an operator who installs it beside Hotline configures agents of that kind.
+  package, and an operator who installs it beside Hotline configures a backend of that kind and the agents
+  that use it.
 - An n8n Agent asks for approval of two tool calls in one reply; the caller approves one and
   rejects the other, and the agent goes on.
 - An OpenAI agent with an MCP tool that requires approval is approved through the same tool call
@@ -37,10 +38,20 @@ naming the entry and never a value, when: an entry isn't a `Backend` subclass; i
 class's `kind`; its `config` model doesn't declare `kind: Literal["<name>"]`; two distributions
 register one name (both are named); or the group is empty, which says the package isn't installed.
 
-**BCK-22.** *(proposed)* A backend names the model its agent entries are validated as, `config`, a
-subclass of `AgentConfig` (CFG-8). `HttpAgentConfig` adds `url`, `auth` and `timeout` for a backend
-reached over HTTP. It also names `capabilities`, what a caller is told an agent of its kind can do
-(DOM-3).
+**BCK-22.** *(proposed)* A backend names the model its `backends` entries are validated as,
+`config`, a subclass of `BackendConfig` (CFG-15); `HttpBackendConfig` adds `url`, `auth` and
+`timeout` for a backend reached over HTTP. The model lists `url_fields`, the fields that may hold
+placeholders: `url`, `approvals_url` and `conversations_url` for `openai_responses`, `card_url`
+for `a2a`. It names `agent_fields`, the settings an agent entry
+may set for itself and that override the backend entry's (CFG-8). It also names `capabilities`,
+what a caller is told an agent of its kind can do (DOM-3).
+
+**BCK-27.** *(proposed)* At load, `BackendRegistry` resolves each agent into one value of its
+backend's `config` model: the backend entry, with the agent's `agent_fields` applied over it and
+every placeholder filled (CFG-16), carrying the agent's `name`, `namespace` and `title`, which only
+resolution sets. That flat value is what each `Backend` method receives as `agent`; the registry
+keeps the agent's card fields beside it for the directory, looked up by name and namespace. A backend never sees the unresolved entries, and
+a resolution that fails validation fails the load naming the agent.
 
 **BCK-23.** *(proposed)* One instance serves every agent of its kind, and the container builds it
 on the first use of such an agent: its `__init__` takes what it needs as annotated parameters. Hotline
@@ -50,7 +61,8 @@ A backend holds no agent: each call is handed the loaded entry. A test replaces 
 
 ## The interface
 
-**BCK-1.** *(proposed)* `Backend` has three async methods, each given the agent's entry:
+**BCK-1.** *(proposed)* `Backend` has three async methods, each given the agent's resolved
+config (BCK-27):
 `send(agent, task, text, *, progress=None) -> TurnResult` (a new turn with a user message),
 `answer(agent, task, input_id, approve, reason, *, progress=None) -> TurnResult` (one approval
 answer; a backend that never asks for input leaves the default) and `cancel(agent, task) -> None`
@@ -77,13 +89,19 @@ agent's auth: `bearer` sends `<header>: Bearer <token>`, `header` sends `<header
 message text), the cursor (BCK-4), `model` when set, and `stream`.
 
 **BCK-4.** *(proposed)* `continuity: previous_response_id` sends the last response's `id` as
-`previous_response_id`. `continuity: conversation` sends the last `conversation.id` as
-`conversation`. Neither is sent on a context's first turn. (n8n drops `previous_response_id`
-without an error, so an n8n agent needs `conversation`.)
+`previous_response_id`. `continuity: conversation` sends the context's conversation id as
+`conversation`, never together with `previous_response_id`. n8n creates a conversation on a first
+turn and returns its id; OpenAI never does, so with `conversations_url` set the backend first makes
+one with `POST <conversations_url>` and sends its id from the first turn on. Without it, nothing is
+sent on a context's first turn. (n8n drops `previous_response_id` without an error, so an n8n agent
+needs `conversation`.)
 
 **BCK-5.** *(proposed)* With `stream: true` the request sends `"stream": true` and
-`Accept: text/event-stream`, and reads `response.created`, `response.output_text.delta` (progress),
-`response.output_item.done`, `response.completed`, `response.incomplete` and `response.failed`.
+`Accept: text/event-stream`, and reads `response.created`, `response.queued`, `response.in_progress`,
+`response.output_text.delta` (progress), `response.output_item.done`, `response.completed`,
+`response.incomplete`, `response.failed` and a bare `error` event; other event types and keepalive
+lines are skipped. Every event carries `sequence_number`; the backend records the last one in
+`backend_state`, and resumes nothing from it.
 (n8n refuses `stream: true` with `400 unsupported_parameter`.)
 
 ## `openai_responses`: responses
@@ -121,10 +139,11 @@ its `metadata` has `tool` and, for n8n, `session_scope`. `backend_state.approval
 the configured origin. An `approval_request` item on an agent without `approvals_url` fails the
 turn with a message naming the setting.
 
-**BCK-10.** *(proposed)* Answering an `openai` approval is `POST <url>` with
-`previous_response_id`, the agent's `body` (its `tools` included), and
-`input: [{"type": "mcp_approval_response", "approval_request_id": input_id, "approve": …}]`, plus
-a text item for a reason.
+**BCK-10.** *(proposed)* Answering an `openai` approval is `POST <url>` continued as the agent's
+`continuity` says (BCK-4: `previous_response_id`, or `conversation` alone), with the agent's `body`
+(its `tools` included), and
+`input: [{"type": "mcp_approval_response", "approval_request_id": input_id, "approve": …,
+"reason": …}]`, `reason` only when one was given (the item's own field).
 
 **BCK-11.** *(proposed)* Answering an `n8n` approval is `POST <approvals_url>/<path>` with the
 agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a message. The reply is a
@@ -147,7 +166,8 @@ backend that forgets can't leak one; `openai_responses` also does it itself.
 
 **BCK-16.** *(proposed)* A cancelled turn closes its outbound request inside a shielded cancel
 scope. When the agent's `body` sets `background: true` and a response id is known, it also makes a
-best-effort `POST <url>/<response_id>/cancel` (2 s; whatever it answers is ignored).
+best-effort `POST <url>/<response_id>/cancel` (2 s; whatever it answers is ignored). OpenAI cancels
+only background responses, and a second cancel is harmless.
 
 **BCK-17.** *(proposed)* An n8n `404 conversation_not_found` fails the turn with a message telling
 the caller to start a new conversation, and sets `forget_context` (BCK-19).
@@ -156,3 +176,36 @@ the caller to start a new conversation, and sets `forget_context` (BCK-19).
 `background: true` agent) is polled with `GET <url>/<response_id>` every 2 seconds until it
 leaves those states, within the agent's `timeout`. A turn cancelled while it polls posts BCK-16's
 cancel itself: the hub hasn't stored the `response_id` yet, since `send` hasn't returned.
+
+**BCK-29.** *(proposed)* n8n's Agent webhook channel serves only `POST …/responses` and
+`POST …/approvals/<conversation>/<run>/<call>`: no retrieve, cancel, list or stream. It ignores
+`previous_response_id` and `background`, always answers `status: completed`, and mints a response
+id nothing can fetch later. So an n8n backend entry sets `continuity: conversation`, no
+`background` and no `stream`, and BCK-16's cancel and BCK-18's polling never run for it.
+
+## `a2a`: a remote A2A agent
+
+**BCK-24.** *(proposed)* An `a2a` backend names `card_url`, usually with placeholders, so one entry
+serves every agent of one remote server (for example
+`https://gateway.example.com/kagent/agents/{namespace}/{name}/.well-known/agent-card.json`), with
+`auth` and `timeout` as `HttpBackendConfig` has them. Hotline reads the card when the agent is first
+used and again after `card_ttl` (default `3600` seconds), and uses the first entry of
+`supportedInterfaces` whose `protocolBinding` it implements, in the card's order. It implements
+`JSONRPC`, and the Responses binding (A2A-20) through the `openai_responses` backend's client
+(BCK-28); `GRPC` and `HTTP+JSON` are wanted and come later, each to the letter of its binding. A
+card with no such entry fails the agent's first turn, naming the bindings it offered. A refetch
+that fails keeps the last card and logs the failure; only an agent whose card was never read
+fails its turn.
+
+**BCK-25.** *(proposed)* Every request is A2A 1.0 as the specification writes it: the `A2A-Version`
+header set to the interface's `protocolVersion`, PascalCase method names, ProtoJSON enum strings,
+and a server-made `contextId` and `taskId` carried back on follow-ups. Hotline never sends
+fields the spec doesn't define, except under `metadata`.
+
+**BCK-26.** *(proposed)* The remote task's states map one-to-one onto Hotline's (DOM-4), and an
+`input-required` turn becomes a pending input (DOM-7) answered by a follow-up `SendMessage` on the
+same task. `cancel` calls `CancelTask`.
+
+**BCK-28.** *(proposed)* An `a2a` agent whose chosen interface is the Responses binding is sent to
+through the `openai_responses` backend's client, with the interface's URL as its `url` and the `a2a`
+entry's `auth` and `timeout`; everything else about the turn is that backend's.

@@ -20,14 +20,16 @@ agents, tasks, contexts, messages and artifacts.
 | Area | IDs | Covers |
 |---|---|---|
 | [Package](package.md) | PKG | The distribution, namespace, Python range, the dependency on `kubed-mcp`, extras, the image |
-| [Config](config.md) | CFG | The config file and its sections, agents, env and flags, the schema, the CLI |
-| [Domain](domain.md) | DOM | Agent cards, task states and their wire names, parts, messages, artifacts, pending inputs, task and context records |
+| [Config](config.md) | CFG | The config file and its sections (`hub`, `a2a`, `peers`, `backends`, `agents`), placeholders, env and flags, the schema, the CLI |
+| [Domain](domain.md) | DOM | Agent cards and addresses, task states and their wire names, parts, messages, artifacts, pending inputs, task and context records |
 | [State](state.md) | STA | Records in the `kubed-mcp` store, indexes, waiting on the bus, turns as Docket work, cancel, redelivery, shutdown |
-| [Backends](backends.md) | BCK | The `Backend` interface and its entry-point group, and the `openai_responses` backend: continuity, approvals, errors, cancellation |
+| [Backends](backends.md) | BCK | The `Backend` interface and its entry-point group, resolving an agent onto its backend, the `openai_responses` backend (continuity, approvals, errors, cancellation) and the `a2a` backend |
 | [MCP surface](mcp-surface.md) | MCP | Request headers, the tools and their visibility, schemas and validation, the two execution paths, MCP tasks, resources, instructions, errors |
-| [A2A](a2a.md) | A2A | Protocol version, Agent Cards, the JSON-RPC endpoints and methods, blocking, streaming, error codes |
+| [A2A](a2a.md) | A2A | Protocol version, Agent Cards, namespaced JSON-RPC endpoints and methods, blocking, streaming, push notifications, the Mail extension, the Responses binding, error codes |
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
-| [Peers](peers.md) | PEER | Interactive sessions as agents: registration, inboxes, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
+| [Peers](peers.md) | PEER | Interactive sessions as agents: registration, joining before the harness, labels, inboxes, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
+| [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events, mail in and out over the bus |
+| [Responses binding](responses-binding.md) | RSB | Hotline's custom A2A binding over the OpenAI Responses API: routes, request and response shapes, states, approvals, streaming, listing, errors |
 
 An area file avoids the names of the wiki's top-level pages (`Home`, `Architecture`, `Tools`,
 `Spec`). A GitHub wiki addresses a page by its basename, ignoring case and folder.

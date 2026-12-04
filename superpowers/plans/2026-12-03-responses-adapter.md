@@ -1,4 +1,4 @@
-> **History.** Planned 2026-12-03 from the spec. Revised the same day after the skeleton was built (see `2026-12-03-skeleton.md`): the domain types, the `Backend` interface, discovery and the registry exist, so this plan now fills the three `NotImplementedError` blanks of `OpenAIResponsesBackend` and adds what they need.
+> **History.** Planned 2026-12-03 from the spec. Revised the same day after the skeleton was built (see `2026-12-03-skeleton.md`): the domain types, the `Backend` interface, discovery and the registry exist, so this plan now fills the three `NotImplementedError` blanks of `OpenAIResponsesBackend` and adds what they need. Revised 2026-12-04 for the backends/agents split and the research corrections of OpenAI's API reference and n8n's source, citing `2026-12-04-mail-and-wake-design.md` §3.12: a backend method now receives the agent resolved against its backend entry (BCK-27), and the plan adds `conversations_url` (BCK-4), the extra stream events and keepalives (BCK-5), the approval `reason` field (BCK-10), and n8n's channel limits (BCK-29).
 
 # OpenAI Responses Adapter Implementation Plan
 
@@ -6,28 +6,31 @@
 
 **Goal:** One brand-agnostic `openai_responses` backend that turns a message or an approval answer into a `TurnResult`, against n8n Agents and OpenAI alike, chosen by per-agent settings.
 
-**Architecture:** The skeleton declares the interface. `kubed.hotline.backends.Backend` (`backends/base.py`) is an ABC with one instance per kind, built by the container, so `OpenAIResponsesBackend.__init__` takes the shared `httpx2.AsyncClient` and holds no agent. Every method is handed the agent's entry, an `OpenAIResponsesAgent`. This plan adds `backends/sanitize.py` (redaction), `backends/mapping.py` (a pure mapping from a Responses API body to a `TurnResult`) and the bodies of `send`, `answer` and `cancel`. The backend touches no store, bus, Docket or config section. The hub (kubed-io/hotline#6) reaches it through `BackendRegistry.line(name)` and stores what it returns.
+**Architecture:** The skeleton declares the interface. `kubed.hotline.backends.Backend` (`backends/base.py`) is an ABC with one instance per kind, built by the container, so `OpenAIResponsesBackend.__init__` takes the shared `httpx2.AsyncClient` and holds no agent. Every method is handed the agent's *resolved config* (BCK-27), an `OpenAIResponsesConfig`: the backend entry with the agent's `model` and `body` applied and its `{key}` placeholders filled, plus the agent's `name` and `title`. `2026-12-03-config-and-cli` builds it, so the adapter's logic still receives one object and mostly its types changed. This plan adds `backends/sanitize.py` (redaction), `backends/mapping.py` (a pure mapping from a Responses API body to a `TurnResult`) and the bodies of `send`, `answer` and `cancel`. The backend touches no store, bus, Docket or config section. The hub (kubed-io/hotline#6) reaches it through `BackendRegistry.line(name)` and stores what it returns.
 
 **Tech Stack:** Python 3.11+, httpx2, anyio, pydantic 2, Starlette (mock servers), pytest with pytest-asyncio (`asyncio_mode = "auto"`).
 
-**Spec:** `wiki/superpowers/specs/backends.md` (BCK-2 to BCK-19) and the adapter's part of `wiki/superpowers/specs/domain.md` (DOM-5 to DOM-7's helpers, and the three DOM-8 fields the adapter reads). Provider facts: `wiki/superpowers/plans/2026-12-03-hotline-design.md` §5; sub-issue 3 in §10. What the skeleton built: `wiki/superpowers/plans/2026-12-03-skeleton.md`.
+**Build order.** `2026-12-03-config-and-cli` (sub-issue #3) builds first: this plan imports its `OpenAIResponsesConfig` (the skeleton's `OpenAIResponsesAgent`, renamed, with `conversations_url` added), `BackendConfig`, `AgentEntry`, `resolve` and the new `BackendRegistry(backends, agents, kinds, build)`. Start this plan's Task 2 only after that plan's Tasks 2 and 4 have merged.
 
-**Not in this plan.** The interface, discovery and the registry (BCK-1, BCK-20 to BCK-23): built with the skeleton, held by `tests/test_backends.py`. Task and context records in the store (DOM-8, DOM-9, kubed-io/hotline#4). The A2A and MCP wire spellings of states and parts. Deleting the context record on BCK-17: the adapter returns `forget_context=True` and the hub deletes it. The hub's own redaction of every backend's `status_message` (BCK-15's other half, kubed-io/hotline#6).
+**Spec:** `wiki/superpowers/specs/backends.md` (BCK-2 to BCK-19, BCK-27, BCK-29) and the adapter's part of `wiki/superpowers/specs/domain.md` (DOM-5 to DOM-7's helpers, and the three DOM-8 fields the adapter reads). Provider facts: `wiki/superpowers/plans/2026-12-03-hotline-design.md` §5, as corrected in `wiki/superpowers/specs/backends.md` (BCK-4, BCK-5, BCK-10, BCK-16, BCK-29); sub-issue 3 in §10. What the skeleton built: `wiki/superpowers/plans/2026-12-03-skeleton.md`.
+
+**Not in this plan.** The interface, discovery and the registry (BCK-1, BCK-20 to BCK-23, BCK-27): built with the skeleton and `2026-12-03-config-and-cli`, held by `tests/test_backends.py` and `tests/test_config.py`. Resuming a stream from its `sequence_number` (BCK-5 names the cursor; the adapter records it, nothing reads it yet). Task and context records in the store (DOM-8, DOM-9, kubed-io/hotline#4). The A2A and MCP wire spellings of states and parts. Deleting the context record on BCK-17: the adapter returns `forget_context=True` and the hub deletes it. The hub's own redaction of every backend's `status_message` (BCK-15's other half, kubed-io/hotline#6).
 
 ## Global Constraints
 
 - Run everything after `pip install -e ".[test]"`: a backend is an entry point, which exists only in an installed distribution (PKG-11).
 - New modules: `kubed/hotline/domain/ids.py`, `kubed/hotline/backends/sanitize.py`, `kubed/hotline/backends/mapping.py`. No new subpackage, so `[tool.setuptools].packages` stays as it is.
 - `kubed/hotline/backends/` imports nothing from `kubed.mcp`, `kubed.hotline.config`, the hub or a store. It imports `httpx2`, `anyio` and `pydantic`, which `pyproject.toml` already declares.
-- The signatures are the skeleton's and stay: `send(agent, task, text, *, progress=None)`, `answer(agent, task, input_id, approve, reason, *, progress=None)`, `cancel(agent, task)`. `progress` is `backends.Progress`, awaited with the agent's text so far. Don't change `backends/base.py`, `backends/registry.py` or `backends/discovery.py`.
+- The signatures are the skeleton's and stay: `send(agent, task, text, *, progress=None)`, `answer(agent, task, input_id, approve, reason, *, progress=None)`, `cancel(agent, task)`, where `agent` is the resolved `OpenAIResponsesConfig` (BCK-27). `progress` is `backends.Progress`, awaited with the agent's text so far. Don't change `backends/base.py`, `backends/registry.py` or `backends/discovery.py`: `2026-12-03-config-and-cli` owns them.
 - One `OpenAIResponsesBackend` serves every agent of its kind, concurrently. `self` holds the client and nothing about an agent or a call.
 - Filling a blank deletes its `raise NotImplementedError(...)`, and `_ISSUE` goes with the last one (Task 8). After Task 8, `grep -rn "hotline#5" kubed/` prints nothing. `tests/test_skeleton.py` and `tests/test_backends.py` assert no blank of this issue: leave both as they are.
-- Provider differences are fields of the entry (`continuity`, `approvals_url`, `body`, `stream`): nothing reads the host or path of `url` to choose a behaviour.
+- Provider differences are fields of the config (`continuity`, `approvals_url`, `conversations_url`, `body`, `stream`): nothing reads the host or path of `url` to choose a behaviour.
 - An n8n item's `url` is never requested; only `approvals_url` joined with the part after `/approvals/` is.
 - Every `status_message` passes `redact` before a `TurnResult` leaves the backend. The hub will also redact every backend's `status_message` before it stores one (BCK-15, kubed-io/hotline#6); the adapter doing it too is defence in depth.
-- Tests touch no network: `httpx2.ASGITransport`, the test-only `StreamingASGITransport`, or `httpx2.MockTransport`. Every host is under `example.com`. A test's agent is a real `OpenAIResponsesAgent`, from `openai_agent()` or `n8n_agent()` in `tests/mock_backends.py`; only the task is a fake.
+- Tests touch no network: `httpx2.ASGITransport`, the test-only `StreamingASGITransport`, or `httpx2.MockTransport`. Every host is under `example.com`. A test's agent is a real `OpenAIResponsesConfig`, from `openai_agent()` or `n8n_agent()` in `tests/mock_backends.py`, built as the registry's `resolve` builds one (a backend's fields plus the agent's `name` and `title`); only the task is a fake.
 - Python 3.11 floor, `ruff check .` clean. The PR takes the `no changelog` label: nothing a user can reach until the hub wires it in.
-- Shared with `2026-12-03-config-and-cli`: both plans edit `kubed/hotline/backends/openai_responses.py`. That plan changes one line, the type of `OpenAIResponsesAgent.approvals_url`; this one changes the imports and everything below the class. Either can merge first. The adapter does not rely on that plan's checks: it names an agent by `agent.title or agent.name`, takes `auth.token` only when it is a `SecretStr`, and its test agents carry a literal `SecretStr`.
+- Shared with `2026-12-03-config-and-cli`, which builds first: both plans edit `kubed/hotline/backends/openai_responses.py`. That plan owns the config class `OpenAIResponsesConfig` and its imports; this one changes the imports it needs and everything below the class. The adapter does not rely on that plan's checks: it names an agent by `agent.title or agent.name`, takes `auth.token` only when it is a `SecretStr`, and its test agents carry a literal `SecretStr`.
+- **n8n's webhook channel (BCK-29) serves only `POST …/responses` and `POST …/approvals/…`.** It ignores `previous_response_id` and `background`, always answers `status: completed`, and mints response ids nothing can fetch. So no code path of this plan sends an n8n entry a cancel (BCK-16) or a poll (BCK-18); both keyed on `body.background` and on an unfinished status, which an n8n entry never has. Tasks 8 and 9 hold this with `N8nMock`. The adapter reads no host or brand to decide it.
 
 ## Review Focus
 
@@ -37,6 +40,8 @@
 4. An answer for an `input_id` that is not pending (typo or already answered): `UnknownInputError`, and the agent is not called. (Task 6)
 5. OpenAI's `arguments` arriving as a JSON string: the prompt shows `{"env": "prod"}`, not an escaped string. (Task 4)
 6. Two agents of one kind in flight at once: one backend instance serves both, so the response id a cancel needs lives in the exchange's own `_Seen`, never on `self`. (Tasks 5 and 8)
+7. A first turn on `continuity: conversation` with `conversations_url` set: one `POST <conversations_url>`, then the turn with `conversation` and never `previous_response_id`; the next turn makes no conversation. A failed turn after the conversation was made keeps its id as the cursor. (Task 5)
+8. An OpenAI approval answer under `continuity: conversation` sends `conversation`, not `previous_response_id`: BCK-10 words the answer with `previous_response_id`, BCK-4 says never both. (Task 6)
 
 ---
 
@@ -160,12 +165,12 @@ git commit -m "feat: domain helpers for ids, timestamps and an agent's message"
 - Test: `tests/test_backend_sanitize.py`
 
 **Interfaces:**
-- Consumes: `kubed.hotline.backends`: `AgentAuth`, `BackendTask`, `TurnResult`; `kubed.hotline.backends.openai_responses.OpenAIResponsesAgent`; `kubed.hotline.domain`: `PendingInput`, `TextPart`.
+- Consumes: `kubed.hotline.backends`: `AgentAuth`, `BackendTask`, `TurnResult`; `kubed.hotline.backends.openai_responses.OpenAIResponsesConfig`; `kubed.hotline.domain`: `PendingInput`, `TextPart`.
 - Produces, in `sanitize.py`: `redact(text: str, secrets: Iterable[str] = ()) -> str`. URL userinfo becomes `***@`, then each non-empty secret, longest first, becomes `***`.
 - Produces, in `tests/mock_backends.py`:
   - `FakeTask(task_id="tsk_1", backend_state={}, pending_inputs=[])`: a dataclass that satisfies `backends.BackendTask`.
-  - `openai_agent(**overrides) -> OpenAIResponsesAgent`: `url="http://openai.example.com/v1/responses"`, bearer `sk-test`, `title="Assistant"`.
-  - `n8n_agent(**overrides) -> OpenAIResponsesAgent`: `url="http://n8n.example.com/agent-webhook/assistant/responses"`, `continuity="conversation"`, `approvals_url="http://n8n.example.com/agent-webhook/assistant/approvals"`, bearer `n8n-token`, `title="Assistant"`.
+  - `openai_agent(**overrides) -> OpenAIResponsesConfig`, the resolved config of an agent (BCK-27), not an entry: `url="http://openai.example.com/v1/responses"`, bearer `sk-test`, `title="Assistant"`.
+  - `n8n_agent(**overrides) -> OpenAIResponsesConfig`: `url="http://n8n.example.com/agent-webhook/assistant/responses"`, `continuity="conversation"`, `approvals_url="http://n8n.example.com/agent-webhook/assistant/approvals"`, bearer `n8n-token`, `title="Assistant"`.
   - `bearer(token) -> AgentAuth` and `text(result: TurnResult) -> str | None` (the agent message's text, or `None`).
 
 - [ ] **Step 1: Write the fakes and the failing tests**
@@ -183,7 +188,7 @@ from typing import Any
 from pydantic import SecretStr
 
 from kubed.hotline.backends import AgentAuth, TurnResult
-from kubed.hotline.backends.openai_responses import OpenAIResponsesAgent
+from kubed.hotline.backends.openai_responses import OpenAIResponsesConfig
 from kubed.hotline.domain import PendingInput, TextPart
 
 
@@ -200,32 +205,34 @@ def bearer(token: str) -> AgentAuth:
     return AgentAuth(type="bearer", token=SecretStr(token))
 
 
-def openai_agent(**overrides: Any) -> OpenAIResponsesAgent:
-    """An agent on an OpenAI-style endpoint, as ``OpenAIMock`` serves it."""
+def openai_agent(**overrides: Any) -> OpenAIResponsesConfig:
+    """An agent resolved against an OpenAI-style backend, as ``OpenAIMock`` serves it.
+
+    A resolved config (BCK-27) has a backend's fields and the agent's ``name`` and
+    ``title``: no description, which is a card field the backend never sees.
+    """
     entry: dict[str, Any] = {
         "name": "assistant",
         "title": "Assistant",
-        "description": "An OpenAI-style agent.",
         "kind": "openai_responses",
         "url": "http://openai.example.com/v1/responses",
         "auth": bearer("sk-test"),
     }
-    return OpenAIResponsesAgent(**{**entry, **overrides})
+    return OpenAIResponsesConfig(**{**entry, **overrides})
 
 
-def n8n_agent(**overrides: Any) -> OpenAIResponsesAgent:
+def n8n_agent(**overrides: Any) -> OpenAIResponsesConfig:
     """An n8n standalone Agent behind its webhook channel, as ``N8nMock`` serves it."""
     entry: dict[str, Any] = {
         "name": "assistant",
         "title": "Assistant",
-        "description": "An n8n agent.",
         "kind": "openai_responses",
         "url": "http://n8n.example.com/agent-webhook/assistant/responses",
         "continuity": "conversation",
         "approvals_url": "http://n8n.example.com/agent-webhook/assistant/approvals",
         "auth": bearer("n8n-token"),
     }
-    return OpenAIResponsesAgent(**{**entry, **overrides})
+    return OpenAIResponsesConfig(**{**entry, **overrides})
 
 
 def text(result: TurnResult) -> str | None:
@@ -246,7 +253,7 @@ import pytest
 from mock_backends import FakeTask, n8n_agent, openai_agent
 
 from kubed.hotline.backends import BackendTask
-from kubed.hotline.backends.openai_responses import OpenAIResponsesAgent
+from kubed.hotline.backends.openai_responses import OpenAIResponsesConfig
 from kubed.hotline.backends.sanitize import redact
 
 pytestmark = pytest.mark.unit
@@ -271,7 +278,7 @@ def test_redact_leaves_other_text_and_ignores_an_empty_secret() -> None:
 def test_the_fakes_are_what_a_backend_is_handed() -> None:
     assert isinstance(FakeTask(), BackendTask)
     for agent in (openai_agent(), n8n_agent(stream=True)):
-        assert type(agent) is OpenAIResponsesAgent
+        assert type(agent) is OpenAIResponsesConfig
         assert agent.auth.token.get_secret_value()
     assert n8n_agent().continuity == "conversation"
     assert openai_agent(model="gpt-5").model == "gpt-5"
@@ -325,10 +332,10 @@ git commit -m "feat: redact URL userinfo and secrets from a backend's messages"
 - Test: `tests/test_backend_mapping.py`
 
 **Interfaces:**
-- Consumes: `kubed.hotline.domain`: `TaskState`, `Artifact`, `DataPart`, Task 1's `agent_message` and `new_id`; `kubed.hotline.backends.base.TurnResult`; Task 2's fakes. `OpenAIResponsesAgent` is imported under `TYPE_CHECKING` only: `openai_responses.py` imports this module.
+- Consumes: `kubed.hotline.domain`: `TaskState`, `Artifact`, `DataPart`, Task 1's `agent_message` and `new_id`; `kubed.hotline.backends.base.TurnResult`; Task 2's fakes. `OpenAIResponsesConfig` is imported under `TYPE_CHECKING` only: `openai_responses.py` imports this module.
 - Produces:
   - `failed(prior: Mapping[str, Any], message: str) -> TurnResult`: state `failed`, `status_message=message`, `backend_state=dict(prior)`, `cursor=prior.get("cursor")`. A failed turn loses neither the state nor the cursor.
-  - `map_response(agent: OpenAIResponsesAgent, data: Mapping[str, Any], prior: Mapping[str, Any]) -> TurnResult`: BCK-6's table, with these choices:
+  - `map_response(agent: OpenAIResponsesConfig, data: Mapping[str, Any], prior: Mapping[str, Any]) -> TurnResult`: BCK-6's table, with these choices:
     - The new `backend_state` is `prior` with `response_id` and `conversation_id` replaced when the body has them, `cursor` set from whichever `agent.continuity` names (kept from `prior` when the body has none), and `approvals` rebuilt for this result's pending inputs (`{}` when it has none). `conversation` may be `{"id": …}` or a string. Every result carries this state and this cursor.
     - `queued`, `in_progress` and `cancelled` map to `submitted`, `working` and `cancelled`, with no message.
     - `failed` maps to `failed` with `error.message`, or `the agent's response failed` without one. Any status outside BCK-6's table maps to `failed` with `the agent's response has no known status`.
@@ -670,16 +677,16 @@ git commit -m "feat: n8n and OpenAI approval items become pending inputs"
 - Test: `tests/test_backend_send.py`
 
 **Interfaces:**
-- Consumes: the skeleton's `OpenAIResponsesBackend(client: httpx2.AsyncClient)`, `OpenAIResponsesAgent`, `BackendTask`, `Progress`, `TurnResult`; Task 2's `redact`; Tasks 3 and 4's `failed`, `map_response`, `map_error`.
+- Consumes: the skeleton's `OpenAIResponsesBackend(client: httpx2.AsyncClient)`, `OpenAIResponsesConfig`, `BackendTask`, `Progress`, `TurnResult`; Task 2's `redact`; Tasks 3 and 4's `failed`, `map_response`, `map_error`.
 - Produces, in `openai_responses.py`:
-  - `auth_headers(agent: OpenAIResponsesAgent) -> dict[str, str]`: BCK-2. Empty for `auth.type == "none"` or a token that is not a `SecretStr`.
-  - `request_body(agent: OpenAIResponsesAgent, input: str | list[dict[str, Any]], cursor: str | None) -> dict[str, Any]`: BCK-3 and BCK-4.
-  - `OpenAIResponsesBackend.send(agent, task, text, *, progress=None)`: posts `request_body(agent, text, task.backend_state.get("cursor"))` to `agent.url`.
-  - `_exchange(agent, task, url, body, progress) -> TurnResult`: every request of this and later tasks goes through it. It never raises for what the agent or the network did, and its result's `status_message` is redacted.
+  - `auth_headers(agent: OpenAIResponsesConfig) -> dict[str, str]`: BCK-2. Empty for `auth.type == "none"` or a token that is not a `SecretStr`.
+  - `request_body(agent: OpenAIResponsesConfig, input: str | list[dict[str, Any]], cursor: str | None) -> dict[str, Any]`: BCK-3 and BCK-4.
+  - `OpenAIResponsesBackend.send(agent, task, text, *, progress=None)`: posts `request_body(agent, text, cursor)` to `agent.url`, where `cursor` is `task.backend_state.get("cursor")`. BCK-4: under `continuity: conversation` with `agent.conversations_url` set and no cursor yet, it first makes a conversation with `POST <conversations_url>` (the agent's auth, body `{}`), reads its `id`, and sends that as `conversation` from this first turn on; the id is also the cursor and `conversation_id` of the exchange's `prior` state, so a turn that fails after it keeps it. A failure of that `POST` is a failed turn, mapped like any other (`map_error`, a timeout, a transport error). The key is never `previous_response_id` alongside `conversation`: `request_body` sets one key, the continuity's name.
+  - `_exchange(agent, task, url, body, progress, *, prior=None) -> TurnResult`: every request of this and later tasks goes through it. `prior` is the state a failed result keeps: `task.backend_state` unless `send` passes one that already holds a new conversation. It never raises for what the agent or the network did, and its result's `status_message` is redacted.
 - Produces, in `tests/`:
   - `tests/streaming_asgi.py`: `StreamingASGITransport(app)`. `httpx2.ASGITransport` buffers the whole body until the app returns, so no SSE event would reach the adapter before the end; this one hands each chunk over as it is sent. Task 7 needs it, and `client_for` imports it now.
   - `client_for(app, streaming=False) -> httpx2.AsyncClient`. Use it as `async with client_for(mock.app) as client:` inside the test, never in a fixture: the streaming transport must be entered and left in the test's own task.
-  - `N8nMock()` and `OpenAIMock(require_auth=True, stuck=False)`, each with `.app` and `.requests: list[Seen]` (`Seen` holds `method`, `host`, `path`, `headers` with lower-cased names, `json`). `OpenAIMock` also has `.arrived` (an event set when a request hangs), `.closed` and `.cancelled: list[str]`. Build each inside the test, where a loop runs. They reproduce what the design's §5 found: n8n drops `previous_response_id`, refuses `stream: true`, answers an unknown `conversation` with `404 conversation_not_found`, and asks approval twice for `email`; the OpenAI mock requires `model`, chains `previous_response_id`, asks approval for `deploy` when `tools` is sent, and streams, hangs, polls and cancels for the later tasks.
+  - `N8nMock()` and `OpenAIMock(require_auth=True, stuck=False)`, each with `.app` and `.requests: list[Seen]` (`Seen` holds `method`, `host`, `path`, `headers` with lower-cased names, `json`). `OpenAIMock` also has `.arrived` (an event set when a request hangs), `.closed` and `.cancelled: list[str]`. Build each inside the test, where a loop runs. They reproduce what the design's §5 found: n8n drops `previous_response_id`, refuses `stream: true`, answers an unknown `conversation` with `404 conversation_not_found`, and asks approval twice for `email`; the OpenAI mock requires `model`, chains `previous_response_id`, makes a conversation at `POST /v1/conversations` (n8n has no such route) and refuses a request that sends both `conversation` and `previous_response_id`, asks approval for `deploy` when `tools` is sent, and streams, hangs, polls and cancels for the later tasks. The n8n mock serves only `/responses` and `/approvals/…` (BCK-29): no retrieve, cancel or conversations route, and every response `completed`.
 
 - [ ] **Step 1: Add the transport and the mock agents**
 
@@ -804,7 +811,7 @@ from starlette.routing import Route
 from streaming_asgi import StreamingASGITransport
 
 from kubed.hotline.backends import AgentAuth, TurnResult
-from kubed.hotline.backends.openai_responses import OpenAIResponsesAgent
+from kubed.hotline.backends.openai_responses import OpenAIResponsesConfig
 from kubed.hotline.domain import PendingInput, TextPart
 ```
 
@@ -976,8 +983,10 @@ class OpenAIMock(_Mock):
         self.cancelled: list[str] = []
         self._chain: dict[str, int] = {}
         self._polls: dict[str, int] = {}
+        self._conversations: dict[str, int] = {}
         self.app = Starlette(
             routes=[
+                Route("/v1/conversations", self._conversation, methods=["POST"]),
                 Route("/v1/responses", self._responses, methods=["POST"]),
                 Route("/v1/responses/{id}", self._poll, methods=["GET"]),
                 Route("/v1/responses/{id}/cancel", self._cancel, methods=["POST"]),
@@ -1014,6 +1023,11 @@ class OpenAIMock(_Mock):
         previous = body.get("previous_response_id")
         if previous is not None and previous not in self._chain:
             return _error(400, "previous_response_not_found")
+        conversation = body.get("conversation")
+        if conversation is not None and previous is not None:
+            return _error(400, "conversation_and_previous_response_id")
+        if conversation is not None and conversation not in self._conversations:
+            return _error(404, "conversation_not_found")
         response_id = self._next_id()
         self._chain[response_id] = self._chain.get(previous, 0) + 1
         if body.get("stream") is True:
@@ -1037,9 +1051,7 @@ class OpenAIMock(_Mock):
                 call = {"type": "mcp_call", "id": "mcp_1", "name": "deploy"}
                 output = [call, _message("deployed")]
             else:
-                why = next(
-                    (i["content"] for i in given if i.get("type") == "message"), ""
-                )
+                why = (answer or {}).get("reason", "")
                 output = [_message(f"not deployed: {why}")]
             return JSONResponse(_response(response_id, output))
         if given == "deploy" and "tools" in body:
@@ -1052,15 +1064,38 @@ class OpenAIMock(_Mock):
             }
             return JSONResponse(_response(response_id, [item]))
         turn = self._chain[response_id]
-        return JSONResponse(_response(response_id, [_message(f"turn {turn}")]))
+        inside = {"conversation": {"id": conversation}} if conversation else {}
+        output = [_message(f"turn {turn}")]
+        return JSONResponse(_response(response_id, output, **inside))
+
+    async def _conversation(self, request: Request) -> Response:
+        await self._seen(request)
+        if refused := self._refused(request):
+            return refused
+        conversation = f"conv_{len(self._conversations) + 1}"
+        self._conversations[conversation] = 0
+        return JSONResponse({"id": conversation, "object": "conversation"})
 
     async def _stream(self, response_id: str, given: Any):
+        sequence = 0
+
         def event(kind: str, **fields: Any) -> bytes:
-            data = json.dumps({"type": kind, **fields})
+            nonlocal sequence
+            data = json.dumps({"type": kind, "sequence_number": sequence, **fields})
+            sequence += 1
             return f"event: {kind}\ndata: {data}\n\n".encode()
 
         started = _response(response_id, [], "in_progress")
         yield event("response.created", response=started)
+        if given == "error":
+            yield event("error", code="server_error", message="the model is down")
+            return
+        if given == "noisy":
+            yield b": keepalive\n\n"
+            yield event("response.queued", response=_response(response_id, [], "queued"))
+            yield event("response.in_progress", response=started)
+            yield event("response.web_search_call.in_progress", item_id="ws_1")
+            yield b": keepalive\n\n"
         if given == "fail":
             failed = _response(response_id, [], "failed", error={"message": "boom"})
             yield event("response.failed", response=failed)
@@ -1117,6 +1152,7 @@ from mock_backends import (
     N8nMock,
     OpenAIMock,
     client_for,
+    bearer,
     n8n_agent,
     openai_agent,
     text,
@@ -1229,6 +1265,65 @@ async def test_conversation_continues_an_n8n_agent() -> None:
     assert text(second) == "turn 2 of conv_1"
 
 
+async def test_a_first_turn_makes_a_conversation_when_conversations_url_is_set() -> None:
+    mock = OpenAIMock()
+    agent = openai_agent(
+        model="gpt-5",
+        continuity="conversation",
+        conversations_url="http://openai.example.com/v1/conversations",
+    )
+    async with client_for(mock.app) as client:
+        backend = OpenAIResponsesBackend(client)
+        first = await backend.send(agent, FakeTask(), "hello")
+        again = FakeTask(backend_state={"cursor": first.cursor})
+        await backend.send(agent, again, "again")
+    made, turn, next_turn = mock.requests
+    assert (made.method, made.path) == ("POST", "/v1/conversations")
+    assert made.headers["authorization"] == "Bearer sk-test"
+    assert turn.json["conversation"] == "conv_1"
+    assert "previous_response_id" not in turn.json
+    assert first.state is TaskState.COMPLETED
+    assert (first.cursor, first.backend_state["conversation_id"]) == ("conv_1", "conv_1")
+    assert next_turn.path == "/v1/responses", "a later turn makes no conversation"
+    assert next_turn.json["conversation"] == "conv_1"
+
+
+async def test_without_conversations_url_a_first_turn_sends_no_conversation() -> None:
+    mock = OpenAIMock()
+    agent = openai_agent(model="gpt-5", continuity="conversation")
+    async with client_for(mock.app) as client:
+        await OpenAIResponsesBackend(client).send(agent, FakeTask(), "hello")
+    (turn,) = mock.requests
+    assert "conversation" not in turn.json
+    assert "previous_response_id" not in turn.json
+
+
+async def test_a_turn_that_fails_after_the_conversation_keeps_its_id() -> None:
+    agent = openai_agent(
+        continuity="conversation",
+        conversations_url="http://openai.example.com/v1/conversations",
+    )  # no model: the mock refuses the turn, after the conversation was made
+    async with client_for(OpenAIMock().app) as client:
+        result = await OpenAIResponsesBackend(client).send(agent, FakeTask(), "hi")
+    assert result.state is TaskState.FAILED
+    assert result.cursor == "conv_1"
+
+
+async def test_a_conversation_that_cannot_be_made_fails_the_turn() -> None:
+    agent = openai_agent(
+        model="gpt-5",
+        auth=bearer("wrong"),
+        continuity="conversation",
+        conversations_url="http://openai.example.com/v1/conversations",
+    )
+    mock = OpenAIMock()
+    async with client_for(mock.app) as client:
+        result = await OpenAIResponsesBackend(client).send(agent, FakeTask(), "hi")
+    assert result.state is TaskState.FAILED
+    assert result.status_message.startswith("invalid_api_key")
+    assert [r.path for r in mock.requests] == ["/v1/conversations"]
+
+
 async def test_n8n_drops_previous_response_id_so_the_conversation_restarts() -> None:
     mock, agent = N8nMock(), n8n_agent(continuity="previous_response_id")
     async with client_for(mock.app) as client:
@@ -1323,17 +1418,17 @@ from .mapping import failed, map_error, map_response
 from .sanitize import redact
 ```
 
-After the `OpenAIResponsesAgent` class:
+After the `OpenAIResponsesConfig` class:
 
 ```python
-def _token(agent: OpenAIResponsesAgent) -> str | None:
+def _token(agent: OpenAIResponsesConfig) -> str | None:
     """The agent's token. An ``EnvRef`` is resolved at load (CFG-2), so a token that
     isn't a ``SecretStr`` is no token."""
     token = agent.auth.token
     return token.get_secret_value() if isinstance(token, SecretStr) else None
 
 
-def auth_headers(agent: OpenAIResponsesAgent) -> dict[str, str]:
+def auth_headers(agent: OpenAIResponsesConfig) -> dict[str, str]:
     """BCK-2: ``bearer`` sends ``Bearer <token>``, ``header`` the bare token."""
     token = _token(agent)
     if agent.auth.type == "none" or token is None:
@@ -1343,7 +1438,7 @@ def auth_headers(agent: OpenAIResponsesAgent) -> dict[str, str]:
 
 
 def request_body(
-    agent: OpenAIResponsesAgent,
+    agent: OpenAIResponsesConfig,
     input: str | list[dict[str, Any]],
     cursor: str | None,
 ) -> dict[str, Any]:
@@ -1356,33 +1451,59 @@ def request_body(
         body["model"] = agent.model
     body["stream"] = agent.stream
     return body
+
+
+def _scrub(agent: OpenAIResponsesConfig, result: TurnResult) -> TurnResult:
+    """BCK-15: ``result`` with the agent's token and URL userinfo taken out."""
+    if result.status_message is None:
+        return result
+    secrets = [secret for secret in (_token(agent),) if secret]
+    clean = redact(result.status_message, secrets)
+    return result.model_copy(update={"status_message": clean})
 ```
 
-In `OpenAIResponsesBackend`, `send` loses its `raise NotImplementedError(...)`:
+In `OpenAIResponsesBackend`, `send` loses its `raise NotImplementedError(...)` and makes the conversation BCK-4 asks for:
 
 ```python
     async def send(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         task: BackendTask,
         text: str,
         *,
         progress: Progress | None = None,
     ) -> TurnResult:
-        body = request_body(agent, text, task.backend_state.get("cursor"))
-        return await self._exchange(agent, task, agent.url, body, progress)
+        state = task.backend_state
+        cursor = state.get("cursor")
+        if (
+            cursor is None
+            and agent.continuity == "conversation"
+            and agent.conversations_url
+        ):
+            # BCK-4: OpenAI never makes a conversation, so the first turn does.
+            made = await self._create_conversation(agent, state)
+            if isinstance(made, TurnResult):
+                return made
+            cursor = made
+            state = {**state, "cursor": made, "conversation_id": made}
+        body = request_body(agent, text, cursor)
+        return await self._exchange(
+            agent, task, agent.url, body, progress, prior=state
+        )
 ```
 
-And two private methods, after `cancel`:
+And three private methods, after `cancel`:
 
 ```python
     async def _exchange(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         task: BackendTask,
         url: str,
         body: dict[str, Any],
         progress: Progress | None,
+        *,
+        prior: Mapping[str, Any] | None = None,
     ) -> TurnResult:
         """One request and what follows it, as a result with no secret in it.
 
@@ -1390,7 +1511,8 @@ And two private methods, after `cancel`:
         apply on an ASGI transport, so ``fail_after`` is the limit, and httpx2 is
         given the same number for real sockets.
         """
-        prior = task.backend_state
+        if prior is None:
+            prior = task.backend_state
         try:
             with anyio.fail_after(agent.timeout):
                 result = await self._request(agent, "POST", url, body, prior, progress)
@@ -1406,9 +1528,39 @@ And two private methods, after `cancel`:
         clean = redact(result.status_message, secrets)
         return result.model_copy(update={"status_message": clean})
 
+    async def _create_conversation(
+        self, agent: OpenAIResponsesConfig, prior: Mapping[str, Any]
+    ) -> str | TurnResult:
+        """BCK-4: ``POST <conversations_url>``. The new id, or the failed turn."""
+        assert agent.conversations_url is not None
+        try:
+            with anyio.fail_after(agent.timeout):
+                response = await self._client.post(
+                    agent.conversations_url,
+                    json={},
+                    headers=auth_headers(agent),
+                    timeout=agent.timeout,
+                )
+        except TimeoutError:
+            wait = f"the agent did not answer within {agent.timeout:g} s"
+            return _scrub(agent, failed(prior, wait))
+        except httpx2.TransportError as exc:
+            return _scrub(agent, failed(prior, f"could not reach the agent: {exc}"))
+        if response.status_code >= 400:
+            return _scrub(
+                agent, map_error(response.status_code, response.content, prior)
+            )
+        try:
+            made = response.json().get("id")
+        except (ValueError, AttributeError):
+            made = None
+        if not isinstance(made, str) or not made:
+            return failed(prior, "the agent's conversation has no id")
+        return made
+
     async def _request(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         method: str,
         url: str,
         body: dict[str, Any] | None,
@@ -1462,7 +1614,7 @@ git commit -m "feat: openai_responses send with both continuity modes, against n
 - Consumes: Task 5's `_exchange`, `request_body` and mocks; `backends.UnknownInputError`; Task 4's `backend_state["approvals"]`.
 - Produces: `answer(agent, task, input_id, approve, reason, *, progress=None) -> TurnResult`.
   - An `input_id` with no entry in `backend_state["approvals"]`, or not among `task.pending_inputs`, raises `UnknownInputError` before any request.
-  - `openai`: `POST agent.url` with `request_body(agent, items, None)` plus `previous_response_id = backend_state["response_id"]`, where `items` is the `mcp_approval_response`, followed by a user `message` item when a reason is given.
+  - `openai`: `POST agent.url` with `request_body(agent, items, None)` plus the cursor: `previous_response_id = backend_state["response_id"]` under `continuity: previous_response_id`, and `conversation = backend_state["cursor"]` under `conversation`, never both (BCK-4; BCK-10 names only `previous_response_id`, so this is the plan's reading). `items` is one `mcp_approval_response` item, with `reason` as the item's own field when a reason is given (BCK-10), and no second item.
   - `n8n`: `POST f"{approvals_url.rstrip('/')}/{path}"` with the agent's auth and `{"approved": approve}`, plus `"reason"` only when rejecting with one. No `scope`, ever (BCK-13).
   - While other inputs stay pending, the result is `input_required` with the answered one removed and any new approvals added (BCK-12).
 
@@ -1565,24 +1717,45 @@ async def test_openai_answers_resend_tools_and_continue_the_response() -> None:
             "approval_request_id": "mcpr_1",
             "approve": True,
         }
-    ]
+    ], "no reason key when none was given"
     assert done.state is TaskState.COMPLETED
     assert text(done) == "deployed"
     assert done.artifacts[0].name == "mcp_call"
 
 
-async def test_an_openai_rejection_carries_the_reason_as_a_message_item() -> None:
+async def test_an_openai_rejection_carries_the_reason_on_the_response_item() -> None:
     mock, agent = OpenAIMock(), openai_agent(model="gpt-5", body={"tools": [TOOL]})
     async with client_for(mock.app) as client:
         backend = OpenAIResponsesBackend(client)
         asked = await backend.send(agent, FakeTask(), "deploy")
         done = await backend.answer(agent, waiting(asked), "mcpr_1", False, "too risky")
-    assert mock.requests[-1].json["input"][1] == {
-        "type": "message",
-        "role": "user",
-        "content": "too risky",
-    }
+    assert mock.requests[-1].json["input"] == [
+        {
+            "type": "mcp_approval_response",
+            "approval_request_id": "mcpr_1",
+            "approve": False,
+            "reason": "too risky",
+        }
+    ], "BCK-10: reason is the item's own field, not a second item"
     assert text(done) == "not deployed: too risky"
+
+
+async def test_an_openai_answer_under_conversation_never_sends_both_cursors() -> None:
+    mock = OpenAIMock()
+    agent = openai_agent(
+        model="gpt-5",
+        body={"tools": [TOOL]},
+        continuity="conversation",
+        conversations_url="http://openai.example.com/v1/conversations",
+    )
+    async with client_for(mock.app) as client:
+        backend = OpenAIResponsesBackend(client)
+        asked = await backend.send(agent, FakeTask(), "deploy")
+        done = await backend.answer(agent, waiting(asked), "mcpr_1", True, None)
+    sent = mock.requests[-1].json
+    assert sent["conversation"] == "conv_1"
+    assert "previous_response_id" not in sent
+    assert done.state is TaskState.COMPLETED
 
 
 async def test_an_input_that_is_not_pending_raises_without_calling_the_agent() -> None:
@@ -1609,7 +1782,7 @@ async def test_answering_an_answered_approval_again_fails() -> None:
 - [ ] **Step 2: Run to verify they fail**
 
 Run: `pytest tests/test_backend_answer.py -v`
-Expected: all seven FAIL with `NotImplementedError: BCK-7 to BCK-13: kubed-io/hotline#5`.
+Expected: all eight FAIL with `NotImplementedError: BCK-7 to BCK-13: kubed-io/hotline#5`.
 
 - [ ] **Step 3: Implement `answer`**
 
@@ -1618,7 +1791,7 @@ Add `from ..domain import TaskState` before the `.base` import, and `UnknownInpu
 ```python
     async def answer(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         task: BackendTask,
         input_id: str,
         approve: bool,
@@ -1640,18 +1813,20 @@ Add `from ..domain import TaskState` before the `.base` import, and `UnknownInpu
             if not approve and reason:
                 body["reason"] = reason
         else:
-            items: list[dict[str, Any]] = [
-                {
-                    "type": "mcp_approval_response",
-                    "approval_request_id": input_id,
-                    "approve": approve,
-                }
-            ]
+            item: dict[str, Any] = {
+                "type": "mcp_approval_response",
+                "approval_request_id": input_id,
+                "approve": approve,
+            }
             if reason:
-                items.append({"type": "message", "role": "user", "content": reason})
+                item["reason"] = reason  # BCK-10: the item's own field
             url = agent.url
-            body = request_body(agent, items, None)
-            body["previous_response_id"] = task.backend_state["response_id"]
+            body = request_body(agent, [item], None)
+            state = task.backend_state
+            if agent.continuity == "conversation":
+                body["conversation"] = state.get("cursor")  # BCK-4: never both
+            else:
+                body["previous_response_id"] = state["response_id"]
         result = await self._exchange(agent, task, url, body, progress)
 
         remaining = [p for p in task.pending_inputs if p.input_id != input_id]
@@ -1700,8 +1875,8 @@ git commit -m "feat: answer n8n and OpenAI approvals one input at a time"
 - Test: `tests/test_backend_stream.py`
 
 **Interfaces:**
-- Consumes: Task 5's `_exchange`, `_request`, `client_for(app, streaming=True)` and `OpenAIMock`'s stream (`hello` streams `Hel`, `lo` and completes; `cut` ends after one delta; `fail` sends `response.failed` with `boom`).
-- Produces: when the body sent has `"stream": true`, `_request` sends `Accept: text/event-stream` and reads the reply as SSE. `data:` lines dispatch on a blank line, the event's type is the JSON's `type` (an `event:` line is ignored), `[DONE]` ends. `response.output_text.delta` appends to the text so far and awaits `progress(text_so_far)` when one was given; `response.output_item.done` collects the item; `response.completed`, `response.incomplete` and `response.failed` end the stream and their `response` goes to `map_response`, with the collected items as its `output` when that is empty. A status `>= 400` is read whole and goes to `map_error`. A stream that ends without one of the three fails with `the agent's stream ended before the response finished`.
+- Consumes: Task 5's `_exchange`, `_request`, `client_for(app, streaming=True)` and `OpenAIMock`'s stream (`hello` streams `Hel`, `lo` and completes; `cut` ends after one delta; `fail` sends `response.failed` with `boom`; `noisy` adds `response.queued`, `response.in_progress`, an event type nobody reads and `: keepalive` comment lines; `error` sends a bare `error` event). Every event carries a `sequence_number`, counting from 0.
+- Produces: when the body sent has `"stream": true`, `_request` sends `Accept: text/event-stream` and reads the reply as SSE. `data:` lines dispatch on a blank line, the event's type is the JSON's `type` (an `event:` line is ignored), `[DONE]` ends. `response.output_text.delta` appends to the text so far and awaits `progress(text_so_far)` when one was given; `response.output_item.done` collects the item; `response.created`, `response.queued` and `response.in_progress` only start or continue the stream; any other event type and any keepalive or comment line is skipped (BCK-5); a bare `error` event (`{"type": "error", code, message}`) ends the stream as `failed` with `f"{code}: {message}"`, or the message alone; `response.completed`, `response.incomplete` and `response.failed` end the stream and their `response` goes to `map_response`, with the collected items as its `output` when that is empty. A status `>= 400` is read whole and goes to `map_error`. A stream that ends without one of the three, or an `error`, fails with `the agent's stream ended before the response finished`. The last `sequence_number` seen is the cursor for resuming a stream (BCK-5): the result's `backend_state` carries it as `sequence_number`, kept on a failed turn too. Nothing resumes from it yet.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1757,6 +1932,27 @@ async def test_a_stream_that_ends_early_fails() -> None:
     )
 
 
+async def test_queued_in_progress_unknown_events_and_keepalives_are_skipped() -> None:
+    agent = openai_agent(model="gpt-5", stream=True)
+    async with client_for(OpenAIMock().app, streaming=True) as client:
+        result = await OpenAIResponsesBackend(client).send(agent, FakeTask(), "noisy")
+    assert result.state is TaskState.COMPLETED
+    assert text(result) == "Hello"
+    # created, queued, in_progress, the unknown event, two deltas, the item, completed
+    assert result.backend_state["sequence_number"] == 7
+
+
+async def test_a_bare_error_event_fails_the_turn_and_keeps_the_sequence() -> None:
+    agent = openai_agent(model="gpt-5", stream=True)
+    async with client_for(OpenAIMock().app, streaming=True) as client:
+        result = await OpenAIResponsesBackend(client).send(agent, FakeTask(), "error")
+    assert (result.state, result.status_message) == (
+        TaskState.FAILED,
+        "server_error: the model is down",
+    )
+    assert result.backend_state["sequence_number"] == 1
+
+
 async def test_a_failed_event_fails_the_turn() -> None:
     agent = openai_agent(model="gpt-5", stream=True)
     async with client_for(OpenAIMock().app, streaming=True) as client:
@@ -1767,7 +1963,7 @@ async def test_a_failed_event_fails_the_turn() -> None:
 - [ ] **Step 2: Run to verify they fail**
 
 Run: `pytest tests/test_backend_stream.py -v`
-Expected: all four FAIL: the event stream is read as one JSON body, so each turn fails with `the agent's response is not JSON`.
+Expected: all six FAIL: the event stream is read as one JSON body, so each turn fails with `the agent's response is not JSON`.
 
 - [ ] **Step 3: Implement the SSE path**
 
@@ -1776,6 +1972,9 @@ Change the `collections.abc` import to `from collections.abc import AsyncIterato
 ```python
 # The stream events that carry the finished response (BCK-5).
 _FINAL = frozenset({"response.completed", "response.incomplete", "response.failed"})
+# The events that carry the response while it starts and runs (BCK-5). Every other
+# type, and any keepalive line, is skipped.
+_STARTED = frozenset({"response.created", "response.queued", "response.in_progress"})
 ```
 
 Before the `OpenAIResponsesBackend` class:
@@ -1807,7 +2006,7 @@ async def _events(response: httpx2.Response) -> AsyncIterator[dict[str, Any]]:
 ```python
     async def _request(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         method: str,
         url: str,
         body: dict[str, Any] | None,
@@ -1845,7 +2044,7 @@ And after it:
 ```python
     async def _read_stream(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         response: httpx2.Response,
         prior: Mapping[str, Any],
         progress: Progress | None,
@@ -1855,17 +2054,26 @@ And after it:
         items: list[Any] = []
         async for event in _events(response):
             kind = event.get("type")
+            sequence = event.get("sequence_number")
+            if isinstance(sequence, int):
+                # The cursor for resuming a stream (BCK-5): kept on every result.
+                prior = {**prior, "sequence_number": sequence}
             if kind == "response.output_text.delta":
                 so_far += event.get("delta") or ""
                 if progress is not None:
                     await progress(so_far)
             elif kind == "response.output_item.done":
                 items.append(event.get("item"))
+            elif kind == "error":
+                code, message = event.get("code"), event.get("message")
+                why = message or "the agent's stream reported an error"
+                return failed(prior, f"{code}: {why}" if code else why)
             elif kind in _FINAL:
                 final = dict(event.get("response") or {})
                 if not final.get("output"):
                     final["output"] = items
                 return map_response(agent, final, prior)
+            # _STARTED and any other event: nothing to keep but the sequence.
         return failed(prior, "the agent's stream ended before the response finished")
 ```
 
@@ -1890,11 +2098,11 @@ git commit -m "feat: consume Responses SSE with progress callbacks"
 - Test: `tests/test_backend_cancel.py`
 
 **Interfaces:**
-- Consumes: Tasks 5 and 7's `_exchange`, `_request`, `_read_stream`; `OpenAIMock`'s `POST /v1/responses/{id}/cancel` (it appends the id to `mock.cancelled`; `resp_gone` answers `404`, `resp_405` answers `405`, `resp_slow` never answers).
+- Consumes: Tasks 5 and 7's `_exchange`, `_request`, `_read_stream`, `_STARTED`; `N8nMock` (BCK-29: it has no cancel route); `OpenAIMock`'s `POST /v1/responses/{id}/cancel` (it appends the id to `mock.cancelled`; `resp_gone` answers `404`, `resp_405` answers `405`, `resp_slow` never answers).
 - Produces:
   - `CANCEL_TIMEOUT: float = 2.0`, a module constant so a test can shorten it.
-  - `cancel(agent, task) -> None`: when `agent.body.get("background") is True` and `task.backend_state` has a `response_id`, a best-effort `POST f"{agent.url.rstrip('/')}/{response_id}/cancel"` with the agent's auth; else nothing. It never raises.
-  - A turn cancelled mid-exchange closes its request (Task 5's shielded `finally` already does) and, for a background agent whose response id is known, makes the same best-effort post inside a shielded scope, then re-raises. The id is what `response.created` gave on a stream, or what the last mapped body carried.
+  - `cancel(agent, task) -> None`: when `agent.body.get("background") is True` and `task.backend_state` has a `response_id`, a best-effort `POST f"{agent.url.rstrip('/')}/{response_id}/cancel"` with the agent's auth; else nothing. It never raises. OpenAI cancels only background responses, so an agent without `background: true` posts nothing; a second cancel of the same response is harmless (BCK-16). An n8n entry sets no `background` and its channel has no cancel (BCK-29), so the same rule posts nothing for it.
+  - A turn cancelled mid-exchange closes its request (Task 5's shielded `finally` already does) and, for a background agent whose response id is known, makes the same best-effort post inside a shielded scope, then re-raises. The id is what `response.created`, `response.queued` or `response.in_progress` gave on a stream, or what the last mapped body carried.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1909,7 +2117,14 @@ from functools import partial
 
 import anyio
 import pytest
-from mock_backends import FakeTask, OpenAIMock, client_for, openai_agent
+from mock_backends import (
+    FakeTask,
+    N8nMock,
+    OpenAIMock,
+    client_for,
+    n8n_agent,
+    openai_agent,
+)
 
 from kubed.hotline.backends import openai_responses
 from kubed.hotline.backends.openai_responses import OpenAIResponsesBackend
@@ -1969,6 +2184,25 @@ async def test_cancel_gives_up_after_its_cap(monkeypatch) -> None:
             await OpenAIResponsesBackend(client).cancel(agent, task)
 
 
+async def test_a_second_cancel_is_harmless() -> None:
+    mock, agent = OpenAIMock(), openai_agent(model="gpt-5", body=BACKGROUND)
+    task = FakeTask(backend_state={"response_id": "resp_1"})
+    async with client_for(mock.app) as client:
+        backend = OpenAIResponsesBackend(client)
+        await backend.cancel(agent, task)
+        await backend.cancel(agent, task)
+    assert mock.cancelled == ["resp_1", "resp_1"]
+
+
+async def test_an_n8n_entry_never_posts_a_cancel() -> None:
+    """BCK-29: n8n's webhook channel has no cancel, and its ids can't be fetched."""
+    mock, agent = N8nMock(), n8n_agent()
+    task = FakeTask(backend_state={"response_id": "resp_9", "cursor": "conv_1"})
+    async with client_for(mock.app) as client:
+        await OpenAIResponsesBackend(client).cancel(agent, task)
+    assert mock.requests == []
+
+
 async def test_cancel_without_background_sends_nothing() -> None:
     mock, agent = OpenAIMock(), openai_agent(model="gpt-5")
     task = FakeTask(backend_state={"response_id": "resp_1"})
@@ -1980,7 +2214,7 @@ async def test_cancel_without_background_sends_nothing() -> None:
 - [ ] **Step 2: Run to verify they fail**
 
 Run: `pytest tests/test_backend_cancel.py -v`
-Expected: five FAIL: the `cancel` calls with `NotImplementedError: BCK-16: kubed-io/hotline#5`, `test_cancel_gives_up_after_its_cap` with `AttributeError` (no `CANCEL_TIMEOUT`), and the background stream with `mock.cancelled == []`. `test_cancelling_a_turn_closes_the_request_and_posts_nothing` PASSES already.
+Expected: seven FAIL: the `cancel` calls with `NotImplementedError: BCK-16: kubed-io/hotline#5`, `test_cancel_gives_up_after_its_cap` with `AttributeError` (no `CANCEL_TIMEOUT`), and the background stream with `mock.cancelled == []`. `test_cancelling_a_turn_closes_the_request_and_posts_nothing` PASSES already.
 
 - [ ] **Step 3: Implement**
 
@@ -2005,7 +2239,7 @@ class _Seen:
 `cancel` loses its `raise NotImplementedError(...)`:
 
 ```python
-    async def cancel(self, agent: OpenAIResponsesAgent, task: BackendTask) -> None:
+    async def cancel(self, agent: OpenAIResponsesConfig, task: BackendTask) -> None:
         response_id = task.backend_state.get("response_id")
         if agent.body.get("background") is True and response_id:
             await self._post_cancel(agent, response_id)
@@ -2016,11 +2250,13 @@ class _Seen:
 ```python
     async def _exchange(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         task: BackendTask,
         url: str,
         body: dict[str, Any],
         progress: Progress | None,
+        *,
+        prior: Mapping[str, Any] | None = None,
     ) -> TurnResult:
         """One request and what follows it, as a result with no secret in it.
 
@@ -2028,7 +2264,8 @@ class _Seen:
         apply on an ASGI transport, so ``fail_after`` is the limit, and httpx2 is
         given the same number for real sockets.
         """
-        prior = task.backend_state
+        if prior is None:
+            prior = task.backend_state
         seen = _Seen()
         try:
             with anyio.fail_after(agent.timeout):
@@ -2062,10 +2299,10 @@ class _Seen:
             return result
 ```
 
-`_read_stream` takes `seen: _Seen` as its last parameter, and its event chain starts with the id:
+`_read_stream` takes `seen: _Seen` as its last parameter, and its event chain starts with the id (the first branch of Task 7's chain moves to `elif`):
 
 ```python
-            if kind == "response.created":
+            if kind in _STARTED:
                 seen.response_id = (event.get("response") or {}).get("id")
             elif kind == "response.output_text.delta":
 ```
@@ -2073,7 +2310,7 @@ class _Seen:
 And at the end of the class:
 
 ```python
-    async def _post_cancel(self, agent: OpenAIResponsesAgent, response_id: str) -> None:
+    async def _post_cancel(self, agent: OpenAIResponsesConfig, response_id: str) -> None:
         """Best effort: any status, a transport error and a timeout are swallowed."""
         url = f"{agent.url.rstrip('/')}/{response_id}/cancel"
         try:
@@ -2107,8 +2344,8 @@ git commit -m "feat: shielded cancellation and best-effort background cancel"
 - Test: `tests/test_backend_background.py`
 
 **Interfaces:**
-- Consumes: Task 8's `_exchange`, `_Seen` and `_post_cancel`; `OpenAIMock`: a `background: true` request answers `queued`, then `GET /v1/responses/{id}` answers `in_progress` once and `completed` with the message `done` after; `OpenAIMock(stuck=True)` answers `in_progress` for ever.
-- Produces: `POLL_INTERVAL: float = 2.0`, a module constant so a test can shorten it. A non-streaming exchange whose result is `submitted` or `working` polls `GET f"{agent.url.rstrip('/')}/{response_id}"` with the agent's auth every `POLL_INTERVAL` seconds, mapping each body over the last state, until it is neither. The loop sits inside the exchange's `anyio.fail_after(agent.timeout)`, and a cancel during it reaches Task 8's post. It covers `answer` too.
+- Consumes: Task 8's `_exchange`, `_Seen` and `_post_cancel`; `N8nMock`, which always answers `completed` (BCK-29); `OpenAIMock`: a `background: true` request answers `queued`, then `GET /v1/responses/{id}` answers `in_progress` once and `completed` with the message `done` after; `OpenAIMock(stuck=True)` answers `in_progress` for ever.
+- Produces: `POLL_INTERVAL: float = 2.0`, a module constant so a test can shorten it. A non-streaming exchange whose result is `submitted` or `working` polls `GET f"{agent.url.rstrip('/')}/{response_id}"` with the agent's auth every `POLL_INTERVAL` seconds, mapping each body over the last state, until it is neither. The loop sits inside the exchange's `anyio.fail_after(agent.timeout)`, and a cancel during it reaches Task 8's post. It covers `answer` too. An n8n entry always answers `completed`, so the loop never starts for it, whatever its `body` says (BCK-29).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -2123,7 +2360,15 @@ from functools import partial
 
 import anyio
 import pytest
-from mock_backends import FakeTask, OpenAIMock, client_for, openai_agent, text
+from mock_backends import (
+    FakeTask,
+    N8nMock,
+    OpenAIMock,
+    client_for,
+    n8n_agent,
+    openai_agent,
+    text,
+)
 
 from kubed.hotline.backends import openai_responses
 from kubed.hotline.backends.openai_responses import OpenAIResponsesBackend
@@ -2148,6 +2393,18 @@ async def test_a_background_response_is_polled_to_completion(monkeypatch) -> Non
         ("GET", "/v1/responses/resp_1"),
     ]
     assert all(r.headers["authorization"] == "Bearer sk-test" for r in mock.requests)
+
+
+async def test_an_n8n_response_is_never_polled_whatever_background_says() -> None:
+    """BCK-29: n8n answers completed, and a poll of its ids has no route."""
+    mock = N8nMock()
+    agent = n8n_agent(body={"background": True})
+    async with client_for(mock.app) as client:
+        result = await OpenAIResponsesBackend(client).send(agent, FakeTask(), "Hi")
+    assert result.state is TaskState.COMPLETED
+    assert [(r.method, r.path) for r in mock.requests] == [
+        ("POST", "/agent-webhook/assistant/responses")
+    ]
 
 
 async def test_a_poll_stops_at_the_agents_timeout(monkeypatch) -> None:
@@ -2175,7 +2432,7 @@ async def test_cancelling_during_a_poll_cancels_the_response(monkeypatch) -> Non
 - [ ] **Step 2: Run to verify they fail**
 
 Run: `pytest tests/test_backend_background.py -v`
-Expected: all three FAIL with `AttributeError`: the module has no `POLL_INTERVAL`.
+Expected: the three `OpenAIMock` tests FAIL with `AttributeError`: the module has no `POLL_INTERVAL`. The n8n test PASSES already: it pins BCK-29.
 
 - [ ] **Step 3: Implement the poll**
 
@@ -2191,11 +2448,13 @@ After `_FINAL`, add `_UNFINISHED = frozenset({TaskState.SUBMITTED, TaskState.WOR
 ```python
     async def _exchange(
         self,
-        agent: OpenAIResponsesAgent,
+        agent: OpenAIResponsesConfig,
         task: BackendTask,
         url: str,
         body: dict[str, Any],
         progress: Progress | None,
+        *,
+        prior: Mapping[str, Any] | None = None,
     ) -> TurnResult:
         """One request and what follows it, as a result with no secret in it.
 
@@ -2203,7 +2462,8 @@ After `_FINAL`, add `_UNFINISHED = frozenset({TaskState.SUBMITTED, TaskState.WOR
         apply on an ASGI transport, so ``fail_after`` is the limit, and httpx2 is
         given the same number for real sockets.
         """
-        prior = task.backend_state
+        if prior is None:
+            prior = task.backend_state
         seen = _Seen()
         try:
             with anyio.fail_after(agent.timeout):
@@ -2253,14 +2513,14 @@ git commit -m "feat: poll background responses until they finish (BCK-18)"
 
 ### Task 10: A configured agent end to end, and the spec marks
 
-The registry is the skeleton's (`BackendRegistry(agents, kinds, build)`, `await registry.line(name)`), and the backend is found by its entry point, so there is nothing to register. What is left is one test that holds the config, the container, the registry and the adapter together, and the spec's marks.
+The registry is the skeleton's as `2026-12-03-config-and-cli` rebuilt it (`BackendRegistry(backends, agents, kinds, build)`, `await registry.line(name)`, which hands a backend the agent resolved against its backend entry), and the backend is found by its entry point, so there is nothing to register. What is left is one test that holds the config (a backend and two agents that share it), the container, the registry, the resolution and the adapter together, and the spec's marks.
 
 **Files:**
 - Test: `tests/test_backend_configured.py`
 - Modify (wiki submodule): `wiki/superpowers/specs/backends.md`
 
 **Interfaces:**
-- Consumes: `kubed.hotline.main.create_app(config)`; `mcp.override(httpx2.AsyncClient, client)`; `kubed.hotline.upstream.routes.resolve(mcp, BackendRegistry)`; `Line.send(task, text, *, progress=None)` and `Line.answer(task, input_id, approve, reason, *, progress=None)`; Task 5's `N8nMock` and `client_for`.
+- Consumes: `kubed.hotline.main.create_app(config)` with `backends` and `agents`; `mcp.override(httpx2.AsyncClient, client)`; `kubed.hotline.upstream.routes.resolve(mcp, BackendRegistry)`; `Line.send(task, text, *, progress=None)` and `Line.answer(task, input_id, approve, reason, *, progress=None)`; Task 5's `N8nMock` and `client_for`.
 - Produces: nothing new.
 
 - [ ] **Step 1: Write the test**
@@ -2283,20 +2543,28 @@ from kubed.hotline.upstream.routes import resolve
 
 pytestmark = pytest.mark.unit
 
+# One n8n connection, serving each agent by its id (CFG-15, CFG-16). N8nMock serves
+# the agent called "assistant", so the second agent is only here to share the backend.
+N8N = {
+    "name": "n8n",
+    "kind": "openai_responses",
+    "url": "http://n8n.example.com/agent-webhook/{agent_id}/responses",
+    "approvals_url": "http://n8n.example.com/agent-webhook/{agent_id}/approvals",
+    "continuity": "conversation",
+    "auth": {"type": "bearer", "token": "n8n-token"},
+}
 ASSISTANT = {
     "name": "assistant",
     "description": "An n8n agent.",
-    "kind": "openai_responses",
-    "url": "http://n8n.example.com/agent-webhook/assistant/responses",
-    "continuity": "conversation",
-    "approvals_url": "http://n8n.example.com/agent-webhook/assistant/approvals",
-    "auth": {"type": "bearer", "token": "n8n-token"},
+    "backend": "n8n",
+    "params": {"agent_id": "assistant"},
 }
+OPS = {**ASSISTANT, "name": "ops", "params": {"agent_id": "ops"}}
 
 
 async def test_a_configured_agent_takes_a_turn_and_an_answer() -> None:
     mock = N8nMock()
-    mcp = create_app({"agents": [ASSISTANT]})
+    mcp = create_app({"backends": [N8N], "agents": [ASSISTANT, OPS]})
     async with client_for(mock.app) as client:
         mcp.override(httpx2.AsyncClient, client)
         line = await (await resolve(mcp, BackendRegistry)).line("assistant")
@@ -2305,6 +2573,9 @@ async def test_a_configured_agent_takes_a_turn_and_an_answer() -> None:
             backend_state=asked.backend_state, pending_inputs=asked.pending_inputs
         )
         one = await line.answer(waiting, "call-1", True, None)
+    assert [r.path for r in mock.requests][0] == (
+        "/agent-webhook/assistant/responses"
+    ), "the placeholder was filled from params, per agent"
     assert asked.state is TaskState.INPUT_REQUIRED
     assert asked.cursor == "conv_1"
     assert asked.pending_inputs[0].prompt.startswith("assistant asks to run")
@@ -2312,7 +2583,7 @@ async def test_a_configured_agent_takes_a_turn_and_an_answer() -> None:
     assert all(r.headers["authorization"] == "Bearer n8n-token" for r in mock.requests)
 ```
 
-The entry's token is a literal, so the test holds whether or not `2026-12-03-config-and-cli` has merged.
+The backend's token is a literal, so the test needs no environment variable.
 
 - [ ] **Step 2: Run it**
 
@@ -2321,7 +2592,7 @@ Expected: PASS. Nothing is built here: the test pins the wiring.
 
 - [ ] **Step 3: Update the spec's marks**
 
-In `wiki/superpowers/specs/backends.md`, drop *(proposed)* from BCK-1 to BCK-14, BCK-16 and BCK-18. BCK-15, BCK-17 and BCK-19 keep it until the hub does its half (kubed-io/hotline#6): redacting every backend's result, deleting the context record, storing the cursor. BCK-20 to BCK-23 are the skeleton's to mark. DOM-4 to DOM-7 keep theirs until their wire forms land.
+In `wiki/superpowers/specs/backends.md`, drop *(proposed)* from BCK-1 to BCK-14, BCK-16, BCK-18 and BCK-29 (BCK-27 is `2026-12-03-config-and-cli`'s). BCK-15, BCK-17 and BCK-19 keep it until the hub does its half (kubed-io/hotline#6): redacting every backend's result, deleting the context record, storing the cursor. BCK-20 to BCK-23 are the skeleton's to mark. DOM-4 to DOM-7 keep theirs until their wire forms land.
 
 - [ ] **Step 4: Run the full check**
 
@@ -2335,7 +2606,7 @@ Expected: no output. Every blank of this issue is filled.
 
 ```bash
 git -C wiki add superpowers/specs/backends.md
-git -C wiki commit -m "spec: the openai_responses adapter shipped (BCK-1 to BCK-14, BCK-16, BCK-18)"
+git -C wiki commit -m "spec: the openai_responses adapter shipped (BCK-1 to BCK-14, BCK-16, BCK-18, BCK-29)"
 git add tests/test_backend_configured.py wiki
 git commit -m "test: a configured agent takes a turn and an answer through the registry"
 ```
@@ -2350,13 +2621,17 @@ git commit -m "test: a configured agent takes a turn and an answer through the r
 | DOM-5, DOM-6 (making a message: ids, timestamps) | 1 |
 | DOM-8 (`task_id`, `backend_state`, `pending_inputs` as `BackendTask`) | The skeleton; `FakeTask` in 2 |
 | BCK-1, BCK-20 to BCK-23 | The skeleton (`Backend`, discovery, `BackendRegistry`, `tests/test_backends.py`); 10 holds a configured agent end to end |
-| BCK-2, BCK-3, BCK-4, BCK-14 | 5 |
-| BCK-5 | 7 |
+| BCK-2, BCK-3, BCK-14 | 5 |
+| BCK-4 | 5 (`request_body` sets one cursor key; `conversations_url` makes a first turn's conversation); 6 (an OpenAI answer sends one cursor) |
+| BCK-5 | 7 (`queued`, `in_progress`, a bare `error`, skipped events and keepalives; `sequence_number` recorded) |
 | BCK-6 | 3 |
 | BCK-7, BCK-8, BCK-9 | 4 (mapping), 6 (the join on answer) |
-| BCK-10 to BCK-13 | 6 |
+| BCK-10 | 6 (`reason` is the `mcp_approval_response` item's own field) |
+| BCK-11 to BCK-13 | 6 |
 | BCK-15 | 2 (`redact`), 5 (applied to every result); the hub's own redaction is kubed-io/hotline#6 |
-| BCK-16 | 5 (the request is closed, shielded), 8 (`cancel`, the best-effort post) |
+| BCK-16 | 5 (the request is closed, shielded), 8 (`cancel`, the best-effort post, background responses only, a second cancel harmless) |
 | BCK-17 | 3 (`forget_context`), 5 (n8n end to end); the record is deleted by the hub (BCK-19) |
 | BCK-18 | 9 |
+| BCK-27 | `2026-12-03-config-and-cli` builds the resolution; every test here hands the backend a resolved `OpenAIResponsesConfig`; 10 holds it end to end |
+| BCK-29 | 8 (no cancel), 9 (no poll), and the n8n mock (only `/responses` and `/approvals/…`, always `completed`); n8n ignoring `previous_response_id` is 5's existing test |
 | BCK-19 | The skeleton (`cursor`, `forget_context` on `TurnResult`); 3 and 5 (the cursor sent and returned); the hub's half is kubed-io/hotline#6 |

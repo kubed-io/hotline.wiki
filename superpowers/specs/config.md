@@ -19,15 +19,16 @@ resolved at load from the process environment. A reference to a variable that is
 fails the load, naming the variable; so does an empty literal token. Neither the value nor the
 variable's content is logged.
 
-**CFG-3.** *(proposed)* An agent's `url` or `approvals_url` is an `http://` or `https://` URL with
-a host. One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
+**CFG-3.** *(proposed)* Every URL field of a backend entry (`url`, `approvals_url`,
+`conversations_url`, `card_url`) and a wake webhook's `url` is an `http://` or `https://` URL with
+a host, checked after its placeholders are filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
 credentials go in `auth`.
 
 ## Sections
 
 **CFG-4.** *(proposed)* The config is composed of `kubed-mcp`'s built-in sections (`serving`,
-`telemetry`, `delivery`, `store`), the tasks component's `tasks`, and Hotline's `hub`, `a2a` and
-`agents`. Each of Hotline's sections is taken by the component that reads it (`kubed-mcp` CMP-2),
+`telemetry`, `delivery`, `store`), the tasks component's `tasks`, and Hotline's `hub`, `a2a`,
+`peers`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads it (`kubed-mcp` CMP-2),
 which is how it joins the config. Hotline declares no `redis` section and no store backend switch: `store.url` picks the
 backend (`kubed-mcp` STO-2).
 
@@ -60,12 +61,61 @@ class HotlineTasks(TasksSettings):
 
 A `default_agent` that names no configured agent fails the load.
 
+**CFG-13.** *(proposed)* `peers` (`PeersSettings`):
+
+| Field | Type | Default | env | arg |
+|---|---|---|---|---|
+| `ttl` | `int`, seconds, `> 0` | `300` | `PEERS_TTL` | `--peers-ttl` |
+| `join_ttl` | `int`, seconds, `> 0` | `3600` | `PEERS_JOIN_TTL` | `--peers-join-ttl` |
+| `undelivered_ttl` | `int`, seconds, `> 0`, `< hub.task_ttl` | `43200` | `PEERS_UNDELIVERED_TTL` | `--peers-undelivered-ttl` |
+| `bus_ingress` | `bool` | `true` | `PEERS_BUS_INGRESS` | `--peers-bus-ingress` |
+| `namespaces` | list of namespace entries | `[]` | `PEERS_NAMESPACES` (JSON) | `--peers-namespaces` |
+
+A namespace entry is `{name, mailbox: "registered" | "open" = "registered", wake: {stuck_after: int
+seconds > 0 = 900, max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth` follow
+CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the load.
+
+**CFG-14.** *(proposed)* `a2a` also has `push_hosts`, a list of host names (default `[]`, env
+`A2A_PUSH_HOSTS`, arg `--a2a-push-hosts`) that push webhooks may point at (A2A-17), and an agent
+entry also has `namespace`, a slug defaulting to `default` (MAIL-1).
+
 ## Agents
 
+**CFG-15.** *(proposed)* `backends` is a list of named connections, also settable as JSON in
+`HOTLINE_BACKENDS` or `--backends`. Default `[]`. An entry's `kind` names an installed backend
+(BCK-20), and the entry is validated as that backend's own model (BCK-22), so each kind has its own
+fields and the config's JSON Schema describes every installed kind. A `kind` no installed backend
+has fails the load. Every entry has a `name` (a slug, unique among backends) and `kind`; a backend
+reached over HTTP adds the HTTP fields below, and its `url` fields may hold placeholders
+(CFG-16), so one entry serves many agents:
+
+```yaml
+backends:
+- name: n8n
+  kind: openai_responses
+  url: https://agents.example.com/agent-webhook/{agent_id}/responses
+  approvals_url: https://agents.example.com/agent-webhook/{agent_id}/approvals
+  auth: {type: bearer, token: {env: N8N_WEBHOOK_TOKEN}}
+  continuity: conversation
+agents:
+- name: assistant
+  description: Answers questions about the team's services.
+  backend: n8n
+  params: {agent_id: abc123}
+```
+
+**CFG-16.** *(proposed)* A placeholder is `{key}`, allowed only in the URL fields a backend kind
+lists as its `url_fields` (BCK-22). It is filled from the agent's `params`, then from
+`{name}` and `{namespace}`, the agent's own. A placeholder with no value, or a `params` key no
+placeholder uses, fails the load naming the agent and the key. The filled URL is checked by CFG-3.
+
 **CFG-8.** *(proposed)* `agents` is a list of entries, also settable as JSON in `HOTLINE_AGENTS`
-or `--agents`. Default `[]`. An entry's `kind` names an installed backend (BCK-20), and the entry is
-validated as that backend's own model (BCK-22), so each kind has its own fields and the config's
-JSON Schema describes every installed kind. A `kind` no installed backend has fails the load.
+or `--agents`. Default `[]`. An entry names its `backend` (a `backends` entry's `name`; an unknown
+one fails the load) and carries what makes it this agent rather than the backend's: its card
+fields, its `params`, and the per-agent settings its backend's kind allows (BCK-22's
+`agent_fields`, such as `model` and `body` for `openai_responses`); a field its kind doesn't list
+fails the load naming the field, and the schema shows each kind's `agent_fields` on agents. Backends and agents are written
+in the config; a registry may fill these same lists later, without changing their shape.
 
 Every entry has:
 
@@ -75,10 +125,11 @@ Every entry has:
 | `title` | `str` | `name` | Display name |
 | `description` | `str` | required | Routing description for callers and models |
 | `enabled` | `bool` | `true` | A disabled agent is listed `offline` and refuses messages |
-| `kind` | an installed backend's name | required | The backend |
+| `backend` | a `backends` entry's name | required | Which connection carries this agent |
+| `params` | map of `str` to `str` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
 
-An entry of a backend reached over HTTP (`HttpAgentConfig`) adds:
+A backend reached over HTTP (`HttpBackendConfig`, a `backends` entry) adds:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -86,17 +137,20 @@ An entry of a backend reached over HTTP (`HttpAgentConfig`) adds:
 | `auth` | `{type: none \| bearer \| header, header: str, token}` | `{type: none}` | `header` defaults to `Authorization`; `token` per CFG-2, required unless `none` |
 | `timeout` | `float`, seconds, `> 0` | `300` | Per outbound HTTP exchange |
 
-An `openai_responses` entry adds:
+An `openai_responses` backend adds the following; `model` and `body` may also be set on an agent
+entry, which wins:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `continuity` | `previous_response_id \| conversation` | `previous_response_id` | BCK-4 |
 | `approvals_url` | URL `\| None` | `None` | BCK-9 |
+| `conversations_url` | URL `\| None` | `None` | BCK-4: where a first turn makes a conversation (OpenAI's `/v1/conversations`); n8n needs none |
 | `model` | `str \| None` | `None` | Sent when set |
 | `body` | `dict` | `{}` | Merged into every request body (BCK-3) |
 | `stream` | `bool` | `false` | Consume SSE (BCK-5) |
 
-**CFG-9.** *(proposed)* Two agents with the same `name` fail the load, naming the name.
+**CFG-9.** *(proposed)* Two agents with the same `namespace` and `name`, or two backends with the
+same `name`, fail the load, naming the name.
 
 ## The CLI
 

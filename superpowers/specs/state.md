@@ -19,9 +19,9 @@ peers, `Inbox` (QUE-4 to QUE-9). Everything rides one `store.url`.
 | Key | Value | Expiry |
 |---|---|---|
 | `task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
-| `ctx:<caller>:<agent>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
+| `ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
 | `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
-| `idx:ctx:<caller>:<agent>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
+| `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 
 **STA-2.** *(proposed)* Every change to a record is a `Store.update` (STO-6), so two writers never
 lose each other's change; `version` is raised inside the mutator. Creation is `Store.put`.
