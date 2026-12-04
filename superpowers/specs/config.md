@@ -11,12 +11,13 @@ precedence (flag > env > file > default) and the schema machinery are `kubed-mcp
 
 ## Loading
 
-**CFG-1.** *(proposed)* Every Hotline section sets `extra="forbid"` and `hide_input_in_errors=True`:
+**CFG-1.** Every Hotline section sets `extra="forbid"` and `hide_input_in_errors=True`:
 an unknown key fails the boot, and a rejected value is never echoed into the error.
 
-**CFG-2.** *(proposed)* A credential field takes a `SecretStr` or an env reference `{env: NAME}`,
+**CFG-2.** A credential field takes a `SecretStr` or an env reference `{env: NAME}`,
 resolved at load from the process environment. A reference to a variable that is unset or empty
-fails the load, naming the variable; so does an empty literal token. Neither the value nor the
+fails the load, naming the variable; so does a missing or blank token when `auth.type` is not
+`none`. Neither the value nor the
 variable's content is logged.
 
 **CFG-3.** *(proposed)* Every URL field of a backend entry (`url`, `approvals_url`,
@@ -26,22 +27,18 @@ a host, checked after its placeholders are filled (CFG-16). One with userinfo
 
 ## Sections
 
-**CFG-4.** *(proposed)* The config is composed of `kubed-mcp`'s built-in sections (`serving`,
-`telemetry`, `delivery`, `store`), the tasks component's `tasks`, and Hotline's `hub`, `a2a`,
+**CFG-4.** *(proposed)* The config is composed of `kubed-mcp`'s built-in sections (`server`,
+`transport`, `telemetry`, `delivery`, `logging`, `store`, `redis`) and Hotline's `hub`, `a2a`,
 `members`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads
-it (`kubed-mcp` CMP-2), which is how it joins the config. Hotline declares no `redis` section and no
-store backend switch: `store.url` picks the backend (`kubed-mcp` STO-2).
+it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memory` | `redis`) picks
+the store's backend, and the `redis` section is its connection (`kubed-mcp` STO-2). Hotline restates
+neither.
 
-**CFG-5.** *(proposed)* Hotline raises `tasks.concurrency`'s default to `20` by subclassing the
-tasks section under its own key, restating the field's `env` and `arg`:
+**CFG-5.** *(proposed)* Hotline runs `kubed-mcp`'s tasks component with a concurrency of `20`:
+`main.components()` includes `TasksComponent(concurrency=20)`, and work takes `Inject[Docket]`.
+`kubed-mcp` 0.10 has no `tasks` section, so there is nothing to subclass.
 
-```python
-@config("tasks")
-class HotlineTasks(TasksSettings):
-    concurrency: int = Field(20, env="TASKS_CONCURRENCY", arg="--tasks-concurrency")
-```
-
-**CFG-6.** *(proposed)* `hub` (`HubSettings`):
+**CFG-6.** `hub` (`HubSettings`):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -51,7 +48,7 @@ class HotlineTasks(TasksSettings):
 | `default_wait` | `float`, seconds, `>= 0` | `30.0` | `HUB_DEFAULT_WAIT` | `--hub-default-wait` |
 | `max_wait` | `float`, seconds, `>= default_wait` | `90.0` | `HUB_MAX_WAIT` | `--hub-max-wait` |
 
-**CFG-7.** *(proposed)* `a2a` (`A2ASettings`):
+**CFG-7.** `a2a` (`A2ASettings`):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -139,12 +136,12 @@ An `a2a` backend has no `url`; it has `auth` and `timeout` as above, and:
 | `card_ttl` | `int`, seconds, `> 0` | `3600` | How long a card read is used before it is read again (BCK-24) |
 | `headers` | map of `str` to `str` | `{}` | Sent on every request (BCK-25) |
 
-**CFG-16.** *(proposed)* A placeholder is `{key}`, allowed only in the URL fields a backend kind
+**CFG-16.** A placeholder is `{key}`, allowed only in the URL fields a backend kind
 lists as its `url_fields` (BCK-22). It is filled from the agent's `params`, then from
 `{name}` and `{namespace}`, the agent's own. A placeholder with no value, or a `params` key no
 placeholder uses, fails the load naming the agent and the key. The filled URL is checked by CFG-3.
 
-**CFG-8.** *(proposed)* `agents` is a list of entries, also settable as JSON in `HOTLINE_AGENTS`
+**CFG-8.** `agents` is a list of entries, also settable as JSON in `HOTLINE_AGENTS`
 or `--agents`. Default `[]`. An entry names its `backend` (a `backends` entry's `name`; an unknown
 one fails the load) and carries what makes it this agent rather than the backend's: its card
 fields, its `params`, and the per-agent settings its backend's kind allows (BCK-22's
@@ -162,23 +159,26 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `params` | map of `str` to `str` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
 
-**CFG-9.** *(proposed)* Two agents with the same `namespace` and `name`, or two backends with the
+**CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
 same `name`, fail the load, naming the name.
 
 ## The CLI
 
-The CLI is `kubed-mcp`'s `Cli("hotline", build=…, sections=…, components=…)` (its CLI area,
-CLI-1 to CLI-8), with the script entry `hotline = "kubed.hotline.main:cli"`. Until that ships,
-`kubed/hotline/upstream/cli.py` stands in for it with the same call shape. CFG-10 to CFG-12 hold
-either way. With it, the log level moves from `serving.log_level` to `logging.level` (still
-`LOG_LEVEL`, its LOG area).
+The CLI is `kubed-mcp`'s `Cli("hotline", build=…, components=…)` (its CLI area, CLI-1 to CLI-8),
+with the script entry `hotline = "kubed.hotline.main:cli"`. `--version` reads the `hotline` script's
+distribution, and `hotline check` loads the config and prints the boot line without serving. The log
+level is `logging.level` (`LOG_LEVEL`, its LOG area).
 
-**CFG-10.** *(proposed)* `hotline [serve] [flags]` serves; `serve` is the default subcommand, so
+**CFG-10.** `hotline [serve] [flags]` serves; `serve` is the default subcommand, so
 `hotline --port 9000` and `hotline serve --port 9000` are the same.
 
-**CFG-11.** *(proposed)* `hotline schema` prints the composed config JSON Schema. The repo commits
-it as `config.schema.json`, and a test fails when the committed file differs from the output.
+**CFG-11.** `hotline schema` prints the composed config's JSON Schema. The repo commits it as
+`generated/config.schema.json`, beside the OpenAPI document `generated/openapi.yaml`.
+`python -m kubed.mcp.generate kubed.hotline.main:create_app --write` writes both, and a test runs it
+with `--check`, failing when either is stale. A change to a route or to the config regenerates them
+in the same pull request.
 
-**CFG-12.** *(proposed)* A config error exits with code `2` and prints the load's message to
-stderr, each line prefixed `hotline: `, with no traceback and no rejected value (`kubed-mcp`
-CLI-7). The repo ships `examples/config.yaml`, which loads without error.
+**CFG-12.** A config error exits with code `2` and prints the load's whole message to stderr, with
+no traceback and no rejected value. Only its first line is prefixed `hotline: `; the lines after it
+are the indented `<path> (<source>): <message>` entries (`kubed-mcp` CLI-7). The repo ships
+`examples/config.yaml`, which loads without error.

@@ -30,10 +30,10 @@ extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket a
 bus (its STO, TSK and BUS areas). `Inbox` (QUE-4 to QUE-9), which Mail and Members need, comes in a
 later release, and the range moves to it with them.
 
-**PKG-6.** *(proposed)* The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
+**PKG-6.** The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
 base dependency; `test_packaging` holds the two ranges equal.
 
-**PKG-7.** *(proposed)* `httpx2` is a declared runtime dependency (the backends call it
+**PKG-7.** `httpx2` is a declared runtime dependency (the backends call it
 directly). It is the HTTP client the MCP SDK under FastMCP already requires, so Hotline installs no
 second one.
 
@@ -48,6 +48,7 @@ checkout is run after `pip install -e .`, never from a bare `PYTHONPATH`.
 **PKG-9.** The image runs as a non-root user and installs the runtime requirements that
 `scripts/requirements.py` exports from `pyproject.toml`, plus the `telemetry` extra.
 
-**PKG-10.** *(proposed)* The image sets no `TRANSPORT`, `HOST` or `PORT` environment. Env beats a
-mounted `config.yaml` in `kubed-mcp`'s precedence, so a baked default would shadow the file;
-defaults live in the config classes.
+**PKG-10.** The image sets `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=8000`, because a plain
+`hotline` serves stdio, and `--transport http` binds 127.0.0.1 (`kubed-mcp` 0.10's defaults).
+Env beats a mounted `config.yaml`, so a `transport` or `server` in the file is shadowed in the
+container: override them with env vars or flags. `test_packaging` holds the three.

@@ -47,7 +47,7 @@ for `a2a`. It names `agent_fields`, the settings an agent entry may set for itse
 override the backend entry's (CFG-8). It also names `capabilities`, what a caller is told an agent
 of its kind can do (DOM-3).
 
-**BCK-27.** *(proposed)* At load, `BackendRegistry` resolves each agent into one value of its
+**BCK-27.** At load, `BackendRegistry` resolves each agent into one value of its
 backend's `config` model: the backend entry, with the agent's `agent_fields` applied over it and
 every placeholder filled (CFG-16), carrying the agent's `name`, `namespace` and `title`, which only
 resolution sets. That flat value is what each `Backend` method receives as `agent`; the registry
@@ -83,7 +83,8 @@ record.
 ## `openai_responses`: requests
 
 The rest of this page is the `openai_responses` backend. Its entry adds `continuity`,
-`approvals_url`, `model`, `body` and `stream` to `HttpAgentConfig` (CFG-8).
+`approvals_url`, `conversations_url`, `model`, `body` and `stream` to `HttpBackendConfig`
+(CFG-15).
 
 **BCK-2.** *(proposed)* A request is `POST <url>` with `Content-Type: application/json` and the
 agent's auth: `bearer` sends `<header>: Bearer <token>`, `header` sends `<header>: <token>`.

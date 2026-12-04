@@ -14,7 +14,8 @@ document that describes them.
 route (HLT-1 to HLT-8): each component reports through its `health()`, and backend reachability
 through `ready()`. Its body is `kubed-mcp`'s (HLT-4):
 `{status: "ok", name: "hotline", version, components: {<component>: <its report>}}`. The agents
-report `{<name>: {kind, status}}`, the A2A front door `{enabled}`, and the store its scheme and
+report `{<address>: {kind, status}}`, where the address is the bare name in `default` and
+`namespace/name` otherwise (MAIL-2), the A2A front door `{enabled}`, and the store its scheme and
 status. The store's URL never appears.
 
 **HTTP-2.** *(proposed)* `GET /agents` is the roster as JSON: the cards of `list_agents` with
