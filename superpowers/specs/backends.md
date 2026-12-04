@@ -109,8 +109,10 @@ text/event-stream`, and reads `response.created`, `response.queued`, `response.i
 `response.output_text.delta` (progress), `response.output_item.done`, `response.completed`,
 `response.incomplete`, `response.failed` and a bare `error` event; other event types and keepalive
 lines are skipped. Every event carries `sequence_number`; the backend records the last one in
-`backend_state`, and resumes nothing from it. (n8n refuses `stream: true` with `400
-unsupported_parameter`.)
+`backend_state`, and resumes nothing from it. A stream that fails, times out or is cut keeps the
+last `sequence_number` and the `response_id` its start events (`response.created`,
+`response.queued`, `response.in_progress`) gave in `backend_state`. (n8n refuses `stream: true`
+with `400 unsupported_parameter`.)
 
 ## `openai_responses`: responses
 
@@ -144,7 +146,8 @@ its `metadata` has `tool` and, for n8n, `session_scope`. `backend_state.approval
 
 **BCK-9.** An n8n item's `url` is never called as given. Hotline takes the part after
 `/approvals/` and joins it to the agent's `approvals_url`, so the agent's credential only goes to
-the configured origin. An `approval_request` item on an agent without `approvals_url` fails the
+the configured origin. The path goes before `approvals_url`'s query, which is kept, and a query of
+the item's own follows it. An `approval_request` item on an agent without `approvals_url` fails the
 turn with a message naming the setting.
 
 **BCK-10.** Answering an `openai` approval is `POST <url>` continued as the agent's
@@ -166,7 +169,11 @@ goes against the latest `response_id`.
 ## `openai_responses`: errors and cancellation
 
 **BCK-14.** A connection error, a timeout (`timeout` per exchange) or an unparseable
-body fails the turn with a sanitized `status_message`.
+body fails the turn with a sanitized `status_message`. A connect that fails reads "could not reach
+the agent"; a connection lost after the request was sent reads "lost the connection to the agent".
+A 3xx answer to a request, a poll, a conversation create or a cancel is never followed, so a
+custom `auth.header` never goes to another origin; it fails a request, a poll or a conversation
+create.
 
 **BCK-15.** *(proposed)* Every `status_message` and error text has URL userinfo and the agent's
 token removed before it is stored. The hub does this for every backend's result, so a third-party
@@ -175,15 +182,21 @@ backend that forgets can't leak one; `openai_responses` also does it itself.
 **BCK-16.** A cancelled turn closes its outbound request inside a shielded cancel
 scope. When the agent's `body` sets `background: true` and a response id is known, it also makes a
 best-effort `POST <url>/<response_id>/cancel` (2 s; whatever it answers is ignored). OpenAI cancels
-only background responses, and a second cancel is harmless.
+only background responses, and a second cancel is harmless. A turn that fails while a background
+response it knows of is unfinished (an HTTP error, a body that is not JSON, an `error` event in a
+stream, a stream that ends early, a transport error, a timeout) makes the same shielded cancel,
+once. `/<response_id>/cancel` goes before `url`'s query, which is kept.
 
 **BCK-17.** *(proposed)* An n8n `404 conversation_not_found` fails the turn with a message telling
 the caller to start a new conversation, and sets `forget_context` (BCK-19).
 
 **BCK-18.** A non-streaming response that comes back `queued` or `in_progress` (a
 `background: true` agent) is polled with `GET <url>/<response_id>` every 2 seconds until it
-leaves those states, within the agent's `timeout`. A turn cancelled while it polls posts BCK-16's
-cancel itself: the hub hasn't stored the `response_id` yet, since `send` hasn't returned.
+leaves those states, within the agent's `timeout`. `/<response_id>` goes before `url`'s query,
+which is kept. A poll answered `429` is not a failure: it waits for `Retry-After` (seconds or an
+HTTP date; else the poll interval), never past the turn's deadline, then polls again. A turn
+cancelled while it polls posts BCK-16's cancel itself: the hub hasn't stored the `response_id` yet,
+since `send` hasn't returned.
 
 **BCK-29.** n8n's Agent webhook channel serves only `POST …/responses` and
 `POST …/approvals/<conversation>/<run>/<call>`: no retrieve, cancel, list or stream. It ignores
