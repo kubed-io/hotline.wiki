@@ -11,7 +11,9 @@
 > - [A2A](a2a): A2A-2, A2A-5, A2A-7, A2A-9, A2A-15, A2A-17 to A2A-23;
 > - [Domain](domain): DOM-1, DOM-3, DOM-8, DOM-9; [State](state): STA-1's keys;
 > - [Config](config): CFG-4, CFG-8, CFG-9, CFG-13 to CFG-16, and `conversations_url`;
-> - [Backends](backends): BCK-1, BCK-4, BCK-5, BCK-10, BCK-16, BCK-22, BCK-24 to BCK-29.
+> - [Backends](backends): BCK-1, BCK-4, BCK-5, BCK-10, BCK-16, BCK-22, BCK-24 to BCK-30;
+> - [MCP surface](mcp-surface): MCP-1, MCP-3, MCP-4, MCP-11, MCP-20, MCP-23 to MCP-28 (§3.14,
+>   added later the same day).
 >
 > **Overtakes:** in [2026-12-03-hotline-design](2026-12-03-hotline-design), Epic 3's
 > `github_dispatch`, `redis_queue` and `webhook` backends (§1) become wake events that something
@@ -455,6 +457,81 @@ Once the basics work:
     live.
   - **n8n's side, TypeScript:** a community node to send to Hotline, and a trigger on Hotline's
     events, so workflows answer wakes and results with nodes, not HTTP and Redis plumbing.
+
+### 3.14 A2A has no list; tools in three modes (Dr K, 2026-12-04)
+
+Dr K asked whether A2A is a mesh, how a kagent agent knows about another, and what its
+"send message" really does. Read in the sources on 2026-12-04:
+
+- **"Mesh" isn't A2A's word.** It is vendors' and networks': Solo.io's "agent mesh" (agentgateway
+  and kagent are Solo's) secures and observes agent traffic; Solace Agent Mesh and
+  `google/agentmesh` are other products. Solo's own post calls discovery, naming and resolution
+  "the missing pieces to A2A".
+- **A2A has one card per agent and no list.** Section 8: "A2A Servers MUST make an Agent Card
+  available", one per agent; several agents on one host are several base paths, each with its
+  card. Discovery is a well-known URL you already know, a registry ("The current A2A
+  specification does not prescribe a standard API for curated registries"), or direct
+  configuration. Attempts at a list: A2A PR #642 (`/.well-known/api-catalog`, RFC 9727) was
+  closed unmerged on 2026-09-01 and is on neither `main` nor `dev-1.1`; issue #2276
+  (`/.well-known/agent-card-list.json`, 2026-10-01) is open; discussion #741 (a registry) is a
+  discussion. An IETF survey (draft-jimenez-dawn-discovery-landscape-00) says "A2A now allows an
+  api-catalog"; that is the closed PR, not the spec.
+- **agentgateway has no list.** Every card path in it is in `crates/agentgateway/src/a2a/mod.rs`
+  (eed1537): it recognizes a card GET, rewrites its URLs and strips the suffix to find the base.
+  Its admin `config_dump` shows configured backends, an operator's view. kagent lists its own
+  agents through its REST API, not through A2A.
+- **A kagent agent knows a peer because a person wrote it down.** An Agent's
+  `tools: [{type: Agent, agent: {name, namespace}}]` becomes a `remote_agents` entry
+  (`{name, description, url}`) in its runtime config, and the runtime makes each one a function
+  tool named after the peer (`go/adk/pkg/agent/agent.go`, `NewKAgentRemoteA2ATool`). The model
+  sees a tool `bar(request)`, never A2A.
+- **What that tool does** (`go/adk/pkg/tools/remote_a2a_tool.go`, kagent 4cb8e88):
+  1. Once, lazily: resolves the card with `a2a-go`'s resolver (a base URL with no path gets
+     `/.well-known/agent-card.json`; one with a path is the card's URL), takes the card's
+     description when none was configured, and builds a client from the card with only the
+     `JSONRPC` transport. The client picks the card's `supportedInterfaces` in order.
+  2. Each call: one blocking `SendMessage` with a `ROLE_USER` message of one text part, carrying
+     the tool's one shared `contextId` (a new one per call when `isolateSessions`). Headers:
+     `A2A-Version`, `A2A-Extensions` activating `https://kagent.dev/extensions/hitl/v1`,
+     `x-kagent-source: agent`, `x-user-id`, `x-kagent-parent-context-id`,
+     `x-kagent-root-context-id`, optionally the caller's token, and W3C trace context.
+  3. The answer: a `Message`'s text is the tool result; a completed `Task`'s text is too, with
+     usage; a failed one's text is the error; an `input-required` one with the HITL payload
+     pauses the parent for a person, and the decision goes back as a second `SendMessage` on the
+     task with the payload under the extension's metadata key.
+  4. The URL it calls is kagent's own A2A gateway in the controller (`go/core/internal/a2agateway`,
+     prefix `/agents/`, port 8083), not agentgateway. agentgateway is only in the path when a URL
+     points at it.
+
+So everything that reaches many agents keeps its own list: kagent's `type: Agent` entries, Gemini
+CLI's `~/.gemini/agents` files, Claude Code's `ListAgents` for its own sessions. Hotline's
+`list_agents` is that list across platforms, the only one in Dr K's setup, and its `a2a` backend
+(#24) is the same client the kagent tool is, started by config instead of a model.
+
+**Decisions:**
+
+- **Three tool modes, one setting** (Dr K: two modes, then "a third mode for hidden"):
+  `Hotline-Tools: directory | agents | off` (MCP-4). `directory` is `list_agents` and
+  `send_message`; `agents` is one tool per agent, kagent's shape; `off` is the existing hidden
+  mode the Claude plugin mod uses (PEER-10). `on` was the old name for `directory`; nothing is
+  built, so there's no alias.
+- **A selection serves both modes** (Dr K: "a header/arg that lists the agents"):
+  `Hotline-Agents`, with aliases and `<namespace>/*` (MCP-23). It scopes `list_agents` and
+  `send_message` too *(my call)*, so a model never sees an agent it can't reach; it isn't
+  security (MCP-24).
+- **An agent tool is `send_message` with `to` bound** *(my call)*: one validator, one output, both
+  execution paths, made by rewriting the call in the middleware (MCP-26, MCP-27). Its input is
+  `message`, not kagent's `request`, so the two modes read alike.
+- **The `a2a` backend's wire is written out** (BCK-24 to BCK-26), and **kagent's approvals are
+  answered** (BCK-30), since a kagent agent with a tool that needs approval pauses in
+  `input-required` with that extension's payload.
+
+**Later:**
+- kagent's tool reuses one `contextId` per tool for its lifetime; Hotline's agent tool leaves it to
+  the model's `context_id`. A shared context per caller and agent can be a header later.
+- kagent's `ask_user` questions, and its call-chain headers.
+- If A2A adopts a list (#2276 or another), Hotline serves it beside its cards: it already holds the
+  list.
 
 ## 4. The agent flow's side (outside Hotline, for context)
 

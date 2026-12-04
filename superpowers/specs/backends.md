@@ -188,8 +188,11 @@ id nothing can fetch later. So an n8n backend entry sets `continuity: conversati
 **BCK-24.** *(proposed)* An `a2a` backend names `card_url`, usually with placeholders, so one entry
 serves every agent of one remote server (for example
 `https://gateway.example.com/kagent/agents/{namespace}/{name}/.well-known/agent-card.json`), with
-`auth` and `timeout` as `HttpBackendConfig` has them. Hotline reads the card when the agent is first
-used and again after `card_ttl` (default `3600` seconds), and uses the first entry of
+`auth` and `timeout` as `HttpBackendConfig` has them, and `headers`, a static map sent on every
+request. Hotline reads the card when the agent is first used and again after `card_ttl` (default
+`3600` seconds). `card_url` is fetched as given; one whose path is empty or `/` gets
+`/.well-known/agent-card.json` appended, the rule of the A2A project's own Go client
+(`a2a-go` v2.8.0, `a2aclient/agentcard`), which kagent uses. Hotline uses the first entry of
 `supportedInterfaces` whose `protocolBinding` it implements, in the card's order. It implements
 `JSONRPC`, and the Responses binding (A2A-20) through the `openai_responses` backend's client
 (BCK-28); `GRPC` and `HTTP+JSON` are wanted and come later, each to the letter of its binding. A
@@ -202,9 +205,52 @@ header set to the interface's `protocolVersion`, PascalCase method names, ProtoJ
 and a server-made `contextId` and `taskId` carried back on follow-ups. Hotline never sends
 fields the spec doesn't define, except under `metadata`.
 
-**BCK-26.** *(proposed)* The remote task's states map one-to-one onto Hotline's (DOM-4), and an
-`input-required` turn becomes a pending input (DOM-7) answered by a follow-up `SendMessage` on the
-same task. `cancel` calls `CancelTask`.
+On `JSONRPC` a turn starts as `POST <the interface's url>` with `Content-Type: application/json`,
+`A2A-Version`, `A2A-Extensions` listing what Hotline activates (BCK-30), the entry's `auth` and
+`headers`, and the body:
+
+```json
+{"jsonrpc": "2.0", "id": "<request id>", "method": "SendMessage",
+ "params": {"message": {"messageId": "<uuid>", "role": "ROLE_USER",
+                        "parts": [{"text": "<the text>"}],
+                        "contextId": "<the remote context, from the second turn>",
+                        "taskId": "<only when answering that task>"},
+            "configuration": {"returnImmediately": true}}}
+```
+
+The context's cursor (BCK-19) is the remote `contextId`: the first turn sends none and keeps the
+one the answer carries. `returnImmediately` keeps a long turn from holding one request past
+`timeout`; a server that ignores it answers when the turn is done, which is the same turn.
+
+**BCK-26.** *(proposed)* The answer is a `Message` or a `Task`. A `Message` is a completed turn
+whose reply is that message. A `Task`'s states map one-to-one onto Hotline's (DOM-4). One still
+`SUBMITTED` or `WORKING` is followed with `SubscribeToTask` when the card's
+`capabilities.streaming` is true, else with `GetTask` every `hub.poll_interval`, until it is
+terminal or interrupted; its status message and artifacts become the turn's (DOM-10). An
+`input-required` turn becomes a pending input (DOM-7) answered by a follow-up `SendMessage` with
+the task's `taskId` and `contextId`, and BCK-30 when the remote is kagent. `cancel` calls
+`CancelTask`.
+
+**BCK-30.** *(proposed)* When the card declares the extension `https://kagent.dev/extensions/hitl/v1`
+(kagent's approvals), Hotline activates it on every request (`A2A-Extensions`) and reads an
+`input-required` task's status message's `metadata["https://kagent.dev/extensions/hitl/v1"]`:
+- `{"type": "tool_approval_request", "hint"?, "tools": [{"id", "call_id", "name", "args"}]}`: each
+  tool is a pending input whose `input_id` is the tool's `id` and whose prompt names its `name` and
+  `args`. Answers are held until every tool of the request has one (BCK-12), then sent as one
+  `SendMessage` on the task: a text part `Human input supplied` (kagent's own),
+  `"extensions": ["https://kagent.dev/extensions/hitl/v1"]` and
+  `metadata["https://kagent.dev/extensions/hitl/v1"] = {"type": "tool_approval_response",
+  "approvals": [{"id", "approved", "rejection_reason"?}]}`, `rejection_reason` being the
+  caller's reason.
+- `{"type": "ask_user_request", "id", "questions": [{"question", "choices", "multiple"}]}`: fails
+  the turn with `<agent> asked a question; Hotline can't answer questions yet`, until DOM-7
+  carries questions.
+
+A `nested` request (one kagent passed up from its own subagent) is answered the same way, by the
+tool ids it lists. An `input-required` task without that payload is BCK-26's generic case. kagent's
+own agent tools also send `x-user-id`, `x-kagent-source`, and the call-chain ids
+`x-kagent-parent-context-id` and `x-kagent-root-context-id`; an entry's `headers` can set the first
+two, and sending the chain ids is left for later.
 
 **BCK-28.** *(proposed)* An `a2a` agent whose chosen interface is the Responses binding is sent to
 through the `openai_responses` backend's client, with the interface's URL as its `url` and the `a2a`
