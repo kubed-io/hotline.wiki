@@ -170,7 +170,9 @@ goes against the latest `response_id`.
 
 **BCK-14.** A connection error, a timeout (`timeout` per exchange) or an unparseable
 body fails the turn with a sanitized `status_message`. A connect that fails reads "could not reach
-the agent"; a connection lost after the request was sent reads "lost the connection to the agent".
+the agent"; a read or write that times out reads "the agent took too long to answer", naming
+only the error's type; a connection lost after the request was sent reads "lost the connection
+to the agent".
 A 3xx answer to a request, a poll, a conversation create or a cancel is never followed, so a
 custom `auth.header` never goes to another origin; it fails a request, a poll or a conversation
 create.
