@@ -78,7 +78,7 @@ by a backend that streams. A `TurnResult` carries the state, the agent message, 
 inputs, status message and the updated `backend_state` and context cursor. `BackendRegistry` maps
 each configured agent's address to its resolved entry (BCK-27) and its backend.
 
-**BCK-19.** *(proposed)* A backend touches no store. The hub starts a new task in an existing
+**BCK-19.** A backend touches no store. The hub starts a new task in an existing
 context with `backend_state = {"cursor": <the context's backend_cursor>}`; the backend sends that
 cursor (BCK-4), and returns the next one as `TurnResult.cursor`, which the hub stores back on the
 context record. A `TurnResult` with `forget_context` set tells the hub to delete the context
@@ -175,7 +175,7 @@ A 3xx answer to a request, a poll, a conversation create or a cancel is never fo
 custom `auth.header` never goes to another origin; it fails a request, a poll or a conversation
 create.
 
-**BCK-15.** *(proposed)* Every `status_message` and error text has URL userinfo and the agent's
+**BCK-15.** Every `status_message` and error text has URL userinfo and the agent's
 token removed before it is stored. The hub does this for every backend's result, so a third-party
 backend that forgets can't leak one; `openai_responses` also does it itself.
 
@@ -187,7 +187,7 @@ response it knows of is unfinished (an HTTP error, a body that is not JSON, an `
 stream, a stream that ends early, a transport error, a timeout) makes the same shielded cancel,
 once. `/<response_id>/cancel` goes before `url`'s query, which is kept.
 
-**BCK-17.** *(proposed)* An n8n `404 conversation_not_found` fails the turn with a message telling
+**BCK-17.** An n8n `404 conversation_not_found` fails the turn with a message telling
 the caller to start a new conversation, and sets `forget_context` (BCK-19).
 
 **BCK-18.** A non-streaming response that comes back `queued` or `in_progress` (a

@@ -44,46 +44,51 @@ and `None` otherwise. Listening starts before the first check, so no change is m
 
 ## Turns
 
-**STA-6.** *(proposed)* A turn is one outbound backend exchange: the first message, a follow-up,
+**STA-6.** A turn is one outbound backend exchange: the first message, a follow-up,
 or one approval answer. Each turn runs as Docket work, never in a request handler or an in-process
 task group.
 
-**STA-7.** *(proposed)* Where a turn runs:
+**STA-7.** Where a turn runs:
 - an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
   execution, and never enqueues a second task to wait on (QUE-10);
 - every other front door enqueues `turn(task_id, turn)` with key `turn:<task_id>:<turn>` and waits
   on the bus in the request.
 
-**STA-8.** *(proposed)* The turn function is registered with `TasksComponent(work=[turn])`
+**STA-8.** The turn function is registered with `TasksComponent(work=[turn])`
 (TSK-9), so every replica's worker can run it.
 
-**STA-9.** *(proposed)* A turn claims the task before it sends: one `Store.update` sets
-`runner_key` to the runner's Docket key and `turn` to its number, only when no other runner holds
+**STA-9.** A turn claims the task before it sends: one `Store.update` sets
+`runner_key` to the runner's key and `turn` to its number, only when no other runner holds
 the task. It sets `backend_state.sent_turn` just before the POST, and clears `runner_key` when the
-turn ends.
+turn ends. The runner's key is path B's Docket key `turn:<task_id>:<turn>`, or path A's
+`mcp:<request id>`; a runner clears its own key on every exit through its cleanup, and a
+caller's cancel recovers the rest.
 
-**STA-10.** *(proposed)* A new task's id exists before its work is deferred. `carry=` (TSK-6) mints
+**STA-10.** A new task's id exists before its work is deferred. `carry=` (TSK-6) mints
 `tsk_…` for each request that may start a task and carries it as `hotline-carried-task`; path A
 creates the record under that id or finds it. Other paths create the record before enqueueing.
 
-**STA-11.** *(proposed)* A runner that finds `runner_key` equal to its own key and `sent_turn`
+**STA-11.** A runner that finds `runner_key` equal to its own key and `sent_turn`
 equal to `turn` with no result is a redelivery (QUE-2's at-least-once). It marks the task
 `failed` with `interrupted by a restart; send again` and does not send the message again. When
-`sent_turn` is behind `turn`, nothing was sent, and it sends.
+`sent_turn` is behind `turn`, nothing was sent, and it sends. A redelivered request finds its own
+message by id, so it neither adds the message again nor starts a second task.
 
-**STA-12.** *(proposed)* `tasks.concurrency` defaults to `20` (CFG-5): one worker slot per running
+**STA-12.** `tasks.concurrency` defaults to `20` (CFG-5): one worker slot per running
 turn.
 
 ## Cancel and shutdown
 
-**STA-13.** *(proposed)* A cancel, from any replica, sets `state = "cancelled"` through
-`Store.update` unless the task is already terminal, then calls `docket.cancel(runner_key)`. Of a
-cancel racing a completion, whichever writes first wins, and the other sees its state.
+**STA-13.** A cancel, from any replica, sets `state = "cancelled"` through `Store.update`
+unless the task is already terminal, then stops the runner. Path B calls
+`docket.cancel(runner_key)`; path A publishes the bus topic `cancel:task:<id>`, which the
+runner's replica hears. Of a cancel racing a completion, whichever writes first wins, and the
+other sees its state.
 
-**STA-14.** *(proposed)* `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
+**STA-14.** `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
 caller polls a task nobody runs.
 
-**STA-15.** *(proposed)* With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
+**STA-15.** With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
 Running more than one replica on the memory engine is a misconfiguration; HTTP-1 reports the
 store's engine so it shows.
