@@ -62,9 +62,10 @@ agent is listed (MCP-25 to MCP-28); those are made per request, never registered
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
 With no request (the wiki generator) the three registered tools are listed. In every mode, a
-client that declares `io.modelcontextprotocol/tasks` with `Hotline-Tasks: auto` isn't shown
-`get_task`, and every tool, listed or not, still runs when called by name with `tools/call`: a mode
-changes what the model sees, never what can be called.
+client whose `tools/list` request declares `io.modelcontextprotocol/tasks` in its `_meta`
+(SEP-2133's per-request capabilities), with `Hotline-Tasks: auto`, isn't shown `get_task`; a
+declaration on a call alone doesn't hide it. Every tool, listed or not, still runs when called
+by name with `tools/call`: a mode changes what the model sees, never what can be called.
 
 **MCP-5.** With `Hotline-Tasks: off`, the middleware removes the client's per-request
 tasks extension settings before the tasks extension's own `on_call_tool` reads them, so the call
@@ -259,4 +260,9 @@ approvals and polling etiquette.
 backend failure is not a tool error: the task is `failed` with a sanitized `status_message`, and
 `send_message` returns it, so the caller has the `task_id` and the reason. The log keeps the
 traceback, redacted with the agent's secrets; the task says only `the agent's backend failed
-(<Type>)`.
+(<Type>)`. A store or queue failure is a fixed text with no host or key. Before a task exists it
+reads `Hotline's store is busy; try again.`, `Hotline's store can't be reached; try again.` or
+`Hotline couldn't take the call (<Type>); try again.`. Once `send_message` has accepted the task
+it names it: `Hotline's store is busy; poll get_task(task_id='<id>').`, `Hotline's store can't
+be reached; poll get_task(task_id='<id>').` or `Hotline couldn't finish the call (<Type>); poll
+get_task(task_id='<id>').`

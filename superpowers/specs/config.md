@@ -142,6 +142,9 @@ An `a2a` backend has no `url`; it has `auth` and `timeout` as above, and:
 lists as its `url_fields` (BCK-22). It is filled from the agent's `params`, then from
 `{name}` and `{namespace}`, the agent's own. A placeholder with no value, or a `params` key no
 placeholder uses, fails the load naming the agent and the key. The filled URL is checked by CFG-3.
+A `params` value is a string or `{env: NAME}`, which is resolved as CFG-2's tokens are: a
+`SecretStr`, redacted wherever the agent's secrets are. Any credential in `params`, such as a
+query `token` or `sig`, must go through `{env: NAME}`.
 
 **CFG-8.** `agents` is a list of entries, also settable as JSON in `HOTLINE_AGENTS`
 or `--agents`. Default `[]`. An entry names its `backend` (a `backends` entry's `name`; an unknown
@@ -158,7 +161,7 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `description` | `str` | required | Routing description for callers and models |
 | `enabled` | `bool` | `true` | A disabled agent is listed `offline` and refuses messages |
 | `backend` | a `backends` entry's name | required | Which connection carries this agent |
-| `params` | map of `str` to `str` | `{}` | Values for the backend's placeholders (CFG-16) |
+| `params` | map of `str` to `str` or `{env: NAME}` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the

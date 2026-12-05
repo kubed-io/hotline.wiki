@@ -83,11 +83,19 @@ turn.
 unless the task is already terminal, then stops the runner. Path B calls
 `docket.cancel(runner_key)`; path A publishes the bus topic `cancel:task:<id>`, which the
 runner's replica hears. Of a cancel racing a completion, whichever writes first wins, and the
-other sees its state.
+other sees its state. A cancel writes `status_message` `cancelled by the caller`. A path A
+execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel landing during
+accept, the listen setup or the claim's write) ends its task `cancelled` the same way, through a
+shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
+cleanup. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
+cancel nobody hears clears the key and tells the backend.
 
 **STA-14.** `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
-caller polls a task nobody runs.
+caller polls a task nobody runs. Once `stop()` has begun, a claimed turn (including one
+claimed after `stop()` ran), and a path A execution before its claim, ends `failed` with `the
+server stopped; send again`. A path B turn cancelled before its claim stays on Docket. Claims
+are never refused while stopping.
 
 **STA-15.** With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
 Running more than one replica on the memory engine is a misconfiguration; HTTP-1 reports the
