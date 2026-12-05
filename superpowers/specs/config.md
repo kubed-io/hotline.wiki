@@ -144,7 +144,8 @@ lists as its `url_fields` (BCK-22). It is filled from the agent's `params`, then
 placeholder uses, fails the load naming the agent and the key. The filled URL is checked by CFG-3.
 A `params` value is a string or `{env: NAME}`, which is resolved as CFG-2's tokens are: a
 `SecretStr`, redacted wherever the agent's secrets are. Any credential in `params`, such as a
-query `token` or `sig`, must go through `{env: NAME}`.
+query `token` or `sig`, must go through `{env: NAME}`. The HTTP client's request log, which
+quotes the whole URL, is held at `WARNING` whatever `logging.level` and `logging.levels` say.
 
 **CFG-8.** `agents` is a list of entries, also settable as JSON in `HOTLINE_AGENTS`
 or `--agents`. Default `[]`. An entry names its `backend` (a `backends` entry's `name`; an unknown
