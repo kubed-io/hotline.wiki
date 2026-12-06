@@ -22,6 +22,6 @@ Hotline is an A2A-style MCP and A2A hub that bridges **interactive coding agents
 
 ## Current milestone
 
-The repository is currently at the **bootstrap milestone** (`hello-world` MCP tool + `/health` HTTP route + full CI/CD, container build, wiki generation, and `agent-flow` automation).
+**Epic 1 is built.** Hotline serves MCP and A2A 1.0 in front of the agents in its config, reaches them through its first backend, `openai_responses`, and keeps every task and conversation on one store: in memory, or on Redis for several replicas. Members, mail and more backends come next.
 
 For the full interface contracts, `openai_responses` backend design, `tasks` extension analysis, per-harness hooks, and Epic 1 breakdown, see the **[Specification](Specification)** and the **[2026-12-03 design](2026-12-03-hotline-design)**.

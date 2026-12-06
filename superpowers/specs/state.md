@@ -8,10 +8,14 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 
 ## Use cases
 
-- Two replicas share one Redis: a task started on one is read, woken and cancelled from the other.
+- Two replicas share one Redis: a task started on one is read, woken and cancelled from the other
+  (`tests/test_replicas.py`).
 - A replica dies mid-turn; the caller gets a clear failure, and the agent never receives the
-  message twice.
-- A developer runs one process on the memory engine and every behaviour is the same.
+  message twice (STA-11, `tests/test_hub_turns.py`). No end-to-end test covers it: in one
+  process a replica's teardown always runs `stop_hub` first, so it can't die mid-turn without
+  `stop()`, which is STA-14's case.
+- A developer runs one process on the memory engine and every behaviour is the same
+  (`tests/test_e2e.py`).
 
 ## Records and keys
 
@@ -88,14 +92,20 @@ execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel
 accept, the listen setup or the claim's write) ends its task `cancelled` the same way, through a
 shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
 cleanup. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
-cancel nobody hears clears the key and tells the backend.
+cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
+subscription.
 
 **STA-14.** `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
-caller polls a task nobody runs. Once `stop()` has begun, a claimed turn (including one
-claimed after `stop()` ran), and a path A execution before its claim, ends `failed` with `the
-server stopped; send again`. A path B turn cancelled before its claim stays on Docket. Claims
-are never refused while stopping.
+caller polls a task nobody runs. Once `stop()` has begun, a cancelled claimed turn (including
+one claimed after `stop()` ran), and a path A execution cancelled before its claim, ends `failed`
+with `the server stopped; send again`, not `cancelled`. A turn claimed after `stop()` ran and
+never cancelled runs to its end as usual: the drain never cancels it. A path B turn cancelled before its claim stays on Docket. Claims
+are never refused while stopping. The other replicas read the failure at once
+(`tests/test_replicas.py`'s `test_a_stopped_replica_fails_its_turn_and_the_other_reads_it`).
+The drain then waits for the running turns, which Docket gathers and never cancels. So the
+stopping process stays up until each backend answers, bounded only by the orchestrator's grace
+period.
 
 **STA-15.** With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
 Running more than one replica on the memory engine is a misconfiguration; HTTP-1 reports the

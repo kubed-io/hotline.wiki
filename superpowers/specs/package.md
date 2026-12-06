@@ -5,9 +5,10 @@ The distribution, what it depends on, and the image it ships as.
 ## Use cases
 
 - A developer installs the wheel and runs `hotline` with no config, and gets a working server on
-  the memory engine.
+  the memory engine, the default (`tests/test_e2e.py` runs the real composition, with agents
+  configured, on it).
 - An operator runs the image with `STORE_ENGINE=redis` and `REDIS_HOST` pointing at Redis, and two
-  replicas share every task.
+  replicas share every task (`tests/test_replicas.py`).
 
 ## The distribution
 
@@ -40,9 +41,10 @@ second one.
 
 **PKG-8.** A clean wheel install carries no `pyroscope`.
 
-**PKG-11.** *(proposed)* The distribution registers its backends in the entry-point group
-`backends.hotline.kubed.io` (BCK-20). Entry points exist only in an installed distribution, so a
-checkout is run after `pip install -e .`, never from a bare `PYTHONPATH`.
+**PKG-11.** The distribution registers its backends in the entry-point group
+`backends.hotline.kubed.io` (BCK-20), in `pyproject.toml`, and `tests/test_backends.py`
+discovers them. Entry points exist only in an installed distribution, so a checkout is run after
+`pip install -e .`, never from a bare `PYTHONPATH`.
 
 ## The image
 

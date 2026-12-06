@@ -10,14 +10,14 @@ document that describes them.
 
 ## Routes
 
-**HTTP-1.** `GET /health` answers `200` while serving. *(proposed)* It is `kubed-mcp`'s health
-route (HLT-1 to HLT-8): each component reports through its `health()`, and backend reachability
-through `ready()`. Its body is `kubed-mcp`'s (HLT-4):
+**HTTP-1.** `GET /health` answers `200` while serving. It is `kubed-mcp`'s health
+route (HLT-1 to HLT-8): each component reports through its `health()`. Its body is
+`kubed-mcp`'s (HLT-4):
 `{status: "ok", name: "hotline", version, components: {<component>: <its report>}}`. The agents
 report `{<address>: {kind, status}}`, where the address is the bare name in `default` and
 `namespace/name` otherwise (MAIL-2), the A2A front door `{enabled}`, and the store its
 `{engine, prefix}` (`{engine: "memory", prefix: "hotline"}` by default). The `redis` section
-never appears.
+never appears. *(proposed)* Backend reachability is reported through `ready()`.
 
 **HTTP-2.** `GET /agents` is the roster as JSON: the cards of `list_agents` with
 `status: all`, for callers that don't speak MCP. In Epic 1 it filters by `namespace` and by
@@ -31,7 +31,7 @@ body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's JSON-RPC 
 envelope model), and `kubed-mcp` serves the document. `GET /openapi.yaml` and `GET /openapi.json`
 are an OpenAPI 3.1 document for `/health`, `/agents`, the Agent Card routes and the JSON-RPC
 endpoints. The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
-lint passes under `redocly.yaml`. *(proposed)* CI runs that lint. With members, the document covers
+lint passes under `redocly.yaml`. CI runs that lint. *(proposed)* With members, the document covers
 the `/members/*` and `/hooks/*` routes too.
 
 **HTTP-4.** *(proposed)* `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the
