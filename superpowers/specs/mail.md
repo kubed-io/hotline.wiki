@@ -28,6 +28,9 @@ is the one it joined or registered with (MBR-15, MBR-20). A session that registe
 git remote's repository, else of the working directory), made a slug. A name is unique within its
 namespace.
 
+*Note:* because a namespace is a slug, a path or URI with more segments (`/agents/a/b/c/a2a`,
+`card://a/b/c`) names no agent.
+
 **MAIL-2.** *(proposed)* Wherever an agent is named (a route, `send_message`, a bus message), a bare
 name means `default/<name>`.
 

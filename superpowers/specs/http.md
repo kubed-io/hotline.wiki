@@ -19,19 +19,20 @@ report `{<address>: {kind, status}}`, where the address is the bare name in `def
 `{engine, prefix}` (`{engine: "memory", prefix: "hotline"}` by default). The `redis` section
 never appears.
 
-**HTTP-2.** *(proposed)* `GET /agents` is the roster as JSON: the cards of `list_agents` with
-`status: all`, for callers that don't speak MCP. It filters by `namespace`, by `label=KEY=VALUE`
-(repeatable, all must match, MBR-18), by `status` and by `wake` (MAIL-18), and each entry carries
-its box's wake state (MAIL-8).
+**HTTP-2.** `GET /agents` is the roster as JSON: the cards of `list_agents` with
+`status: all`, for callers that don't speak MCP. In Epic 1 it filters by `namespace` and by
+`status`; an unknown `status` is `400`. *(proposed)* Epic 2 adds `label=KEY=VALUE` (repeatable, all
+must match, MBR-18) and `wake` (MAIL-18), and each entry carries its box's wake state (MAIL-8).
 
 ## The OpenAPI document
 
-**HTTP-3.** *(proposed)* Every route is declared with `kubed-mcp`'s `@mcp.route(method, path,
-body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's JSON-RPC body is a raw JSON
-Schema), and `kubed-mcp` serves the document. `GET /openapi.yaml` and `GET /openapi.json` are an
-OpenAPI 3.1 document for `/health`, `/agents`, the Agent Card routes and (with members) the
-`/members/*` and `/hooks/*` routes. The committed copy is written and checked by `kubed-mcp`'s
-generator; CI lints it with Redocly.
+**HTTP-3.** Every route is declared with `kubed-mcp`'s `@mcp.route(method, path,
+body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's JSON-RPC body is its
+envelope model), and `kubed-mcp` serves the document. `GET /openapi.yaml` and `GET /openapi.json`
+are an OpenAPI 3.1 document for `/health`, `/agents`, the Agent Card routes and the JSON-RPC
+endpoints. The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
+lint passes under `redocly.yaml`. *(proposed)* CI runs that lint. With members, the document covers
+the `/members/*` and `/hooks/*` routes too.
 
 **HTTP-4.** *(proposed)* `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the
 live server, `Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI

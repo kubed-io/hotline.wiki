@@ -238,12 +238,10 @@ doesn't exist or belongs to another caller is `Task 'tsk_…' not found.`
 
 ## Resources, instructions, skill
 
-**MCP-19.** *(proposed)* Resources: `agent://<namespace>/<name>` is the agent's A2A card (A2A-5);
-`task://<task_id>` is the caller's task record without `backend_state`, and not found for any other
-caller.
-
-*Open (#7):* `agent://` is reserved by kubed-mcp's PLUG-72 in a server with a plugin, so its card
-URI moves to #7, which picks the scheme; #6 serves no `agent://`. `task://` is unchanged and built.
+**MCP-19.** Resources: `card://{namespace}/{name}` is the agent's A2A card (A2A-5), and
+replaces `agent://`, which kubed-mcp's PLUG-72 reserves for plugins. Its URLs are relative while
+`a2a.public_url` is unset, and it is served only with `a2a.enabled`. `task://<task_id>` is the
+caller's task record without `backend_state`, and not found for any other caller.
 
 **MCP-20.** *(proposed)* The server instructions, under 800 characters, name the caller's identity
 (from `request_values()`) and its mode's tools: `list_agents` and `send_message` in the `directory`
