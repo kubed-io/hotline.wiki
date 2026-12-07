@@ -132,7 +132,8 @@ wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(
 and #16. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
 extension is on the card only: `list_agents` and `GET /agents` keep `status` and `labels`. The
 card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
-and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no `metadata` field (`a2a.proto`, fields 1 to 14),
+and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no
+`metadata` field (`a2a.proto`, fields 1 to 14),
 so an extension's `params` is the card's one place for data of Hotline's own; agentgateway
 rewrites cards as raw JSON, so it passes `params` through. A client that ignores the extension
 loses nothing it needs.

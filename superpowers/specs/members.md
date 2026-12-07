@@ -43,7 +43,9 @@ without `member_id` (`name` required); a session registering itself sends `membe
 optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
 heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
 `Authorization`. A heartbeat takes `title`, `status` and an optional `member_id`, which binds a
-joined member (MBR-16); an empty body is a bare presence refresh. `DELETE` is idempotent. A
+joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
+that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
+`DELETE` is idempotent. A
 `member_key` that is not `mbr_` plus 32 hex digits is `404`, as an unknown one is, and a store
 failure is `503` with a fixed text.
 
@@ -90,7 +92,8 @@ sends that `member_id` is #18; the session's hooks then heartbeat, take mail and
 **MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
 value of at most 256 characters. They are shown in `GET /agents`, `list_agents` and as `labels` in
-the card's Mail extension `params` (A2A-19), and they are never credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
+the card's Mail extension `params` (A2A-19), and they are never credentials. They are not A2A
+`tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2).
 
 **MBR-19.** `hotline member` (built) and `hotline hook` (#18, *proposed*) reach Hotline at
@@ -117,8 +120,10 @@ key and token from the environment only, never from an argument.
 
 **MBR-22.** Taking, acknowledging, replying (the first three come with #15), heartbeating and
 leaving need the member's current `member_token`, sent as the `Hotline-Member-Token` header, else
-`403`; so does a member that has left. A `member_key` that is unknown, expired or malformed is
-`404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a new token, so
+`403`; a heartbeat from a member that has left is `403` too, but a second `DELETE` of one that has
+left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or malformed is
+`404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that
+replaces a presence (MBR-15) mints a new token, so
 the session it replaced can no longer read the box: its next hook call gets `403`, and the hook
 tells that session its name was taken over. Who may join a namespace at all is the
 gateway's decision, as caller identity is (MCP-2).

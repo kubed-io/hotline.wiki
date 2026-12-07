@@ -50,7 +50,7 @@
 | `a2a.default_agent` | `A2A_DEFAULT_AGENT` | `--a2a-default-agent` | string or null | `null` |  | The agent /a2a and the root card serve, as namespace/name (a bare name is in default); the sole agent when unset. |
 | `members` |  |  | `MembersSettings` |  |  | How long a member's presence and records live (CFG-13). |
 | `members.ttl` | `MEMBERS_TTL` | `--members-ttl` | integer | `300` |  | Seconds a member's presence lasts after its last heartbeat. |
-| `members.join_ttl` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` | integer | `3600` |  | Seconds a joined member's record is kept after its last write. |
+| `members.join_ttl` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` | integer | `3600` |  | Seconds a joined member stays present after it joins, before a heartbeat. |
 | `members.undelivered_ttl` | `MEMBERS_UNDELIVERED_TTL` | `--members-undelivered-ttl` | integer | `43200` |  | Seconds a record to an unreachable member is kept; less than hub.task_ttl. |
 | `members.namespaces` | `MEMBERS_NAMESPACES` | `--members-namespaces` | list of `NamespaceEntry` |  |  | The listed namespaces, as a YAML list or a JSON array. |
 
