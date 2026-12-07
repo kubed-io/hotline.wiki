@@ -289,7 +289,7 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `status` | string | yes |  |
 | `skills` | list of `kubed__hotline__domain__cards__AgentSkill` | yes |  |
 | `capabilities` | `kubed__hotline__domain__cards__AgentCapabilities` | yes |  |
-| `labels` | map of string | yes | A member's labels: shown, never a credential. None for a configured agent. |
+| `labels` | map of string | yes | A member's labels: shown, never a credential. Empty for a configured agent. |
 
 ### ComponentFailed
 

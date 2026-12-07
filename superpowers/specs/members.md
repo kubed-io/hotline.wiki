@@ -31,8 +31,9 @@ unique in its namespace (MAIL-1) and changeable.
 **MBR-2.** A member has two stored values: its presence and its record. The presence is kept with
 a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats refresh; a join's first
 TTL is `members.join_ttl` (an hour by default), so a runner's setup before its harness starts
-doesn't lapse it. The record (name, labels, title, token hash) outlives the presence by
-`members.undelivered_ttl` (12 hours by default). A member without a presence is `offline`, and a
+doesn't lapse it. The record (name, labels, title, token hash) is kept for
+`max(members.ttl, members.join_ttl) + members.undelivered_ttl` (12 hours more by default), from its
+last write. A member without a presence is `offline`, and a
 heartbeat on a lapsed presence revives it while the record lives.
 
 ## The HTTP control plane
@@ -101,7 +102,10 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 credential for the gateway until gateway auth has its own epic. With no `HOTLINE_URL` and a Redis
 store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
 deployment needs no HTTP server; a memory store is refused, as its members would die with the
-process.
+process. Direct mode loads the server's own config (`CONFIG_FILE`, or the same environment the
+server runs with): without it the CLI doesn't know the configured agents or the server's member
+TTLs. The directory never lists a member under a configured agent's address, so such a record
+can't shadow or duplicate the agent (MAIL-15).
 
 **MBR-20.** `POST /members/register` (MBR-3) without `member_id` is a join: it is what `member join`
 calls. `DELETE /members/{member_key}` is `member leave`. A register whose `member_id` is bound to a
