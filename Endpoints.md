@@ -133,6 +133,60 @@ curl -X GET "$URL/health"
 | --- | --- | --- |
 | 200 | What each component reports; 200 for as long as the server serves. | [Health](#health) |
 
+## POST /members/register
+
+Joins a name, or registers a session with its `member_id`.
+
+Every call mints a new token and returns it once; a holder of the name, or an
+earlier registration of the session, keeps its `member_key` and loses its
+token. Without `member_id` it is a join and `name` is required; with one,
+`harness` is required and `alias` optional.
+
+```sh
+curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Joins a name, or registers a session with its `member_id`. | [Joined](#joined) |
+| 400 | The body isn't a join or a registration. | [Error](#error) |
+| 409 | The name is taken, or the member_id is a joined member's. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
+## DELETE /members/{member_key}
+
+Ends a member's presence. Idempotent: leaving again is a 204.
+
+```sh
+curl -X DELETE "$URL/members/{member_key}"
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 204 | The member has left; a second leave is the same. |  |
+| 403 | The token is missing, wrong or superseded. | [Error](#error) |
+| 404 | No such member, or its record expired. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
+## POST /members/{member_key}/heartbeat
+
+Refreshes a member's presence, and may change its title, status or binding.
+
+The body may be empty. A lapsed presence is revived while the record lives.
+
+```sh
+curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 204 | The presence is refreshed. |  |
+| 400 | The body isn't a heartbeat. | [Error](#error) |
+| 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
+| 404 | No such member, or its record expired. | [Error](#error) |
+| 409 | That member_id is bound to another member. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
 ## GET /openapi.json
 
 The OpenAPI document, as JSON.
@@ -284,6 +338,26 @@ The body of an answer a route's `errors` describe.
 | `members` | object or `ComponentFailed` or null | no |  |
 | `TasksComponent` | object or `ComponentFailed` or null | no |  |
 
+### Heartbeat
+
+What a heartbeat may change; nothing given changes nothing but the presence.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | string or null | no |  |
+| `status` | string or null | no |  |
+| `member_id` | string or null | no |  |
+
+### Joined
+
+What a register or join answers: the key, the token (once) and the address.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `member_key` | string | yes |  |
+| `member_token` | string | yes |  |
+| `address` | string | yes |  |
+
 ### JsonRpcError
 
 | Field | Type | Required | Description |
@@ -327,6 +401,24 @@ Each component's readiness and the worst of them.
 | --- | --- | --- | --- |
 | `status` | string | yes |  |
 | `components` | map of `Readiness` | yes |  |
+
+### Registration
+
+A join or a session's registration (MBR-3, MBR-20). Without `member_id` it is
+a join: `name` is required and `alias` refused. With one it is a session
+registering itself: `harness` is required, `alias` optional, `name` refused.
+Every refusal's text is fixed: it quotes nothing the client sent.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `member_id` | string or null | no |  |
+| `harness` | string or null | no |  |
+| `namespace` | string | yes |  |
+| `name` | string or null | no |  |
+| `alias` | string or null | no |  |
+| `title` | string | no |  |
+| `status` | string | no |  |
+| `labels` | map of string | no |  |
 
 ### Started
 
