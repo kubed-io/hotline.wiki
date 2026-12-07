@@ -61,20 +61,23 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** *(proposed)* `members` (`MembersSettings`):
+**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `undelivered_ttl` and the
+`namespaces` names; the rest is *(proposed)*, for #15 to #17, which read it:
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
 | `ttl` | `int`, seconds, `> 0` | `300` | `MEMBERS_TTL` | `--members-ttl` |
 | `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
 | `undelivered_ttl` | `int`, seconds, `> 0`, `< hub.task_ttl` | `43200` | `MEMBERS_UNDELIVERED_TTL` | `--members-undelivered-ttl` |
-| `bus_ingress` | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
+| `bus_ingress` *(proposed)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
-A namespace entry is `{name, mailbox: "registered" | "open" = "registered", wake: {stuck_after:
-int seconds > 0 = 900, max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`;
-`webhook.url` and `auth` follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two
-entries with one name fail the load.
+`undelivered_ttl` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
+or below it does not load. Built, a namespace entry is `{name}`. *(proposed)* The rest of the entry
+is `{mailbox: "registered" | "open" = "registered", wake: {stuck_after: int seconds > 0 = 900,
+max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`
+follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
+load.
 
 **CFG-14.** *(proposed)* `a2a` also has `push_hosts`, a list of host names (default `[]`, env
 `A2A_PUSH_HOSTS`, arg `--a2a-push-hosts`) that push webhooks may point at (A2A-17).

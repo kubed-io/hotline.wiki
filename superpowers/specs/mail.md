@@ -21,12 +21,12 @@ is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A
 
 ## Addresses
 
-**MAIL-1.** *(proposed)* Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
+**MAIL-1.** Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
 rule). A configured agent's namespace is its entry's `namespace`, `default` when absent; a member's
 is the one it joined or registered with (MBR-15, MBR-20). A session that registers itself takes
 `HOTLINE_NAMESPACE` when set, else its workspace's repository name (the last path segment of the
-git remote's repository, else of the working directory), made a slug. A name is unique within its
-namespace.
+git remote's repository, else of the working directory), made a slug (`default` when none is left).
+The remote is `origin`, else the first. A name is unique within its namespace.
 
 *Note:* because a namespace is a slug, a path or URI with more segments (`/agents/a/b/c/a2a`,
 `card://a/b/c`) names no agent.
@@ -58,9 +58,9 @@ expiry that finds no task record does nothing.
 bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
 that nobody holds gets a key when its first mail arrives, and a later join takes that key over.
 
-**MAIL-15.** *(proposed)* Configured agents have no box: a send to one goes to its backend. A name a
-configured agent holds, enabled or not, can't be joined or registered (`409`), and is never an
-`open` mailbox name.
+**MAIL-15.** Configured agents have no box: a send to one goes to its backend. A name a configured
+agent holds, enabled or not, can't be joined or registered (`409`), which is built; that it is never
+an `open` mailbox name is *(proposed)*, for #15.
 
 ## Waking
 

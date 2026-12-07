@@ -123,12 +123,16 @@ as the mail is stored (MAIL-3), with the task in `TASK_STATE_SUBMITTED`, instead
 member that may not start for hours. To a present member it waits at most `hub.max_wait`, then
 returns the task as it stands; the client goes on with `SubscribeToTask` or `GetTask`.
 
-**A2A-19.** *(proposed)* A member's card declares the extension
+**A2A-19.** A member's card declares the extension
 `{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false, params: {…}}` under
 `capabilities.extensions`, its `params` being
 `{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
 "wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
-wake state, MAIL-8). A2A 1.0's `AgentCard` has no `metadata` field (`a2a.proto`, fields 1 to 14),
+wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(proposed)*, for #15
+and #16. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
+extension is on the card only: `list_agents` and `GET /agents` keep `status` and `labels`. The
+card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
+and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no `metadata` field (`a2a.proto`, fields 1 to 14),
 so an extension's `params` is the card's one place for data of Hotline's own; agentgateway
 rewrites cards as raw JSON, so it passes `params` through. A client that ignores the extension
 loses nothing it needs.

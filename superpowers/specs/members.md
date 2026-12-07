@@ -18,26 +18,39 @@ Hook facts are as of Claude Code 2.1.332, `agy` 1.5.22 and `codex-cli` 0.172.0.
 
 ## Identity and registration
 
-**MBR-1.** *(proposed)* A member is identified by its `member_key` (MBR-21) and addressed by
+**MBR-1.** A member is identified by its `member_key` (MBR-21) and addressed by
 `<namespace>/<name>` (MAIL-1). A session's `member_id` is `<harness>:<session id>` (`claude:…`,
 `agy:…`, `codex:…`), from the id each harness gives its hooks: it tells sessions apart, and a joined
 member has none until its session binds (MBR-16). A member that joined (MBR-15) is addressed by the
-name it joined with. Any other member's name, its alias, is a slug from the session's title when
-there is one, else `<harness>-<repo>-<4 chars>`, unique in its namespace (MAIL-1) and changeable.
+name it joined with, and keeps it: a title never renames it. Any other member's name, its alias, is
+the one it gives; else the one it already has in that namespace; else a slug from the session's
+title; else `<harness>-<namespace>-<4 hex digits of the key>`. A derived name that is taken gets the
+next four hex digits of the key appended. An explicit alias that is held is `409`. The name is
+unique in its namespace (MAIL-1) and changeable.
 
-**MBR-2.** *(proposed)* A member's card is kept with a TTL (`members.ttl`, 5 minutes by default)
-that registration and heartbeats refresh; a join's first TTL is `members.join_ttl` (an hour by
-default), so a runner's setup before its harness starts doesn't lapse it. An expired member is
-`offline`.
+**MBR-2.** A member has two stored values: its presence and its record. The presence is kept with
+a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats refresh; a join's first
+TTL is `members.join_ttl` (an hour by default), so a runner's setup before its harness starts
+doesn't lapse it. The record (name, labels, title, token hash) outlives the presence by
+`members.undelivered_ttl` (12 hours by default). A member without a presence is `offline`, and a
+heartbeat on a lapsed presence revives it while the record lives.
 
 ## The HTTP control plane
 
-**MBR-3.** *(proposed)* Routes, in the OpenAPI document (HTTP-3):
+**MBR-3.** *(proposed)* Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat` and
+`DELETE`; the `inbox/*`, `reply` and `/hooks/claude` rows come with #15 and #18. A join is a register
+without `member_id` (`name` required); a session registering itself sends `member_id` (`alias`
+optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
+heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
+`Authorization`. A heartbeat takes `title`, `status` and an optional `member_id`, which binds a
+joined member (MBR-16); an empty body is a bare presence refresh. `DELETE` is idempotent. A
+`member_key` that is not `mbr_` plus 32 hex digits is `404`, as an unknown one is, and a store
+failure is `503` with a fixed text.
 
 | Route | Does |
 |---|---|
 | `POST /members/register` | Upserts `{member_id?, harness, namespace, name?, alias?, title, status, labels}` (MBR-20), refreshes the TTL, returns `{member_key, member_token, address}` (MBR-21) |
-| `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status` |
+| `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status`; `member_id` binds (MBR-16) |
 | `POST /members/{member_key}/inbox/take` | `Inbox.take` (QUE-4) on the member's box: `{messages: [{id, from, task_id, text}]}`, or `204` |
 | `POST /members/{member_key}/inbox/ack` | `Inbox.ack` of `{ids}` |
 | `POST /members/{member_key}/reply` | Completes the sender's task with the reply, through `Store.update(notify=True)` |
@@ -57,40 +70,55 @@ hook: it reads the harness's stdin JSON, calls the routes, and prints that harne
 
 ## Joining before the harness
 
-**MBR-15.** *(proposed)* `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…
+**MBR-15.** `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…
 [--harness H] [--env-file PATH]` makes `NS/NAME` a present member before any session exists, holding
 the name, and refreshes its TTL. It prints `HOTLINE_MEMBER=NS/NAME`, and appends that line to
 `--env-file` when given (a CI job's env file). A join to a name already held replaces its
-presence and labels, so a re-run of a job takes over its name.
+presence and labels, so a re-run of a job takes over its name. `--namespace` defaults to the
+workspace's (MAIL-1).
 
-**MBR-16.** *(proposed)* A `SessionStart` hook that finds `HOTLINE_MEMBER` in its environment binds
-`<harness>:<session id>` to that member instead of registering one: the session's hooks heartbeat,
-take mail and reply as it, and its title never renames it.
+**MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
+member, whose name and token stay as they were, and its title never renames it. A register whose
+`member_id` is bound to a joined member is `409`, so the job's token keeps working and its `leave`
+still ends the presence. The `SessionStart` hook that finds `HOTLINE_MEMBER` in its environment and
+sends that `member_id` is #18; the session's hooks then heartbeat, take mail and reply as the member.
 
-**MBR-17.** *(proposed)* `hotline member heartbeat` refreshes a joined member's TTL, and
+**MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
 (MAIL-5).
 
-**MBR-18.** *(proposed)* Labels are a string map given at join or registration. They are shown in
-`GET /agents` and as `labels` in the card's Mail extension `params` (A2A-19), and they are never
-credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
+**MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
+characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
+value of at most 256 characters. They are shown in `GET /agents`, `list_agents` and as `labels` in
+the card's Mail extension `params` (A2A-19), and they are never credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2).
 
-**MBR-19.** *(proposed)* `hotline member` and `hotline hook` reach Hotline at `HOTLINE_URL`. With no
-`HOTLINE_URL` and a Redis store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store
-directly (MAIL-14), so a stdio deployment needs no HTTP server.
+**MBR-19.** `hotline member` (built) and `hotline hook` (#18, *proposed*) reach Hotline at
+`HOTLINE_URL`. `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: an interim
+credential for the gateway until gateway auth has its own epic. With no `HOTLINE_URL` and a Redis
+store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
+deployment needs no HTTP server; a memory store is refused, as its members would die with the
+process.
 
-**MBR-20.** *(proposed)* `POST /members/register` (MBR-3) without `member_id` is a join: it is what
-`member join` calls. `DELETE /members/{member_key}` is `member leave`.
+**MBR-20.** `POST /members/register` (MBR-3) without `member_id` is a join: it is what `member join`
+calls. `DELETE /members/{member_key}` is `member leave`. A register whose `member_id` is bound to a
+joined member is `409` (MBR-16): that member keeps the name it joined with and its token.
 
-**MBR-21.** *(proposed)* Join and registration return `{member_key, member_token, address}`. The
+**MBR-21.** Join and registration return `{member_key, member_token, address}`. The
 `member_key` is opaque, minted once and kept for the member's whole record; every
 `/members/{member_key}` route and every `hotline` hook uses it, so a rename never breaks a hook.
 `member join` writes `HOTLINE_MEMBER_KEY` and `HOTLINE_MEMBER_TOKEN` beside `HOTLINE_MEMBER`; a hook
-of a member that registered itself keeps them in a file of its own for the session.
+of a member that registered itself keeps them in a file of its own for the session (#18). With
+`--env-file`, the key and token go to the file and never to stdout, which prints `HOTLINE_MEMBER`
+only; without it they print to stdout. The file is opened before the join and never through a
+symlink; one with group or other permission bits is tightened to `0600`, even when the join is then
+refused, and an unreachable server can leave an empty `0600` file. `heartbeat` and `leave` read the
+key and token from the environment only, never from an argument.
 
-**MBR-22.** *(proposed)* Taking, acknowledging, replying, heartbeating and leaving need the member's
-current `member_token`, else `403`. A join that replaces a presence (MBR-15) mints a new token, so
+**MBR-22.** Taking, acknowledging, replying (the first three come with #15), heartbeating and
+leaving need the member's current `member_token`, sent as the `Hotline-Member-Token` header, else
+`403`; so does a member that has left. A `member_key` that is unknown, expired or malformed is
+`404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a new token, so
 the session it replaced can no longer read the box: its next hook call gets `403`, and the hook
 tells that session its name was taken over. Who may join a namespace at all is the
 gateway's decision, as caller identity is (MCP-2).
