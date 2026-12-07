@@ -36,31 +36,37 @@ name means `default/<name>`.
 
 ## Boxes
 
-**MAIL-3.** *(proposed)* A message to a member is mail. Sending it creates the task in
-`TASK_STATE_SUBMITTED` and puts the message in the member's box (`Inbox.send`, QUE-4), whether or
-not the member is online. The task moves to `TASK_STATE_WORKING` when the member takes the message,
+**MAIL-3.** A message to a member is mail. Sending it creates the task in `TASK_STATE_SUBMITTED`,
+records the box (the member's `member_key`) on the task, and puts the message in the member's box
+(`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP,
+A2A and HTTP. No turn runs for mail, and an MCP task-mode send waits for the reply only for a
+bounded time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, `Inbox.send`, then
+replace the timer with the message id `send` returned. A crash at any point ends by
+`members.undelivered_ttl`. The task moves to `TASK_STATE_WORKING` when the member takes the message,
 and on from the member's reply (MBR-5).
 
-**MAIL-4.** *(proposed)* A namespace's `mailbox` setting (CFG-13) decides which names have a box:
+**MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
 (address and labels) for `members.undelivered_ttl` after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
 unknown agent.
 
-**MAIL-5.** *(proposed)* Mail not taken within `members.undelivered_ttl` fails its task with
+**MAIL-5.** Mail not taken within `members.undelivered_ttl` fails its task with
 `never picked up: <namespace>/<name>`, and leaves the box. `hub.task_ttl` must exceed
 `members.undelivered_ttl`, else the load fails naming both, so a task record outlives its mail; an
 expiry that finds no task record does nothing.
 
-**MAIL-6.** *(proposed)* A box, a member's record and its presence are keyed by the member's
+**MAIL-6.** A box, a member's record and its presence are keyed by the member's
 `member_key` (MBR-21), never by its address: mail sent before the member joins, after its session is
 bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
-that nobody holds gets a key when its first mail arrives, and a later join takes that key over.
+that nobody holds gets a key when its first mail is sent, never when a card is read, and a later
+join adopts that key. A join that adopts a key and then fails keeps the box and the key, so mail
+already in it is not stranded. An offline member's box still takes mail.
 
 **MAIL-15.** Configured agents have no box: a send to one goes to its backend. A name a configured
-agent holds, enabled or not, can't be joined or registered (`409`), which is built; that it is never
-an `open` mailbox name is *(proposed)*, for #15.
+agent holds, enabled or not, can't be joined or registered (`409`) and is never an `open` mailbox
+name.
 
 ## Waking
 
@@ -107,11 +113,12 @@ allowed past the cap. Mail landing in a `pending` or `claimed` box sends nothing
 `waiting` in the box's state. Finding stuck boxes is `GET /agents?wake=stuck`; whatever redrives
 them, a poller or a person, runs outside Hotline.
 
-**MAIL-16.** *(proposed)* Three one-shot timers, each scheduled when its cause happens, are Docket
+**MAIL-16.** Three one-shot timers, each scheduled when its cause happens, are Docket
 work deferred to their time: `lapse:<member_key>` at a presence's expiry (MAIL-7), scheduled again
 by every join and heartbeat; `stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`,
 which marks the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes
-`wake.stuck` once; and `expire:<task_id>` at a mail's `undelivered_ttl` (MAIL-5). Each is
+`wake.stuck` once; and `expire:<task_id>` at a mail's `undelivered_ttl` (MAIL-5). Only `expire:` is built; `lapse:` and
+`stuck:` are *(proposed)*. Each is
 `pydocket`'s keyed scheduling: `docket.add(fn, when=<aware datetime>, key=…)` for `stuck:` and
 `expire:` (a second add with the same key is a no-op while it is scheduled or running),
 `docket.replace(fn, when, key)` for `lapse:` at every heartbeat, and `docket.cancel(key)` for an

@@ -38,15 +38,18 @@ heartbeat on a lapsed presence revives it while the record lives.
 
 ## The HTTP control plane
 
-**MBR-3.** *(proposed)* Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat` and
-`DELETE`; the `inbox/*`, `reply` and `/hooks/claude` rows come with #15 and #18. A join is a register
+**MBR-3.** Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat`, `DELETE`,
+`inbox/take`, `inbox/ack` and `reply`; the `/hooks/claude` row comes with #18. A join is a register
 without `member_id` (`name` required); a session registering itself sends `member_id` (`alias`
 optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
 heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
 `Authorization`. A heartbeat takes `title`, `status` and an optional `member_id`, which binds a
 joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
 that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
-`DELETE` is idempotent. A
+`DELETE` is idempotent. The mail routes answer with `Cache-Control: no-store`, refusals included,
+and take the token as the other routes do. A bad body is `400` (checked before the token), a wrong
+or superseded token or a member that left is `403`, an unknown member is `404`, a reply to a task
+that has ended is `409`, and a store failure is `503`. A
 `member_key` that is not `mbr_` plus 32 hex digits is `404`, as an unknown one is, and a store
 failure is `503` with a fixed text.
 
@@ -54,22 +57,26 @@ failure is `503` with a fixed text.
 |---|---|
 | `POST /members/register` | Upserts `{member_id?, harness, namespace, name?, alias?, title, status, labels}` (MBR-20), refreshes the TTL, returns `{member_key, member_token, address}` (MBR-21) |
 | `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status`; `member_id` binds (MBR-16) |
-| `POST /members/{member_key}/inbox/take` | `Inbox.take` (QUE-4) on the member's box: `{messages: [{id, from, task_id, text}]}`, or `204` |
-| `POST /members/{member_key}/inbox/ack` | `Inbox.ack` of `{ids}` |
-| `POST /members/{member_key}/reply` | Completes the sender's task with the reply, through `Store.update(notify=True)` |
+| `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, text}]}`, or `204` when there is no mail |
+| `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
+| `POST /members/{member_key}/reply` | Body `{task_id, text}`: completes one of the member's mail tasks, taken or not, through `Store.update(notify=True)`; `204` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
 | `POST /hooks/claude` | Claude Code `type: "http"` hooks (MBR-9) |
 
-**MBR-4.** *(proposed)* A message a hook printed is acknowledged only afterwards, so a hook that
-dies first gets it again (`retake`, QUE-5).
+**MBR-4.** A message a hook printed is acknowledged only afterwards, so a hook that dies first gets
+it again (`retake`, QUE-5). A take first retakes the member's own mail idle for `RETAKE_IDLE` (30
+seconds), then takes new mail; `hotline member take` prints the messages as JSON lines and then
+acks them.
 
-**MBR-5.** *(proposed)* A member may write the reply to a task addressed to it (`task.agent` is its
-address) although it is not that task's caller.
+**MBR-5.** A member may write the reply to a task whose box is its `member_key` although it is not
+that task's caller; a rename does not change that. `hotline member reply` does it.
 
 **MBR-6.** *(proposed)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
 
-**MBR-7.** *(proposed)* A `check_inbox` MCP tool serves clients with no hooks.
+**MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
+`Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
+connection with the key header, and acknowledges what it returns.
 
 ## Joining before the harness
 

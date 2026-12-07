@@ -61,8 +61,8 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `undelivered_ttl` and the
-`namespaces` names; the rest is *(proposed)*, for #15 to #17, which read it:
+**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `undelivered_ttl`, the
+`namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*, for #16 and #17:
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -73,8 +73,9 @@ configured agent fails the load.
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
 `undelivered_ttl` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
-or below it does not load. Built, a namespace entry is `{name}`. *(proposed)* The rest of the entry
-is `{mailbox: "registered" | "open" = "registered", wake: {stuck_after: int seconds > 0 = 900,
+or below it does not load. Built, a namespace entry is
+`{name, mailbox: "registered" | "open" = "registered"}`.
+*(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
 max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`
 follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
 load.

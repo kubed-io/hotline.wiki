@@ -187,6 +187,63 @@ curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
 | 409 | That member_id is bound to another member. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
+## POST /members/{member_key}/inbox/ack
+
+Acknowledges messages a take returned, removing them from the member's box.
+
+An id already acknowledged is not counted.
+
+```sh
+curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Acknowledges messages a take returned, removing them from the member's box. | [Acked](#acked) |
+| 400 | The body isn't valid for this call. | [Error](#error) |
+| 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
+| 404 | No such member, or its record expired. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
+## POST /members/{member_key}/inbox/take
+
+Takes up to `count` messages from the member's box, waiting up to `wait`
+
+seconds when it is empty.
+
+The body may be empty. Mail taken and not acknowledged within 30 seconds is
+handed over again by a later take. Taking starts each message's task.
+
+```sh
+curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | The messages taken. | [Taken](#taken) |
+| 204 | There is no mail. |  |
+| 400 | The body isn't valid for this call. | [Error](#error) |
+| 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
+| 404 | No such member, or its record expired. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
+## POST /members/{member_key}/reply
+
+Completes one of the member's mail tasks with `text`, taken or not.
+
+```sh
+curl -X POST "$URL/members/{member_key}/reply" --json '{"task_id":"string","text":"string"}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 204 | The task is completed with the reply. |  |
+| 400 | The body isn't valid for this call. | [Error](#error) |
+| 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
+| 404 | No such member, or no such task for it. | [Error](#error) |
+| 409 | The task has ended. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
 ## GET /openapi.json
 
 The OpenAPI document, as JSON.
@@ -238,6 +295,22 @@ curl -X GET "$URL/started"
 | 503 | Starting | [Started](#started) |
 
 ## Schemas
+
+### AckRequest
+
+The message ids to acknowledge, as a take returned them.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | yes |  |
+
+### Acked
+
+How many messages an ack removed.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `acked` | integer | yes |  |
 
 ### AgentCard
 
@@ -384,6 +457,18 @@ What a register or join answers: the key, the token (once) and the address.
 | `result` |  | no |  |
 | `error` | `JsonRpcError` or null | no |  |
 
+### MailMessage
+
+One message a take hands over.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | The message id, for an ack. |
+| `from` | string or null | no | The sender's address. |
+| `task_id` | string | yes |  |
+| `context_id` | string or null | no |  |
+| `text` | string | yes |  |
+
 ### Readiness
 
 Whether a component can serve now: `ok`, `degraded` or `failed`.
@@ -420,6 +505,15 @@ Every refusal's text is fixed: it quotes nothing the client sent.
 | `status` | string | no |  |
 | `labels` | map of string | no |  |
 
+### ReplyRequest
+
+A member's answer to a mail task.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `task_id` | string | yes |  |
+| `text` | string | yes |  |
+
 ### Started
 
 Whether every component has started.
@@ -436,6 +530,25 @@ The store's engine and the prefix of every key it writes.
 | --- | --- | --- | --- |
 | `engine` | string | yes |  |
 | `prefix` | string | yes |  |
+
+### TakeRequest
+
+What an inbox take asks (MBR-3): up to `count` messages, waiting up to
+`wait` seconds when there is none. Types are strict, so `"2"` and `true`
+are refused rather than coerced.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `count` | integer | no | At most this many messages; 1 or more. |
+| `wait` | integer or number | no | Seconds to wait when the box is empty; capped by the hub. |
+
+### Taken
+
+What a take answers when there is mail.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `messages` | list of `MailMessage` | yes |  |
 
 ### TelemetryHealth
 
