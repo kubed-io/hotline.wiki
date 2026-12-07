@@ -77,7 +77,8 @@ first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or int
 Frames come from the store and bus, whether or not the backend streams. When the agent wrote a
 completed task's last message (the reply), the task's `status.message` is that message, as A2A
 SDK servers send it, so the final `statusUpdate` carries it. An error after the first frame is
-the stream's last event. A stream whose wake-ups stop (the bus closed as the server stops) ends
+the stream's last event. `configuration.historyLength` applies to the first `task` frame; the
+updates carry no history. A stream whose wake-ups stop (the bus closed as the server stops) ends
 with an error event naming the task to poll with `GetTask`. Open streams end when
 `server.graceful_timeout` runs out, so set it short.
 
@@ -93,7 +94,9 @@ character). A completed task's `status.message` is its last message when the age
 
 **A2A-13.** `ListTasks` returns the caller's tasks for this agent from its index
 (STA-1), newest first, filtered by `contextId` and `status`, paged by `pageSize` (1 to 100, 50 by
-default) and `pageToken`. Artifacts come only with `includeArtifacts`.
+default) and `pageToken`, and by `statusTimestampAfter` (tasks whose status changed at or
+after it; a time with no zone is `-32602`), before paging, so `totalSize` agrees. Artifacts come
+only with `includeArtifacts`.
 
 **A2A-14.** `CancelTask` cancels (STA-13) and returns the task in
 `TASK_STATE_CANCELED`. A task `GetTask` can't find, another agent's on this agent's endpoint
