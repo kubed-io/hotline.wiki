@@ -77,7 +77,9 @@ first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or int
 Frames come from the store and bus, whether or not the backend streams. When the agent wrote a
 completed task's last message (the reply), the task's `status.message` is that message, as A2A
 SDK servers send it, so the final `statusUpdate` carries it. An error after the first frame is
-the stream's last event.
+the stream's last event. A stream whose wake-ups stop (the bus closed as the server stops) ends
+with an error event naming the task to poll with `GetTask`. Open streams end when
+`server.graceful_timeout` runs out, so set it short.
 
 **A2A-11.** `SubscribeToTask` answers with the same frames for an existing task, the
 first being its current `task`. On a terminal task it is `-32004`; a task `GetTask` can't find is
