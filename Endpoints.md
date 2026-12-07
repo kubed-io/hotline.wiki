@@ -270,6 +270,7 @@ The body of an answer a route's `errors` describe.
 | `McpComponent` | object or `ComponentFailed` or null | no |  |
 | `a2a` | object or `ComponentFailed` or null | no |  |
 | `HttpComponent` | object or `ComponentFailed` or null | no |  |
+| `members` | object or `ComponentFailed` or null | no |  |
 | `TasksComponent` | object or `ComponentFailed` or null | no |  |
 
 ### JsonRpcError
