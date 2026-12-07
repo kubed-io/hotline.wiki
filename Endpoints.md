@@ -198,6 +198,15 @@ curl -X GET "$URL/started"
 | `defaultOutputModes` | list of string | no |  |
 | `skills` | list of `kubed__hotline__a2a__wire__AgentSkill` | yes |  |
 
+### AgentExtension
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `uri` | string | yes |  |
+| `description` | string or null | no |  |
+| `required` | boolean | no |  |
+| `params` | object or null | no |  |
+
 ### AgentInterface
 
 | Field | Type | Required | Description |
@@ -350,6 +359,7 @@ The signals that are on.
 | --- | --- | --- | --- |
 | `streaming` | boolean | no |  |
 | `pushNotifications` | boolean | no |  |
+| `extensions` | list of `AgentExtension` or null | no |  |
 
 ### kubed__hotline__a2a__wire__AgentSkill
 
