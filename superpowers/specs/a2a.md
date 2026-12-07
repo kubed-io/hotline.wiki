@@ -69,7 +69,8 @@ then returns the task as it stands; the client goes on with `GetTask` or `Subscr
 `configuration.historyLength` is honoured. The result is `{task}`. An `input_required` task's
 `status.message` carries one data part per pending input (`inputId`, `kind`, `prompt`,
 `options`). Refusals name A2A's fields and methods (`message.taskId`, `message.contextId`,
-`inputId`, `SendMessage`, `GET /agents`, `pageToken`), never MCP's.
+`inputId`, `SendMessage`, `GET /agents`, `pageToken`), never MCP's; a message to a terminal task is
+`-32004` `UnsupportedOperationError`, to a submitted or working one `-32602`.
 
 **A2A-10.** `SendStreamingMessage` answers with SSE `StreamResponse` frames: `task`
 first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or interrupted state.
