@@ -11,6 +11,8 @@ Hotline is an **A2A and MCP hub** built on [`kubed-mcp`](https://github.com/kube
 - **[Design, 2026-12-03](2026-12-03-hotline-design)** — The reasoning behind the spec: verified protocol and provider facts, the review log, and candidates for quick-mcp.
 - **[Architecture](Architecture)** — System goals, protocol surface (MCP + A2A), pluggable backend adapters, session addressing, and roadmap.
 - **[Tools](Tools)** — Generated reference of every MCP tool the live `hotline` server exposes.
+- **[Configuration](Configuration)** — Generated reference of every config item: its env var, flag, type, default and whether it is secret.
+- **[Endpoints](Endpoints)** — Generated reference of every HTTP route, with `curl` examples, the A2A endpoints and their schemas.
 
 ## Repository links
 

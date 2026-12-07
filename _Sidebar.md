@@ -2,3 +2,5 @@
 - [Specification](Specification)
 - [Architecture](Architecture)
 - [Tools](Tools)
+- [Configuration](Configuration)
+- [Endpoints](Endpoints)

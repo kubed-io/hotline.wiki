@@ -34,6 +34,9 @@ endpoints. The committed copy is written and checked by `kubed-mcp`'s generator,
 lint passes under `redocly.yaml`. CI runs that lint. *(proposed)* With members, the document covers
 the `/members/*` and `/hooks/*` routes too.
 
-**HTTP-4.** *(proposed)* `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the
-live server, `Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI
-document, and `--check` fails when one is stale.
+**HTTP-4.** `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the live server,
+`Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI document.
+`scripts/generate_wiki.py` is a thin wrapper over it, so its command and the Wiki workflow stay.
+`--check` fails when one is stale. Prose goes in `notes/<Page>.notes.md` after a rule.
+`Configuration.md` lists a list's items by type only, and its notes point to the schema for their
+fields.
