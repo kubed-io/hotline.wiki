@@ -34,10 +34,11 @@ curl -X POST "$URL/a2a" --json '{"jsonrpc":"string","method":"string"}'
 
 ## GET /agents
 
-Every agent's card, filtered by namespace and status.
+Every agent's card, filtered by namespace, status and label.
 
 Whatever its status, unless `status` says otherwise: what `list_agents`
-returns.
+returns. Members follow the configured agents; `label` keeps the members with
+every pair.
 
 ```sh
 curl -X GET "$URL/agents"
@@ -45,7 +46,7 @@ curl -X GET "$URL/agents"
 
 | Code | Description | Schema |
 | --- | --- | --- |
-| 200 | Every agent's card, filtered by namespace and status. | [AgentList](#agentlist) |
+| 200 | Every agent's card, filtered by namespace, status and label. | [AgentList](#agentlist) |
 | 400 | A filter's value isn't one this route takes. | [Error](#error) |
 
 ## GET /agents/{namespace}/{name}/.well-known/agent-card.json
@@ -225,6 +226,7 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `status` | string | yes |  |
 | `skills` | list of `kubed__hotline__domain__cards__AgentSkill` | yes |  |
 | `capabilities` | `kubed__hotline__domain__cards__AgentCapabilities` | yes |  |
+| `labels` | map of string | yes | A member's labels: shown, never a credential. None for a configured agent. |
 
 ### ComponentFailed
 
