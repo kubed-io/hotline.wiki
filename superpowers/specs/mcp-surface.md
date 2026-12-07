@@ -41,7 +41,9 @@ bad `Hotline-Agents` is MCP-23's. On a worker the mode and the selection come fr
 
 **MCP-2.** `Hotline-Agent` is the caller: tasks, contexts and listings are scoped to
 it. It is never a tool argument. It is self-asserted; a deployment that needs callers kept apart
-has its gateway set it from a verified token claim and drop the client's.
+has its gateway set it on every request from a verified token claim and drop the client's: a
+request with no header names its caller with `?agent=`, so a gateway that sets the header only on
+some routes strips `agent` from the query on the rest.
 
 ## Tools and visibility
 
