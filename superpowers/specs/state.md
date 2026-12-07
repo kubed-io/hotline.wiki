@@ -44,7 +44,10 @@ next time that index is updated. A caller with more than 500 live tasks lists th
 **STA-5.** Every task write passes `notify=True` (BUS-5). A wait for a change is
 `Bus.wait_for(f"changed:task:{task_id}", check, timeout=…)` (BUS-4), where `check` reads the record
 and returns it when `version` is past the caller's, or the state is terminal or `input_required`,
-and `None` otherwise. Listening starts before the first check, so no change is missed.
+and `None` otherwise. Listening starts before the first check, so no change is missed. A `None`
+from the bus in under half the timeout, with the record unchanged, is a closed bus: `TaskRecords.wait`
+raises `WatchStopped`, and each caller returns the task as it is or ends its stream naming the task
+to poll.
 
 ## Turns
 

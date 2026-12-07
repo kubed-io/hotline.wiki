@@ -94,7 +94,7 @@ character). A completed task's `status.message` is its last message when the age
 
 **A2A-13.** `ListTasks` returns the caller's tasks for this agent from its index
 (STA-1), newest first, filtered by `contextId` and `status`, paged by `pageSize` (1 to 100, 50 by
-default) and `pageToken`, and by `statusTimestampAfter` (tasks whose status changed at or
+default) and `pageToken`, and by `statusTimestampAfter` (tasks whose `status.timestamp` (the task's last write) is at or
 after it; a time with no zone is `-32602`), before paging, so `totalSize` agrees. Artifacts come
 only with `includeArtifacts`.
 

@@ -73,7 +73,7 @@ options, metadata}`. A task can carry several at once.
 | `status_message` | `str \| None` | Short progress or error summary, sanitized (BCK-15) |
 | `messages` | `list[Message]` | In order |
 | `artifacts` | `list[Artifact]` | |
-| `pending_inputs` | `list[PendingInput]` | Non-empty exactly when `state == "input_required"` |
+| `pending_inputs` | `list[PendingInput]` | Non-empty while `input_required`, and while `working` on an answer (the inputs it answers, kept for the backend); empty once the task is terminal |
 | `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
 | `created_at`, `updated_at` | ISO-8601 UTC | |
 
