@@ -53,7 +53,10 @@ so mail can wait for an agent that doesn't exist yet. Mail to a name without a b
 unknown agent.
 
 **MAIL-5.** Mail not taken within `members.undelivered_ttl` fails its task with
-`never picked up: <namespace>/<name>`, and leaves the box. `hub.task_ttl` must exceed
+`never picked up: <namespace>/<name>`, and leaves the box. An expiry removes a message only once
+its task no longer waits for it (`submitted` and now failed, finished or missing): a message the
+member has taken is the member's until it acknowledges it (MBR-4), so a timer that fires on a
+`working` task leaves it in the box. `hub.task_ttl` must exceed
 `members.undelivered_ttl`, else the load fails naming both, so a task record outlives its mail; an
 expiry that finds no task record does nothing.
 
@@ -113,18 +116,19 @@ allowed past the cap. Mail landing in a `pending` or `claimed` box sends nothing
 `waiting` in the box's state. Finding stuck boxes is `GET /agents?wake=stuck`; whatever redrives
 them, a poller or a person, runs outside Hotline.
 
-**MAIL-16.** Three one-shot timers, each scheduled when its cause happens, are Docket
-work deferred to their time: `lapse:<member_key>` at a presence's expiry (MAIL-7), scheduled again
-by every join and heartbeat; `stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`,
-which marks the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes
-`wake.stuck` once; and `expire:<task_id>` at a mail's `undelivered_ttl` (MAIL-5). Only `expire:` is built; `lapse:` and
-`stuck:` are *(proposed)*. Each is
-`pydocket`'s keyed scheduling: `docket.add(fn, when=<aware datetime>, key=…)` for `stuck:` and
-`expire:` (a second add with the same key is a no-op while it is scheduled or running),
-`docket.replace(fn, when, key)` for `lapse:` at every heartbeat, and `docket.cancel(key)` for an
-`expire:` whose mail was taken and a `lapse:` whose member left. One replica runs each, and they
-survive a restart. Nothing in Hotline runs on a schedule of its own. They need at least one serving
-Hotline on the store: a deployment with none sends no wake events and expires nothing.
+**MAIL-16.** Three one-shot timers, each scheduled when its cause happens, are Docket work deferred
+to their time: `lapse:<member_key>` at a presence's expiry (MAIL-7), scheduled again by every join
+and heartbeat; `stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, which marks
+the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes `wake.stuck`
+once; and `expire:<task_id>` at a mail's `undelivered_ttl` (MAIL-5). Only `expire:` is built;
+`lapse:` and `stuck:` are *(proposed)*. Each is `pydocket`'s keyed scheduling: `docket.add(fn,
+when=<aware datetime>, key=…)` for `stuck:` and `expire:` (a second add with the same key is a no-op
+while it is scheduled or running), `docket.replace(fn, when, key)` for `lapse:` at every heartbeat,
+and `docket.cancel(key)` for an `expire:` whose mail was taken and a `lapse:` whose member left. One
+replica runs each, and they survive a restart. Nothing in Hotline runs on a schedule of its own.
+They need at least one serving Hotline on the store: a deployment with none sends no wake events and
+expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes a
+taken message (MAIL-5).
 
 **MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.

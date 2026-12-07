@@ -57,7 +57,7 @@ failure is `503` with a fixed text.
 |---|---|
 | `POST /members/register` | Upserts `{member_id?, harness, namespace, name?, alias?, title, status, labels}` (MBR-20), refreshes the TTL, returns `{member_key, member_token, address}` (MBR-21) |
 | `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status`; `member_id` binds (MBR-16) |
-| `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, text}]}`, or `204` when there is no mail |
+| `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, context_id, text}]}`, or `204` when there is no mail |
 | `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
 | `POST /members/{member_key}/reply` | Body `{task_id, text}`: completes one of the member's mail tasks, taken or not, through `Store.update(notify=True)`; `204` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
@@ -129,10 +129,10 @@ symlink; one with group or other permission bits is tightened to `0600`, even wh
 refused, and an unreachable server can leave an empty `0600` file. `heartbeat` and `leave` read the
 key and token from the environment only, never from an argument.
 
-**MBR-22.** Taking, acknowledging, replying (the first three come with #15), heartbeating and
-leaving need the member's current `member_token`, sent as the `Hotline-Member-Token` header, else
-`403`; a heartbeat from a member that has left is `403` too, but a second `DELETE` of one that has
-left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or malformed is
+**MBR-22.** Taking, acknowledging, replying, heartbeating and leaving need the member's current
+`member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can
+no longer take, acknowledge, reply or heartbeat: each is `403`, and its mail waits for a later
+join. A second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or malformed is
 `404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that
 replaces a presence (MBR-15) mints a new token, so
 the session it replaced can no longer read the box: its next hook call gets `403`, and the hook

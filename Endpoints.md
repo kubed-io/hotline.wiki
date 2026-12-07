@@ -207,12 +207,12 @@ curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
 
 ## POST /members/{member_key}/inbox/take
 
-Takes up to `count` messages from the member's box, waiting up to `wait`
+Takes the member's mail, waiting for some when the box is empty.
 
-seconds when it is empty.
-
-The body may be empty. Mail taken and not acknowledged within 30 seconds is
-handed over again by a later take. Taking starts each message's task.
+Up to `count` messages come back, and the call waits up to `wait` seconds when
+the box is empty. The body may be empty. Mail taken and not acknowledged
+within 30 seconds is handed over again by a later take. Taking starts each
+message's task.
 
 ```sh
 curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
@@ -240,7 +240,7 @@ curl -X POST "$URL/members/{member_key}/reply" --json '{"task_id":"string","text
 | 204 | The task is completed with the reply. |  |
 | 400 | The body isn't valid for this call. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
-| 404 | No such member, or no such task for it. | [Error](#error) |
+| 404 | No such member (`not_found`), or no such task (`task_not_found`). | [Error](#error) |
 | 409 | The task has ended. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
@@ -539,7 +539,7 @@ are refused rather than coerced.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `count` | integer | no | At most this many messages; 1 or more. |
+| `count` | integer | no | At most this many messages; 1 to 1000. |
 | `wait` | integer or number | no | Seconds to wait when the box is empty; capped by the hub. |
 
 ### Taken
