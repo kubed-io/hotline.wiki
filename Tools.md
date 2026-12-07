@@ -12,7 +12,8 @@
 
 ## get_task
 
-Greet a caller to prove the hotline MCP surface is reachable.
+Read a task send_message left working, optionally waiting for it to change,
+or cancel it.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
