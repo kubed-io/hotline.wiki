@@ -42,11 +42,11 @@ group is empty, which says the package isn't installed; its `config` doesn't sub
 `BackendConfig` or doesn't declare `kind: Literal["<name>"]`; or its `agent_fields` names a field
 its `config` doesn't have.
 
-**BCK-22.** *(proposed)* A backend names the model its `backends` entries are validated as,
+**BCK-22.** A backend names the model its `backends` entries are validated as,
 `config`, a subclass of `BackendConfig` (CFG-15); `HttpBackendConfig` adds `url`, `auth` and
 `timeout` for a backend reached over HTTP. The model lists `url_fields`, the fields that may hold
-placeholders: `url`, `approvals_url` and `conversations_url` for `openai_responses`, `card_url`
-for `a2a`. It names `agent_fields`, the settings an agent entry may set for itself and that
+placeholders: `url`, `approvals_url` and `conversations_url` for `openai_responses`, and *(proposed)*
+`card_url` for `a2a`. It names `agent_fields`, the settings an agent entry may set for itself and that
 override the backend entry's (CFG-8). It also names `capabilities`, what a caller is told an agent
 of its kind can do (DOM-3).
 
@@ -218,7 +218,7 @@ request. Hotline reads the card when the agent is first used and again after `ca
 (`a2a-go` v2.8.0, `a2aclient/agentcard`), which kagent uses. Hotline uses the first entry of
 `supportedInterfaces` whose `protocolBinding` it implements, in the card's order. It implements
 `JSONRPC`, and the Responses binding (A2A-20) through the `openai_responses` backend's client
-(BCK-28); `GRPC` and `HTTP+JSON` are wanted and come later, each to the letter of its binding. A
+(BCK-28); `GRPC` and `HTTP+JSON` are not implemented. A
 card with no such entry fails the agent's first turn, naming the bindings it offered. A refetch
 that fails keeps the last card and logs the failure; only an agent whose card was never read
 fails its turn.

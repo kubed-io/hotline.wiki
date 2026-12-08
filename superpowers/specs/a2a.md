@@ -109,9 +109,9 @@ only with `includeArtifacts`.
 `TASK_STATE_CANCELED`. A task `GetTask` can't find, another agent's on this agent's endpoint
 included, is `-32001`; already terminal is `-32002` `TaskNotCancelableError`.
 
-**A2A-15.** `GetExtendedAgentCard` is `-32004` `UnsupportedOperationError`. In Epic 1 the
-push-notification config methods are `-32003` `PushNotificationNotSupportedError`, "Hotline
-doesn't send push notifications yet."; A2A-17 serves them in Epic 2.
+**A2A-15.** `GetExtendedAgentCard` is `-32004` `UnsupportedOperationError`. The
+push-notification config methods are `-32003` `PushNotificationNotSupportedError`; A2A-17 would
+serve them.
 
 **A2A-16.** Conformance is tested with the A2A project's own SDK client as a test
 dependency.
@@ -125,19 +125,18 @@ methods, is kept on the task record. Its `url`'s host must be one of `a2a.push_h
 POSTs the `StreamResponse` to it, authenticated as the config's `authentication` says and carrying
 its `token` as A2A requires; a failure is logged and not retried.
 
-**A2A-18.** *(proposed)* A blocking `SendMessage` to a member with no live presence returns as soon
-as the mail is stored (MAIL-3), with the task in `TASK_STATE_SUBMITTED`, instead of waiting for a
-member that may not start for hours. To a present member it waits at most `hub.max_wait`, then
-returns the task as it stands; the client goes on with `SubscribeToTask` or `GetTask`.
+**A2A-18.** A blocking `SendMessage` waits at most `hub.max_wait`, then returns the task as it
+stands; the client goes on with `SubscribeToTask` or `GetTask`. *(proposed)* To a member with no
+live presence it returns as soon as the mail is stored (MAIL-3), with the task in
+`TASK_STATE_SUBMITTED`, instead of waiting for a member that may not start for hours.
 
 **A2A-19.** A member's card declares the extension
 `{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false, params: {…}}` under
 `capabilities.extensions`, its `params` being
 `{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
 "wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
-wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(proposed)*, for #15
-and #16. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
-extension is on the card only: `list_agents` and `GET /agents` keep `status` and `labels`. The
+wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(proposed)*. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
+extension is on the card only. The
 card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
 and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no
 `metadata` field (`a2a.proto`, fields 1 to 14),

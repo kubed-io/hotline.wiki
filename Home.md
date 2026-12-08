@@ -6,10 +6,13 @@ Hotline is an **A2A and MCP hub** built on [`kubed-mcp`](https://github.com/kube
 
 ## Pages
 
-- **[Specification](Specification)** — What Hotline does, one numbered area per page (package, config, domain, state, backends, MCP, A2A, HTTP, members, mail, the Responses binding).
-- **[The skeleton](2026-12-03-skeleton)** — What is built: the map of the code, the rules it sets, and which issue fills each blank.
+- **[Specification](Specification)** — What Hotline does, one numbered area per page (package, config, domain, state, backends, MCP, A2A, HTTP, members, mail, the Responses binding). What is built is the spec without its *(proposed)* rows.
 - **[Design, 2026-12-03](2026-12-03-hotline-design)** — The reasoning behind the spec: verified protocol and provider facts, the review log, and candidates for quick-mcp.
-- **[Architecture](Architecture)** — System goals, protocol surface (MCP + A2A), pluggable backend adapters, session addressing, and roadmap.
+- **[Design, 2026-12-04](2026-12-04-mail-and-wake-design)** — The reasoning behind members, mail and wake. Its reply and `undelivered_ttl` are overtaken by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md`.
+- **[The skeleton](2026-12-03-skeleton)** — History: the code map and test count as of the first build, with every blank since filled.
+- **[Architecture](Architecture)** — The core model, guiding principles and current milestone.
+- **[Clients](Clients)** — What works today for each MCP client, with a setup guide each: [Claude Code](Claude-Code), [Antigravity](Antigravity), [Codex](Codex), [n8n](n8n), [VS Code / Copilot](VS-Code-Copilot) and [Cursor](Cursor).
+- **[Deployment](Deployment)** — Replicas and Redis, running behind a proxy, stopping, and credentials.
 - **[Tools](Tools)** — Generated reference of every MCP tool the live `hotline` server exposes.
 - **[Configuration](Configuration)** — Generated reference of every config item: its env var, flag, type, default and whether it is secret.
 - **[Endpoints](Endpoints)** — Generated reference of every HTTP route, with `curl` examples, the A2A endpoints and their schemas.

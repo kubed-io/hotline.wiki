@@ -3,11 +3,11 @@
 > **History.** A brainstorm with Dr K on 2026-12-04, held in the cluster's agent-flow radar
 > session, on how a message reaches an agent that may not be running, then checked against the
 > session's whole thread by a second reader and against the sources by two research passes. Its
-> requirements are in the spec as *(proposed)*:
+> requirements are in the spec, those built without a mark and the rest as *(proposed)*:
 >
 > - the new [Mail](mail) area (MAIL-1 to MAIL-20);
 > - the new [Responses binding](responses-binding) area (RSB-1 to RSB-11);
-> - [Members](members), then named Peers: MBR-1 to MBR-3, MBR-5, MBR-15 to MBR-22;
+> - [Members](members): MBR-1 to MBR-3, MBR-5, MBR-15 to MBR-22;
 > - [A2A](a2a): A2A-2, A2A-5, A2A-7, A2A-9, A2A-15, A2A-17 to A2A-23;
 > - [Domain](domain): DOM-1, DOM-3, DOM-8, DOM-9; [State](state): STA-1's keys;
 > - [Config](config): CFG-4, CFG-8, CFG-9, CFG-13 to CFG-16, and `conversations_url`;
@@ -26,6 +26,20 @@
 > **Renamed later the same day (§3.15):** what this design calls a *peer* is a **member** in the
 > spec (`MBR-*`, `hotline member join`, `/members/*`, the `members` config section). This page keeps
 > its original words.
+>
+> **Built since:** members (MBR-1 to MBR-3, MBR-15 to MBR-22) and boxes and mail (MAIL-1 to MAIL-6,
+> MAIL-15, and MAIL-16's `expire:` timer). Wakes, the bus, the hooks, the `a2a` backend and the
+> Responses binding are still *(proposed)*.
+>
+> **Overtaken:** by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md` (MAIL-3,
+> MAIL-5, MBR-5): there is no reply, an answer is a send. `undelivered_ttl` is
+> `members.answer_timeout` for the task and `members.message_ttl` for the message, and "never picked
+> up" is a task that `failed` with `no answer from <agent>`. `peer_key`, `peer_token` and `PEER-*`
+> are `member_key`, `member_token` and `MBR-*`. The tenants design
+> (2026-12-08-tenants-and-mesh-design) overtakes §3.1's reading of a namespace, and the
+> resources-first design (2026-12-08-resources-first-design) overtakes §3.14's `list_agents` and
+> `get_task`; both live on later wiki branches. Read the spec, not §3.1 to §3.3. **Do not execute:
+> this design is history.**
 >
 > Calls marked *(my call)* are the writer's, not Dr K's, and are open to his correction.
 
@@ -659,6 +673,9 @@ writer *(my calls)*, now in the spec:
 | Configured agents and peers sharing names | Only peers have boxes; a configured agent's name can't be joined and is never an open mailbox (MAIL-15) |
 | What counts as presence, and when the first wake goes | Join starts presence; the wake goes when mail lands with no wake state; later mail raises `waiting` (MAIL-7, MAIL-18) |
 | A blocking send to a present peer | Waits at most `hub.max_wait`, then returns the task as it stands (A2A-18) |
+
+All eight are settled and in the spec. The words `peer`, `peer_key` and `undelivered_ttl` in the table
+are `member`, `member_key` and `members.message_ttl` there.
 
 ## 7. Dr K's answers (2026-12-04)
 
