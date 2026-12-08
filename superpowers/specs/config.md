@@ -23,7 +23,7 @@ variable's content is logged.
 **CFG-3.** Every URL field of a backend entry (`url`, `approvals_url`, `conversations_url`,
 `card_url`) is an `http://` or `https://` URL with a host, checked after its placeholders are
 filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
-credentials go in `auth`. *(proposed)* A wake webhook's `url` is checked the same way.
+credentials go in `auth`. A wake webhook's `url` is checked the same way.
 
 ## Sections
 
@@ -78,9 +78,9 @@ or below it does not load. The two are independent: the sender waits `answer_tim
 answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours
 (*(proposed)* a per-message age, kubed-mcp's `max_age`). Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
-*(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
-max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`
-follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
+The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
+max_attempts: int > 0 = 5, webhook: {url, auth, timeout = 10} | None = None}}`; `webhook.url` and
+`auth` follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
 load.
 
 **CFG-14.** *(proposed)* `a2a` also has `push_hosts`, a list of host names (default `[]`, env

@@ -32,8 +32,8 @@ without tenants.
 
 **TNT-4.** Everything a caller can reach is per tenant: the directory of members,
 boxes and mail, tasks and contexts, the pair index, and the bus topics (all of them keys under
-`t:<tenant>:`, STA-1); wake events,
-when built, too (#16). No operation
+`t:<tenant>:`, STA-1); so are wake events and `wake.stuck`, whose payload names its tenant
+(MAIL-7). No operation
 reads or writes across tenants. The same name in two tenants is two agents.
 
 **TNT-5.** A configured agent is in every tenant, unless its entry lists `tenants`

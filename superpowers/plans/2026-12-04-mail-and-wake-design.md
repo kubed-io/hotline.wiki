@@ -28,7 +28,9 @@
 > its original words.
 >
 > **Built since:** members (MBR-1 to MBR-3, MBR-15 to MBR-22) and boxes and mail (MAIL-1 to MAIL-6,
-> MAIL-15, and MAIL-16's `expire:` timer). Wakes, the bus, the hooks, the `a2a` backend and the
+> MAIL-15, and MAIL-16's `expire:` timer), then wakes (#16: MAIL-7 to MAIL-10, MAIL-17, MAIL-18,
+> MAIL-20, MAIL-21 and MAIL-19's wake channels; A2A-19's `params.wake` stays proposed). The bus's `send` and
+> `task.<caller>`, the hooks, the `a2a` backend and the
 > Responses binding are still *(proposed)*.
 >
 > **Overtaken:** by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md` (MAIL-3,

@@ -26,7 +26,7 @@ key is `400`). It is the roster of one tenant, named by `Hotline-Tenant` or
 `?tenant=` (TNT-1; a tenant that is not a slug is `400`). It takes the selection from
 `Hotline-Agents`, else from `agents=` (MCP-1's order), in MCP-23's grammar; a bad one is `400` with
 MCP-23's text. `label=KEY=VALUE` stays as shorthand for `label:KEY=VALUE` items that must all
-match. *(proposed)* It filters by `wake` (MAIL-18), and each entry carries its box's wake state (MAIL-8).
+match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-18), and each entry carries its box's wake state as `wake`, null when it has none (MAIL-8). Only under `wake=` are the open names nobody holds that have a wake also listed (offline, no labels), so a poller finds a box a waker can claim; the plain listing is unchanged.
 
 ## The OpenAPI document
 

@@ -66,6 +66,8 @@ failure is `503` with a fixed text.
 | `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
 | `POST /members/{member_key}/send` | Token in `Hotline-Member-Token`; body `{to, text, context_id?}`: the member sends a message, as itself (MBR-5); `200 {task_id, state}` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
+| `POST /members/{member_key}/wake/claim` | Body `{by, ref?, note?, failed?, attempt?}`: a waker answers the box's wake (MAIL-17); no member token |
+| `POST /members/{member_key}/wake` | Sends the box's wake again (MAIL-18); no member token |
 | `POST /hooks/claude` | *(proposed)* Claude Code `type: "http"` hooks (MBR-9) |
 
 **MBR-4.** A message a hook printed is acknowledged only afterwards, so a hook that dies first gets

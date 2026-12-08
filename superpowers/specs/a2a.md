@@ -140,7 +140,7 @@ live presence it returns as soon as the mail is stored (MAIL-3), with the task i
 `capabilities.extensions`, its `params` being
 `{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
 "wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
-wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(proposed)*. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
+wake state, MAIL-8). Built: `labels`, `presence` and `waiting`, which is the mail in the box now (the wake state's own `waiting`, MAIL-8, counts the mail since the wake went out, and an ack does not lower it). `wake` is *(proposed)*: an offline member's card is `404` (A2A-5) and a present member has no wake, so a card has nowhere to carry it, and `GET /agents` shows it (HTTP-2). `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
 extension is on the card only. The
 card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
 and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no
