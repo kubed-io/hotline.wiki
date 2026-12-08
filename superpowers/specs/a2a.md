@@ -43,7 +43,8 @@ every field A2A requires: `name`, `description`, `version` (Hotline's package ve
 protocolVersion: "1.0"}]`, `capabilities` (`streaming: true`, and `pushNotifications: false` until
 A2A-17), `defaultInputModes` and `defaultOutputModes` (`["text/plain", "application/json"]`) and
 `skills` (DOM-2). The interface URL is always the namespaced one, a `default` agent's too. The card
-is also served as `card://{namespace}/{name}` (MCP-19).
+is also served as `card://{namespace}/{name}` (MCP-19). *(proposed)* It becomes:
+`a2a://agents/{namespace}/{name}`, and `card://` goes.
 
 **A2A-6.** `GET /.well-known/agent-card.json` is the default agent's card
 (`a2a.default_agent`, or the sole agent), and `404` when there is none. Hotline serves no card that

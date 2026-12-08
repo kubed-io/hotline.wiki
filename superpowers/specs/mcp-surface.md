@@ -60,19 +60,23 @@ means `default/<name>` (MAIL-2): a hook sends its session's name in its reposito
 
 ## Tools and visibility
 
-**MCP-3.** *(proposed)* Three tools are registered: `list_agents`, `send_message`, `get_task`. The
-bootstrap `hello-world` tool is removed. `check_inbox` (MBR-7, built) is registered too, and listed
-in the `directory` and `agents` modes only on a connection with the member key header. In the
-`agents` mode one more tool per selected agent is listed (MCP-25 to MCP-28); those are made per
-request, never registered.
+**MCP-3.** Four tools are registered: `list_agents`, `send_message`, `get_task` and `check_inbox`
+(MBR-7). The bootstrap `hello-world` tool is removed. `check_inbox` is listed in the `directory`
+and `agents` modes only on a connection with the member key header. In the `agents` mode one more
+tool per selected agent is listed (MCP-25 to MCP-28); those are made per request, never
+registered. *(proposed)* It becomes: `send_message` is the one tool Hotline registers, and
+`list_agents`, `get_task` and `check_inbox` go; the agent list, a task and the inbox are the
+`a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
+`list_resources` and `read_resource` under DLV-6: `Hotline-Resources: off`, `?resources=off`, the
+config's `delivery` and the known-clients table decide.
 
 **MCP-4.** *(proposed)* `HotlineVisibilityMiddleware` decides `tools/list` from the mode,
 `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `list_agents`, `send_message`, `get_task`, and `check_inbox` with the member key header | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), `get_task`, and `check_inbox` with the member key header | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `directory` | `list_agents`, `send_message`, `get_task`, and `check_inbox` with the member key header; *(proposed)* `send_message` alone | a model that picks among many agents at run time |
+| `agents` | one agent tool per selected agent (MCP-25), `get_task`, and `check_inbox` with the member key header; *(proposed)* the agent tools alone, each `send_message` with `to` bound | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
 With no request (the wiki generator) the registered tools are listed, `check_inbox` among them. In
@@ -230,7 +234,7 @@ can't, this waits.
 
 **MCP-29.** *(proposed)* Every tool and resource acts within the request's tenant (TNT-4):
 `list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
-of another tenant is unknown.
+of another tenant is unknown. *(proposed)* The resources are the `a2a://` ones (MCP-19).
 
 **MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` (TNT-13) fails as an
 unknown agent with MCP-24's text, so it is no different from an agent outside the caller's
@@ -239,6 +243,24 @@ selection.
 **MCP-31.** *(proposed)* *Note:* a harness's subagents share their parent's MCP connection and its
 headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name (from
 `list_agents`) can send it as `Hotline-Agent`; otherwise it is its parent.
+
+**MCP-32.** *(proposed)* A read of `a2a://inbox/_next` moves along the caller's box. It first
+acknowledges the messages it last gave this member (`Inbox.pending`, QUE-14), then takes the next
+one: a message idle past the retake window first, then a new one (MBR-4's order). It returns that
+message, its own address `a2a://inbox/{message_id}` and how many remain. When the box has nothing it
+acknowledges and returns an empty result that names `a2a://inbox`. Delivery is at least once: a
+lost result leaves the message unacknowledged, and it comes back once idle. `_next` is never listed
+(RES-10), so a client that reads what it lists consumes nothing. `a2a://inbox` and
+`a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13). `_next` is the only resource with
+an effect.
+
+**MCP-33.** *(proposed)* A `send_message` result names what to read next, as a line of text and as
+a `resource_link` with annotations (RES-11): `a2a://inbox/_next` to a member with mail waiting
+("2 more in your inbox"), and `a2a://tasks/{task_id}` for a task still working. Behind a gateway
+each address carries the request's prefix (RES-14).
+
+**MCP-34.** *(proposed)* The inbox is for a caller that is a member (member headers, MBR-7). For any
+other caller `a2a://inbox` and every address under it are not found.
 
 ## How a turn reaches the caller
 
@@ -275,14 +297,31 @@ a worker it is the carried agent, and a live request ignores `hotline-carried-*`
 **MCP-18.** Inputs: `task_id` (required), `wait_seconds` (clamped as MCP-10, default
 `0`), `cancel` (boolean, default `false`). It returns MCP-11's output; with `wait_seconds` it waits
 for a change (STA-5) first; with `cancel` it cancels (STA-13) and returns the result. A task that
-doesn't exist or belongs to another caller is `Task 'tsk_…' not found.`
+doesn't exist or belongs to another caller is `Task 'tsk_…' not found.` *(proposed)* The tool
+goes; `a2a://tasks/{task_id}` is the task (MCP-19).
 
 ## Resources, instructions, skill
 
 **MCP-19.** Resources: `card://{namespace}/{name}` is the agent's A2A card (A2A-5), and
 replaces `agent://`, which kubed-mcp's PLUG-72 reserves for plugins. Its URLs are relative while
 `a2a.public_url` is unset, and it is served only with `a2a.enabled`. `task://<task_id>` is the
-caller's task record without `backend_state`, and not found for any other caller.
+caller's task record without `backend_state`, and not found for any other caller. *(proposed)* It
+becomes: every resource is an `a2a://` address, registered as a resource library (`kubed-mcp`'s
+RES) beside the `hotline` plugin, in the request's tenant (TNT-4) and selection (MCP-23), and
+`task://` and `card://` go:
+
+| Address | Is |
+|---|---|
+| `a2a://agents` | a folder: the directory, with `_index.md` and `_index.json` |
+| `a2a://agents/{namespace}/{name}` | the Agent Card, as served in the tenant (A2A-5) |
+| `a2a://tasks/{task_id}` | one of the caller's tasks, as `task://` was |
+| `a2a://inbox` | a folder: the caller's mail, read-only, with `_index.md` and `_index.json` |
+| `a2a://inbox/{message_id}` | one message, read-only |
+| `a2a://inbox/_next` | the cursor (MCP-32) |
+
+A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
+`kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
+every address (GW, RES-14).
 
 **MCP-20.** *(proposed)* The server instructions, under 800 characters, name the caller's identity
 (from `request_values()`) and its mode's tools: `list_agents` and `send_message` in the `directory`
@@ -290,6 +329,9 @@ mode. A connection with member headers gets no "You are …" sentence, because a
 the member and the handshake can't. In the `off` mode they say only that Hotline is driven
 by a plugin. In the `agents` mode the tools aren't named, because kubed-mcp 0.10 calls
 `instructions` synchronously (an async callback is on the kubed-mcp candidates list).
+*(proposed)* The instructions, the tool descriptions and the `hotline` skill name addresses
+(`a2a://agents`, `a2a://inbox/_next`) in place of the tools that go (MCP-3). Behind a gateway each
+address carries the request's prefix (GW, RES-14).
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering
 approvals and polling etiquette.

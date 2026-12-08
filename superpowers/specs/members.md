@@ -85,7 +85,9 @@ hook: it reads the harness's stdin JSON, calls the routes, and prints that harne
 connection with the key header, and acknowledges what it returns. A message comes back as
 `{id, from, task_id, context_id, text}`. To answer it, call `send_message(to=<its from>, message=…)`
 with no `task_id` (MBR-5): the tool's description, the server instructions and the bundled skill
-say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker.
+say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker. *(proposed)* It
+becomes: the tool goes, and the inbox is the `a2a://inbox` resources (MCP-19, MCP-32, MCP-34),
+read with the same member headers.
 
 ## Joining before the harness
 
