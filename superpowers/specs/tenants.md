@@ -4,7 +4,7 @@ The hard boundary a caller names. A tenant is A2A's `tenant`: an opaque routing 
 Hotline reads as a slug, and inside which everything else lives (directory, mail, tasks). Which
 agents a caller sees and may reach inside a tenant is the selection (MCP-23) and each agent's accept
 list (TNT-12). A tenant is not a namespace: a namespace says where an agent's name comes from
-(MAIL-1) and bounds nothing.
+(MAIL-1) and bounds nothing. `default` as a tenant and `default` as a namespace are unrelated.
 
 ## Use cases
 
@@ -45,8 +45,8 @@ request's tenant (MBR-15, MBR-20). Its key, token and box belong to that tenant.
 
 **TNT-8.** *(proposed)* There is no operation that lists tenants, and none that administers them.
 
-**TNT-9.** *(proposed)* Who may use a tenant is open until gateway auth has its own epic. After
-that a verified identity is allowed some tenants, and the tenant stays a per-request choice.
+**TNT-9.** *(proposed)* A verified identity is allowed some tenants, and the tenant stays a
+per-request choice. Until then the tenant is self-asserted, as `Hotline-Agent` is (MCP-2).
 
 **TNT-15.** *(proposed)* Work done for a task runs in that task's tenant: a turn on a worker (the
 tenant travels with the carry, as the caller does), the task's timers, and the events it publishes.

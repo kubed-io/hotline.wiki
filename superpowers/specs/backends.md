@@ -226,7 +226,9 @@ fails its turn.
 **BCK-25.** *(proposed)* Every request is A2A 1.0 as the specification writes it: the `A2A-Version`
 header set to the interface's `protocolVersion`, PascalCase method names, ProtoJSON enum strings,
 and a server-made `contextId` and `taskId` carried back on follow-ups. Hotline never sends
-fields the spec doesn't define, except under `metadata`.
+fields the spec doesn't define, except under `metadata`. It echoes the remote card's
+`supportedInterfaces[].tenant` in the `tenant` of every request it sends to that interface (TNT-10),
+and omits it when the card has none.
 
 On `JSONRPC` a turn starts as `POST <the interface's url>` with `Content-Type: application/json`,
 `A2A-Version`, `A2A-Extensions` listing what Hotline activates (BCK-30), the entry's `auth` and

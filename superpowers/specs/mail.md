@@ -184,8 +184,7 @@ reason, so `get_task` explains; a message that doesn't validate is logged and dr
 `Bus`), and the store's prefix defaults to the server's name, so with defaults the channels are
 `hotline:bus:wake`, `hotline:bus:wake.stuck`, `hotline:bus:send` and `hotline:bus:task.<caller>`.
 That is what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(proposed)* With
-tenants every topic is a tenant's own (TNT-4): its channel carries the tenant, and the layout is the
-implementer's.
+tenants every topic carries its tenant (TNT-4), and the channel names above change with it.
 
 **MAIL-20.** *(proposed)* A send to a configured agent publishes no wake: such an agent is always
 reachable through its backend. Its task's changes are published on `task.<caller>` like any

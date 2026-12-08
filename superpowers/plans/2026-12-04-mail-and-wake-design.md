@@ -123,6 +123,9 @@ agentgateway's docs, and a2abridge.
 
 ### 3.1 Every agent has an address with a namespace *(my call)*
 
+*(Overtaken: a namespace says where a name comes from and bounds nothing; the tenant is the
+boundary. See the tenants design.)*
+
 An agent is addressed `<namespace>/<name>`, after kagent's shape:
 
 - Configured agents are in namespace `default` unless their entry names another.

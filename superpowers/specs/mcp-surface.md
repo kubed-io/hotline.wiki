@@ -55,8 +55,7 @@ A deployment that needs callers kept apart has its gateway set it on every reque
 verified token claim and drop the client's: a request with no header names its caller with
 `?agent=`, so a gateway that sets the header only on some routes strips `agent` from the query on
 the rest. A client that wants its own mail pair and tasks sets `Hotline-Agent` (or `?agent=`).
-*(proposed)* `Hotline-Agent` and `?agent=` take `<namespace>/<name>` as well as a bare name, which
-means `default/<name>` (MAIL-2): a hook sends its session's name in its repository's namespace.
+*(proposed)* A hook sends its session's name in its repository's namespace (MCP-1).
 
 ## Tools and visibility
 
@@ -221,9 +220,9 @@ the tasks middleware reads the call (MCP-5's ordering), so path A, progress and 
 `send_message`. Agent tools are callable by name in every mode. A test
 proves a tasks-capable client gets a `CreateTaskResult` from an agent tool.
 
-**MCP-28.** *(proposed)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a session when the
-tools its selection yields change: an agent joins or registers under a new name, or one is
-configured or removed. It is best effort: a client that doesn't list again keeps the old set, and
+**MCP-28.** *(proposed)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a
+session when the tools its selection yields change: an agent joins or registers under a new name,
+or one is configured or removed. It is best effort: a client that doesn't list again keeps the old set, and
 MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it outside a
 request is unproven.
 
@@ -231,14 +230,8 @@ request is unproven.
 `list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
 of another tenant is unknown.
 
-**MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` (TNT-13) fails as an
-unknown agent with MCP-24's text, so it is no different from an agent outside the caller's
-selection.
-
-**MCP-31.** *(proposed)* *Note:* a harness's subagents share their parent's MCP connection and its
-headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name
-from its harness (Claude Code's `ListAgents`) can send it as `Hotline-Agent`; otherwise it is its
-parent.
+**MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails
+as MCP-24's unknown agent.
 
 ## How a turn reaches the caller
 

@@ -5,6 +5,9 @@ configured on a backend: a live Claude Code, Antigravity or Codex CLI session, i
 machine, listed with `kind: "member"` in the same directory and task model, so one session can
 message another. Inbound messages reach it through its harness's hooks. Hotline has no peers or
 subagents: those are a harness's own words, for sessions on its machine and agents in its process.
+A harness's subagents share their parent's MCP connection and its headers, so Hotline can't tell
+them apart and doesn't try. A subagent that knows its own name from its harness (Claude Code's own
+`ListAgents` tool, not Hotline's) can send it as `Hotline-Agent`; otherwise it is its parent.
 Hook facts are as of Claude Code 2.1.332, `agy` 1.5.22 and `codex-cli` 0.172.0.
 
 ## Use cases

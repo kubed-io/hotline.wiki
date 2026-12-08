@@ -40,7 +40,8 @@ A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key (MAIL-6), and l
 
 *(proposed)* Every key carries its tenant: `t:<tenant>:` follows the store's prefix, so
 `task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default` tenant's keys
-carry `t:default:` the same way (TNT-4). No lookup reads across tenants.
+carry `t:default:` the same way (TNT-4). No lookup reads across tenants. Keys written before
+tenants are not read: there is no migration.
 
 **STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
 other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it

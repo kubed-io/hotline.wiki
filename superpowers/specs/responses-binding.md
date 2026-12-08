@@ -32,6 +32,8 @@ API reference is the source for every Responses name (`openai/openai-openapi`).
 | `GET /responses/{id}/input_items` | the task's user messages (part of `GetTask`'s history) |
 | `GET /responses` | `ListTasks`; Hotline's addition, since OpenAI has no list endpoint (RSB-9) |
 
+The tenant is `Hotline-Tenant` or `?tenant=`, as on the other HTTP doors (TNT-1).
+
 `DELETE /responses/{id}` answers `405`: tasks expire by TTL (STA-1). A response id is a task id,
 and a conversation id is a context id.
 
