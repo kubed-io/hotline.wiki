@@ -27,7 +27,7 @@ instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, throug
 
 ## Request values
 
-**MCP-1.** *(proposed)* The server's header prefix is `Hotline` (`QuickMCP(header_prefix=…)`). A
+**MCP-1.** The server's header prefix is `Hotline` (`QuickMCP(header_prefix=…)`). A
 request's values, header beating query parameter:
 
 | Header | Query | Values | Default |
@@ -55,27 +55,26 @@ A deployment that needs callers kept apart has its gateway set it on every reque
 verified token claim and drop the client's: a request with no header names its caller with
 `?agent=`, so a gateway that sets the header only on some routes strips `agent` from the query on
 the rest. A client that wants its own mail pair and tasks sets `Hotline-Agent` (or `?agent=`).
-*(proposed)* `Hotline-Agent` and `?agent=` take `<namespace>/<name>` as well as a bare name, which
-means `default/<name>` (MAIL-2): a hook sends its session's name in its repository's namespace.
+*(proposed)* A hook sends its session's name in its repository's namespace (MCP-1).
 
 ## Tools and visibility
 
 **MCP-3.** Four tools are registered: `list_agents`, `send_message`, `get_task` and `check_inbox`
-(MBR-7). The bootstrap `hello-world` tool is removed. `check_inbox` is listed in the `directory`
-and `agents` modes only on a connection with the member key header. In the `agents` mode one more
-tool per selected agent is listed (MCP-25 to MCP-28); those are made per request, never
-registered. *(proposed)* It becomes: `send_message` is the one tool Hotline registers, and
-`list_agents`, `get_task` and `check_inbox` go; the agent list, a task and the inbox are the
-`a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
-`list_resources` and `read_resource` under DLV-6: `Hotline-Resources: off`, `?resources=off`, the
-config's `delivery` and the known-clients table decide.
+(MBR-7), which is listed in the `directory` and `agents` modes only on a connection with the member
+key header. `kubed-mcp`'s `list_resources` and `read_resource` are registered with them and listed
+in the `directory` mode only. In the `agents` mode one more tool per selected agent is listed
+(MCP-25 to MCP-28); those are made per request, never registered. *(proposed)* It becomes:
+`send_message` is the one tool Hotline registers, and `list_agents`, `get_task` and `check_inbox`
+go; the agent list, a task and the inbox are the `a2a://` resources (MCP-19). A client that can't
+read resources gets `kubed-mcp`'s `list_resources` and `read_resource` under DLV-6:
+`Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the known-clients table
+decide.
 
-**MCP-4.** *(proposed)* `HotlineVisibilityMiddleware` decides `tools/list` from the mode,
-`Hotline-Tools`:
+**MCP-4.** `HotlineVisibility` decides `tools/list` from the mode, `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `list_agents`, `send_message`, `get_task`, and `check_inbox` with the member key header; *(proposed)* `send_message` alone | a model that picks among many agents at run time |
+| `directory` | `list_agents`, `send_message`, `get_task`, `list_resources`, `read_resource` and `check_inbox` with the member key header; *(proposed)* `send_message` alone | a model that picks among many agents at run time |
 | `agents` | one agent tool per selected agent (MCP-25), `get_task`, and `check_inbox` with the member key header; *(proposed)* the agent tools alone, each `send_message` with `to` bound | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
@@ -137,7 +136,7 @@ touches, failing when FastMCP moves it.
 **MCP-10.** `wait_seconds` is clamped to `[0, hub.max_wait]`, and is
 `hub.default_wait` when absent.
 
-**MCP-11.** *(proposed)* Output, as text and `structuredContent`: `{task_id, context_id, agent,
+**MCP-11.** Output, as text and `structuredContent`: `{task_id, context_id, agent,
 state, message, artifacts, pending_inputs, status_message}`, with `message` per DOM-10. In
 `input_required`, `status_message` says how to answer, naming the tool the call came through:
 `Waiting for approval: call send_message(to='a', task_id='tsk_…', decision='approve'|'reject').`, or
@@ -156,9 +155,18 @@ one of two shapes: one tool that takes the agent's name (ADK's `transfer_to_agen
 when it wants, so agents can come and go; the `agents` mode is the second. The selection serves
 both.
 
-**MCP-23.** `Hotline-Agents` (or `?agents=`) is a comma-separated list, spaces around items ignored.
-Each item is `[<alias>=]<selector>`, where the selector is an address (`selenium-flow/code-245`), a
-bare name (`default/<name>`, MAIL-2) or `<namespace>/*` (every agent in that namespace).
+**MCP-23.** `Hotline-Agents` is a comma-separated list, spaces around items ignored. Each item is
+`[<alias>=]<selector>`, where the selector is an address (`selenium-flow/code-245`), a bare name
+(`default/<name>`, MAIL-2) or `<namespace>/*` (every agent in that namespace). *(proposed)* The
+list is also read from `?agents=`. Without it the selection is every agent (*(proposed)* in the
+request's tenant, TNT-4). It is matched on every `tools/list` and `tools/call` against the
+configured agents, whatever their `enabled` flag. *(proposed)* It is matched against every name
+with a box (MAIL-4) too, whatever its presence: mail to an absent member waits, so its tool stays
+listed while it's offline. An item that matches nothing adds nothing. Empty items (`a,,b`) are
+skipped, and the rest are named by position (`item 2`), quoted only when the text is safe to quote.
+An agent has one tool: two aliases for it, or two items that give one tool name (MCP-25), are
+refused.
+
 *(proposed)* A selector may also be:
 - a glob, where `*` matches any run of slug characters in either part: `cluster/cluster-*`,
   `*/cluster-*`, `*/reviewer`; `<namespace>/*` is the existing special case;
@@ -168,16 +176,8 @@ bare name (`default/<name>`, MAIL-2) or `<namespace>/*` (every agent in that nam
 *(proposed)* An item may join conditions with `;`, and all must hold (AND):
 `*/cluster-*;label:team=party`. An agent selected by any item is selected (OR). Repeating the header
 or the parameter adds items, so it is OR too. An item with an alias is one exact address and nothing
-else: no glob, no label, no `;`.
-
-Without the header the selection is every agent in the request's tenant (TNT-4). It is matched on
-every `tools/list` and `tools/call` against the configured agents and every name with a box
-(MAIL-4), whatever its presence: mail to an absent member waits, so its tool stays listed while it's
-offline. In Epic 1, only the configured agents, whatever their `enabled` flag; boxes (MAIL-4) join
-through the directory in Epic 2. An item that matches nothing adds nothing. Empty items (`a,,b`) are
-skipped, and the rest are named by position (`item 2`), quoted only when the text is safe to quote.
-An agent has one tool: two aliases for it, or two items that give one tool name (MCP-25), are
-refused.
+else: no glob, no label, no `;`. A label's key and value in an item are percent-decoded, so `%2C`
+writes a comma and `%3B` a semicolon; an escape that cannot be decoded is refused as a bad item.
 
 The selection is checked whole (`Directory.select`) on every `tools/list`, `tools/call` and
 `task://` read whenever one is given, in every mode. A refusal is invalid params (-32602) naming
@@ -196,8 +196,9 @@ A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 **MCP-24.** The selection is the caller's view in every mode: `list_agents` lists only selected
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
-b. Call list_agents to inspect.` It is scope, not security: the caller sets the header, and keeping
-callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19),
+b. Call list_agents to inspect.` A stale agent-tool name is that text in the `agents` mode and
+FastMCP's unknown-tool error otherwise. It is scope, not security: the caller sets the header, and
+keeping callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19),
 `a2a://agents` lists only selected agents, and the refusal ends `Read a2a://agents to inspect.`
 
 **MCP-25.** An agent tool's name is its alias, else its agent's `name`. Both are slugs
@@ -222,29 +223,21 @@ it takes no 'to'.`
 `send_message`'s registered `Tool` with its name, title, description and input schema changed. On
 `tools/call` it rewrites a call to an agent tool into a `send_message` call with `to` set, before
 the tasks middleware reads the call (MCP-5's ordering), so path A, progress and `carry=` see
-`send_message`. Agent tools are callable by name in every mode. A stale name is the scoped
-unknown-agent text (MCP-24) in the `agents` mode and FastMCP's unknown-tool error otherwise. A test
+`send_message`. Agent tools are callable by name in every mode. A test
 proves a tasks-capable client gets a `CreateTaskResult` from an agent tool.
 
-**MCP-28.** *(Epic 2, with members)* The capability is declared by FastMCP from Epic 1; sent from
-Epic 2. In the `agents` mode Hotline sends `notifications/tools/list_changed` to a session when the
-tools its selection yields change: an agent joins or registers under a new name, or one is
-configured or removed. It is best effort: a client that doesn't list again keeps the old set, and
-MCP-27 covers a call to a gone agent. The plan proves FastMCP can send it outside a request; if it
-can't, this waits.
+**MCP-28.** *(proposed)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a
+session when the tools its selection yields change: an agent joins or registers under a new name,
+or one is configured or removed. It is best effort: a client that doesn't list again keeps the old set, and
+MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it outside a
+request is unproven.
 
 **MCP-29.** *(proposed)* Every tool and resource acts within the request's tenant (TNT-4):
 `list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
 of another tenant is unknown. *(proposed)* The resources are the `a2a://` ones (MCP-19).
 
-**MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` (TNT-13) fails as an
-unknown agent with MCP-24's text, so it is no different from an agent outside the caller's
-selection.
-
-**MCP-31.** *(proposed)* *Note:* a harness's subagents share their parent's MCP connection and its
-headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name
-from its harness (Claude Code's `ListAgents`) can send it as `Hotline-Agent`; otherwise it is its
-parent.
+**MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails
+as MCP-24's unknown agent.
 
 **MCP-32.** *(proposed)* A read of `a2a://inbox/_next` moves along the caller's box. It first
 acknowledges the messages it last gave this member (`Inbox.pending`, QUE-14), then takes the next
@@ -325,15 +318,15 @@ A name that starts with `_` is a special, as `_index.md` and `_manifest` are in 
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
 every address (GW, RES-14).
 
-**MCP-20.** *(proposed)* The server instructions, under 800 characters, name the caller's identity
-(from `request_values()`) and its mode's tools: `list_agents` and `send_message` in the `directory`
-mode. A connection with member headers gets no "You are …" sentence, because a tool call resolves
-the member and the handshake can't. In the `off` mode they say only that Hotline is driven
-by a plugin. In the `agents` mode the tools aren't named, because kubed-mcp 0.10 calls
-`instructions` synchronously (an async callback is on the kubed-mcp candidates list).
-*(proposed)* The instructions, the tool descriptions and the `hotline` skill name addresses
-(`a2a://agents`, `a2a://inbox/_next`) in place of the tools that go (MCP-3). Behind a gateway each
-address carries the request's prefix (GW, RES-14).
+**MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
+caller's mode, and name the caller's identity (from `request_values()`) and its mode's tools:
+`list_agents` and `send_message` in the `directory` mode. A connection with member headers gets no
+"You are …" sentence, because a tool call resolves the member and the handshake can't. In the `off`
+mode they say only that Hotline is driven by a plugin. In the `agents` mode they say that each tool
+except `get_task` sends to one agent, and name none. *(proposed)* The instructions, the tool
+descriptions and the `hotline` skill name addresses (`a2a://agents`, `a2a://inbox/_next`) in place
+of the tools that go (MCP-3), and in the `agents` mode say that each tool sends to one agent.
+Behind a gateway each address carries the request's prefix (GW, RES-14).
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering
 approvals and polling etiquette.

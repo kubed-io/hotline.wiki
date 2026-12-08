@@ -1,8 +1,17 @@
 # Hotline design (2026-12-03)
 
-> **History.** The first design for Hotline, written by the antigravity agent and reviewed and corrected on 2026-12-03 (section 12 logs each change with its source). Its requirements now live, numbered and present-tense, in [the spec](Specification): package (PKG), config (CFG), domain (DOM), state (STA), backends (BCK), MCP surface (MCP), A2A, HTTP and peers (PEER). This page keeps the reasoning, the verified provider facts, the candidates for quick-mcp (section 4) and the review log; where it and the spec differ, the spec wins.
+> **History.** The first design for Hotline, written by the antigravity agent and reviewed and corrected on 2026-12-03 (section 12 logs each change with its source). Its requirements now live, numbered and present-tense, in [the spec](Specification): package (PKG), config (CFG), domain (DOM), state (STA), backends (BCK), MCP surface (MCP), A2A, HTTP, members (MBR) and mail (MAIL). This page keeps the reasoning, the verified provider facts, the candidates for quick-mcp (section 4) and the review log; where it and the spec differ, the spec wins.
 >
 > **Overtaken since:** the heartbeat in section 6 is `kubed-mcp`'s `heartbeat` (TSK-10 to TSK-12, quick-mcp#114). Of the section 4 candidates, Dr K picked OpenAPI, `/health` and docs generation (one quick-mcp epic) and the CLI and logging (a foundations epic); identity and masking are held, `requirements.py` is parked. Epic 3's `github_dispatch`, `redis_queue` and `webhook` backends are replaced by wake events (MAIL-7 to MAIL-10), and A2A push notifications are now served (A2A-17): see [2026-12-04-mail-and-wake-design](2026-12-04-mail-and-wake-design).
+>
+> **Overtaken by the 12-04 design:** its section 9 (peers) is now Members (MBR) and Mail (MAIL). A
+> "peer" is a member, `/peers/*` is `/members/*`, and there is no reply: an answer is a send
+> (MAIL-3, MBR-5, MAIL-5; the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md`).
+> `agent://` is `card://` (MCP-19), `kind: "peer"` is `member`, and the tools are four,
+> `check_inbox` being the fourth, in the three tool modes of MCP-4. The tenants design
+> (2026-12-08-tenants-and-mesh-design) and the resources-first design
+> (2026-12-08-resources-first-design) extend it; they live on later wiki branches, so they are named
+> here and not linked.
 
 ---
 
