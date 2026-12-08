@@ -93,10 +93,13 @@ block a `Stop` or a prompt. When it fails, stdout is empty and stderr has one li
 token, a URL, a header or a server's body; input that is not a JSON object with a `session_id`
 (letters, digits, `.`, `_` and `-`, at most 128) is exit `0` with that line. With no `HOTLINE_URL` and
 no Redis store it is silent. A subagent's hook (the input carries `agent_id`) does nothing: its
-session's mail reaches the main agent only. Each call to Hotline is bounded to 2 seconds (1 for the
-leave), and the whole pass to 8; a call that finds Hotline unreachable makes the session's hooks
-call nothing for the next 60 seconds. A hook imports neither FastMCP nor the hub's HTTP app, as it
-runs on every tool batch.
+session's mail reaches the main agent only. Over HTTP each call to Hotline is bounded to 2 seconds
+(1 for the leave), so an event takes at most its calls (a heartbeat, a registration, a take and an
+ack, and up to three `git` lookups of 5 seconds each on a registration); straight to a store
+(`STORE_ENGINE`) no call has its own bound and the whole pass is bounded to 8 seconds. A pass that
+finds Hotline away (unreachable over HTTP, a store that is down, or the 8 seconds spent) makes the
+session's hooks call nothing for the next 60 seconds. Over HTTP a hook imports neither FastMCP nor
+the hub's HTTP app, as it runs on every tool batch.
 
 **MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
 `Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
@@ -212,11 +215,19 @@ member accepts every caller in its tenant.
 - `UserPromptSubmit` and `PostToolBatch` register or bind if the session is not yet a member,
   heartbeat when 60 seconds have passed (or the title changed: the address stays, MBR-1), take at most
   10 unread messages and print them as `additionalContext`. A take does not refresh the presence.
-- `Stop` returns at once when `stop_hook_active`, else takes mail and, when there is some, answers
-  `{decision: "block", reason}` once.
-- `SessionEnd` makes a best-effort `DELETE` (SessionEnd hooks share 1.5 seconds; the example settings
-  give it `timeout: 2`) for a self-registered member only, then deletes the state file. It never
-  leaves a joined member: its job's `hotline member leave` does (MBR-17). It prints nothing.
+- `Stop` returns at once when `stop_hook_active`. Else, for a session that already holds a member
+  and has not lost it, it takes mail and, when there is some, answers `{decision: "block", reason}`
+  once. It never registers, binds or heartbeats, and so never blocks for a notice: `LOST`, `MOVED`
+  and `You are ...` come with the next prompt or tool batch.
+- `SessionEnd` makes a best-effort `DELETE` for a self-registered member only (SessionEnd hooks share
+  1.5 seconds unless a hook sets its own `timeout`: the example settings give it `5`, the leave itself
+  waits 1 second), then deletes the state file. In the 60 seconds after Hotline was found away it only
+  deletes the state file: the member stays on the roster until its presence lapses, and a later session
+  with the same title may come back with a suffixed name. A leave killed by the hook's timeout leaves
+  its state file behind. It never leaves a joined member: its job's `hotline member leave` does
+  (MBR-17). It prints nothing.
+- A saved state of another tenant, or one whose joined or self-registered kind no longer matches the
+  environment (`HOTLINE_MEMBER` set or unset), is dropped: the session starts afresh.
 
 A message is printed and flushed first and acknowledged afterwards (MBR-4); an acknowledgement that
 fails is remembered (the newest 1000 ids), so the retake 30 seconds later is acknowledged without being
