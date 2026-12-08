@@ -57,17 +57,15 @@ aggregates agents.
 rule. The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
 routes nothing. An unknown agent is `404`; a disabled agent's endpoint still reads its tasks.
 
-**A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a` (`default/a2a`), read as
-MCP-1 reads it, under MCP-2's caveat. All unnamed A2A clients are the one caller `a2a`; a client that wants its own tasks and
-mail pair sets `Hotline-Agent`. The tenant is `params.tenant`, which an A2A client
-copies from its card (TNT-10); an absent one is the `default` tenant. If the same request also gives
-`Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`, TNT-11). No other
-Hotline header is read on A2A: a request is routed by its URL and its tenant. The agent is looked up
-in the tenant the request names
-(`params.tenant`, else `Hotline-Tenant`, else `?tenant=`, else `default`), so the `404` of an
-unknown
-agent is that tenant's; a bad or conflicting tenant is `-32602`, answered after the checks of the
-version and of the method.
+**A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a` (`default/a2a`), read as MCP-1
+reads it, under MCP-2's caveat. All unnamed A2A clients are the one caller `a2a`; a client that
+wants its own tasks and mail pair sets `Hotline-Agent`. The tenant is `params.tenant`, which an A2A
+client copies from its card (TNT-10); an absent one is the `default` tenant. If the same request
+also gives `Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`,
+TNT-11). No other Hotline header is read on A2A: a request is routed by its URL and its tenant. The
+agent is looked up in the tenant the request names (`params.tenant`, else `Hotline-Tenant`, else
+`?tenant=`, else `default`), so the `404` of an unknown agent is that tenant's; a bad or conflicting
+tenant is `-32602`, answered after the checks of the version and of the method.
 
 ## Methods
 
