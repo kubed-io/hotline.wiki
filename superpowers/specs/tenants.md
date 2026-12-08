@@ -31,7 +31,9 @@ that tenant declare no `tenant` (A2A-5), so a client that never names one sees H
 without tenants.
 
 **TNT-4.** Everything a caller can reach is per tenant: the directory of members,
-boxes and mail, tasks and contexts, the pair index, and the bus topics and wake events (all of them keys under `t:<tenant>:`, STA-1). No operation
+boxes and mail, tasks and contexts, the pair index, and the bus topics (all of them keys under
+`t:<tenant>:`, STA-1); wake events,
+when built, too (#16). No operation
 reads or writes across tenants. The same name in two tenants is two agents.
 
 **TNT-5.** A configured agent is in every tenant, unless its entry lists `tenants`
@@ -52,7 +54,8 @@ per-request choice. Until then the tenant is self-asserted, as `Hotline-Agent` i
 
 **TNT-15.** Work done for a task runs in that task's tenant: a turn on a worker (the
 tenant travels with the carry, as the caller does), the task's timers, and the events it publishes.
-A worker never takes a tenant from anything but the task: from its record, or on the MCP task path from the carry that `accept` stamped on it.
+A worker never takes a tenant from anything but the task: from its record, or on the MCP task path
+from the carry that `accept` stamped on it.
 
 ## A2A
 

@@ -36,7 +36,8 @@ where the gateway doesn't rewrite them.
 `GET /agents/{name}/.well-known/agent-card.json` the `default` namespace's (MAIL-2); `404` for an
 unknown or disabled agent. The card is the agent's in one tenant, named by
 `Hotline-Tenant` or `?tenant=` (the default tenant when neither is given), and an agent not in that
-tenant is `404`; a tenant that is not a slug is `400`. A card of any other tenant than `default` carries it as
+tenant is `404`; a tenant that is not a slug is `400`. A card of any other tenant than `default`
+carries it as
 `supportedInterfaces[].tenant`, and a `default` card has no `tenant` (TNT-3, TNT-10). The card has
 every field A2A requires: `name`, `description`, `version` (Hotline's package version),
 `supportedInterfaces: [{url: "<base>/agents/<namespace>/<name>/a2a", protocolBinding: "JSONRPC",
@@ -61,8 +62,10 @@ caveat. All unnamed A2A clients are the one caller `a2a`; a client that wants it
 mail pair sets `Hotline-Agent`. The tenant is `params.tenant`, which an A2A client
 copies from its card (TNT-10); an absent one is the `default` tenant. If the same request also gives
 `Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`, TNT-11). No other
-Hotline header is read on A2A: a request is routed by its URL and its tenant. The agent is looked up in the tenant the request names
-(`params.tenant`, else `Hotline-Tenant`, else `?tenant=`, else `default`), so the `404` of an unknown
+Hotline header is read on A2A: a request is routed by its URL and its tenant. The agent is looked up
+in the tenant the request names
+(`params.tenant`, else `Hotline-Tenant`, else `?tenant=`, else `default`), so the `404` of an
+unknown
 agent is that tenant's; a bad or conflicting tenant is `-32602`, answered after the checks of the
 version and of the method.
 

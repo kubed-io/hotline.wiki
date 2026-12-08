@@ -99,7 +99,9 @@ member before any session exists, holding the name, and refreshes its TTL. It pr
 `HOTLINE_MEMBER=NS/NAME`, and appends that line to `--env-file` when given (a CI job's env file). A
 join to a name already held replaces its presence and labels, so a re-run of a job takes over its
 name. `--namespace` defaults to the repository's name (MAIL-1). `--tenant` defaults
-to `HOTLINE_TENANT`, else `default`: the member joins that one tenant (TNT-7), and a join that names
+to `HOTLINE_TENANT`, else `default`: a valid `--tenant` is used as is and `HOTLINE_TENANT` is not
+consulted, while a bad `--tenant`, or a bad `HOTLINE_TENANT` when no `--tenant` is given, is a usage
+error (exit 2). The member joins that one tenant (TNT-7), and a join that names
 a tenant also prints `HOTLINE_TENANT=<tenant>`, and appends it to `--env-file`, so its later
 commands act in that tenant. `--accepts` is MBR-23's.
 

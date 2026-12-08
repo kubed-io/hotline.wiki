@@ -19,8 +19,8 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 
 ## Records and keys
 
-**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix, each key carrying its tenant
-as `t:<tenant>:` (TNT-4):
+**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix, each key
+carrying its tenant as `t:<tenant>:` (TNT-4):
 
 | Key | Value | Expiry |
 |---|---|---|
@@ -39,7 +39,8 @@ as `t:<tenant>:` (TNT-4):
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 
-A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and lives
+A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
+lives
 `members.message_ttl` after its latest message (MAIL-5).
 
 Every key, box, Docket key and bus topic carries its tenant: `t:<tenant>:` follows the store's
@@ -78,8 +79,8 @@ task group.
 **STA-7.** Where a turn runs:
 - an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
   execution, and never enqueues a second task to wait on (QUE-10);
-- every other front door enqueues `turn(task_id, turn)` with key `turn:<task_id>:<turn>` and waits
-  on the bus in the request.
+- every other front door enqueues `work.turn(tenant, task_id, n)` with key
+  `t:<tenant>:turn:<task_id>:<n>` and waits on the bus in the request.
 
 **STA-8.** The turn function is registered with `TasksComponent(work=[turn])`
 (TSK-9), so every replica's worker can run it.
@@ -87,7 +88,7 @@ task group.
 **STA-9.** A turn claims the task before it sends: one `Store.update` sets
 `runner_key` to the runner's key and `turn` to its number, only when no other runner holds
 the task. It sets `backend_state.sent_turn` just before the POST, and clears `runner_key` when the
-turn ends. The runner's key is path B's Docket key `turn:<task_id>:<turn>`, or path A's
+turn ends. The runner's key is path B's Docket key `t:<tenant>:turn:<task_id>:<n>`, or path A's
 `mcp:<request id>`; a runner clears its own key on every exit through its cleanup, and a
 caller's cancel recovers the rest.
 
@@ -108,7 +109,7 @@ turn.
 
 **STA-13.** A cancel, from any replica, sets `state = "cancelled"` through `Store.update`
 unless the task is already terminal, then stops the runner. Path B calls
-`docket.cancel(runner_key)`; path A publishes the bus topic `cancel:task:<id>`, which the
+`docket.cancel(runner_key)`; path A publishes the bus topic `t:<tenant>:cancel:task:<id>`, which the
 runner's replica hears. Of a cancel racing a completion, whichever writes first wins, and the
 other sees its state. A cancel writes `status_message` `cancelled by the caller`. A path A
 execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel landing during

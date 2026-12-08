@@ -76,3 +76,9 @@ each tenant has its own tasks and contexts with it. Listed, the agent is carded,
 sendable and the default agent only in those tenants; anywhere else it is unknown, with the answer an
 unknown agent always gets. A member may take the name of a configured agent in a tenant the agent is
 not in.
+
+## Tenant over stdio
+
+An HTTP request names its tenant in `Hotline-Tenant`. Over stdio there are no headers, so the server
+process's own `HOTLINE_TENANT` names it (a slug; `default` when unset or blank). It is not a setting
+in the table above: the server refuses a value that is no slug, naming the variable.
