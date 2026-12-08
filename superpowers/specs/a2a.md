@@ -167,3 +167,23 @@ listing, cancel and errors.
 **A2A-23.** *(proposed)* On this binding an `input_required` turn is `status: completed` with
 `mcp_approval_request` items, and is answered by `mcp_approval_response` items in a follow-up
 (RSB-7).
+
+## Sources
+
+A2A 1.0 (v1.0.1). The proto is normative; the JSON Schema is generated from it.
+
+- Specification: https://a2a-protocol.org/v1.0.0/specification/
+- AgentCard (4.4.1, then 4.4.2 to 4.4.7):
+  https://a2a-protocol.org/latest/specification/#441-agentcard
+- Sample card: https://a2a-protocol.org/latest/specification/#85-sample-agent-card
+- Proto: https://github.com/a2aproject/A2A/blob/main/specification/a2a.proto
+- JSON Schema (`$defs.AgentCard`): https://a2a-protocol.org/latest/spec/a2a.json
+- JSON field naming (camelCase):
+  https://a2a-protocol.org/latest/specification/#55-json-field-naming-convention
+- Tenant echo rule: https://a2a-protocol.org/latest/specification/#832-client-protocol-selection
+- Multi-tenancy: https://a2a-protocol.org/latest/topics/multi-tenancy/
+- Update delivery (polling, streaming, push):
+  https://a2a-protocol.org/latest/specification/#35-task-update-delivery-mechanisms
+- SubscribeToTask: https://a2a-protocol.org/latest/specification/#316-subscribe-to-task
+- Streaming and async: https://a2a-protocol.org/latest/topics/streaming-and-async/
+- Extensions: https://a2a-protocol.org/latest/specification/#46-extensions
