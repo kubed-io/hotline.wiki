@@ -652,7 +652,7 @@ What a box shows of its wake.
 | `state` | string | yes |  |
 | `since` | string | yes |  |
 | `attempt` | integer | yes |  |
-| `waiting` | integer | yes | The mail in the box when the wake went out, plus the mail sent since: an ack does not lower it. Not the card's top-level `waiting`, which is the mail in the box now. |
+| `waiting` | integer | yes | The most mail the box has held during this wake: an ack does not lower it. Not the card's top-level `waiting`, which is the mail in the box now. |
 | `by` | string or null | no |  |
 | `ref` | string or null | no |  |
 | `note` | string or null | no |  |

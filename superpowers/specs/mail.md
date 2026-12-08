@@ -128,8 +128,8 @@ is published on that tenant's topic (TNT-4).
 | `stuck` | `wake.stuck_after` passed in `pending` or `claimed` without the agent joining |
 
 The state also holds `member_key`, `waiting` and, once answered, `by`, `ref` and `note`. Its
-`waiting` is the mail in the box when the wake went out plus the mail sent since: an ack does not
-lower it, and it is not the card's top-level `waiting`, which is the mail in the box now. The state
+`waiting` is the most mail the box has held during this wake: an ack does not lower it, and it is
+not the card's top-level `waiting`, which is the mail in the box now. The state
 clears when the agent becomes present, or when the box empties. Hotline never repeats a
 wake on its own. `wake.stuck_after` defaults to 15 minutes: a runner job is queued, scheduled and
 joined within a few minutes, so three times that is a real stall.
@@ -162,13 +162,17 @@ a taken message (MAIL-5). Its key carries its tenant, as every key does (STA-1).
 **MAIL-21.** Three more one-shot timers, each scheduled when its cause happens:
 `lapse:<member_key>` at a presence's expiry (MAIL-7), replaced by every join and heartbeat with
 `docket.replace(fn, when, key)` and cancelled when the member leaves; and
-`stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, added with `docket.add`,
+`stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, set with `docket.replace`
+(attempts restart at 1 after a presence, and an earlier absence's timer must not end the new one;
+a timer that fires before its wake is that old is armed again for then),
 which marks the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes
 `wake.stuck` once (every move into `stuck`, a failed claim included, publishes it once); and
 `hook:<member_key>:<attempt>` (MAIL-10), added with each wake when the namespace has a webhook.
 The `stuck:` timer is armed before the wake record is written, so a crash between the two is
-still ended by it. A deployment with no serving Hotline sends no wake events. Each timer's key
-carries its tenant, as every key does (STA-1).
+still ended by it. A deployment with no serving Hotline sends no wake events. A presence held
+through `hotline member` on the store sets no `lapse:` timer, and its end sends no wake: the next
+mail to the box, or a redrive, does. Each timer's key carries its tenant, as every key does
+(STA-1).
 
 **MAIL-9.** Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.
@@ -176,7 +180,8 @@ listens: a workflow that dispatches a job, a scaler, another platform.
 **MAIL-10.** A wake webhook is called, as a one-shot Docket timer `hook:<member_key>:<attempt>`,
 with the namespace's `auth` and `timeout` (10 seconds by default). A `2xx` answer with a JSON body
 `{by, ref?, note?}` is a claim (MAIL-17); any other failure is logged with the status or the error's
-type, and the box stays `pending`. Nothing logged holds the URL or a token.
+type, and the box stays `pending`. A `2xx` whose body is not a claim leaves the box `pending`,
+unlogged: the waker may claim through the route. Nothing logged holds the URL or a token.
 
 **Later.** A wake sent because a presence ended has no `task_id` or `message_id` (MAIL-7):
 `Inbox.peek`, in kubed-mcp's unreleased queue, can read the box's latest mail to fill them. A
@@ -207,8 +212,8 @@ what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(propose
 them, when built.
 
 **MAIL-20.** A send to a configured agent publishes no wake: such an agent is always
-reachable through its backend. Its task's changes are published on `task.<caller>` like any
-other's, for whoever watches.
+reachable through its backend. *(proposed)* Its task's changes are published on `task.<caller>`
+like any other's, for whoever watches.
 
 **MAIL-13.** *(proposed)* Both topics are best effort: pub/sub keeps nothing, so a message published
 while no Hotline listens is lost. The HTTP routes and the A2A methods are the reliable doors.
