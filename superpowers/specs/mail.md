@@ -26,7 +26,13 @@ rule). A configured agent's namespace is its entry's `namespace`, `default` when
 is the one it joined or registered with (MBR-15, MBR-20). A session that registers itself takes
 `HOTLINE_NAMESPACE` when set, else its workspace's repository name (the last path segment of the
 git remote's repository, else of the working directory), made a slug (`default` when none is left).
-The remote is `origin`, else the first. A name is unique within its namespace.
+The remote is `origin`, else the first. A name is unique within its namespace *(proposed)* in its
+tenant (TNT-4).
+
+*(proposed)* A namespace says who defines an agent's name: Hotline's own config (`default` unless an
+entry says otherwise), the system a backend fronts (the agents of a `kagent` connection are
+`kagent/…`), or a member's repository. It is part of the address and the URL and nothing else, not
+a boundary: agents of many namespaces share a tenant, and one namespace can appear in many tenants.
 
 *Note:* because a namespace is a slug, a path or URI with more segments (`/agents/a/b/c/a2a`,
 `card://a/b/c`) names no agent.
@@ -38,25 +44,26 @@ name means `default/<name>`.
 
 **MAIL-3.** A message to a member is mail. Sending it creates the task in `TASK_STATE_SUBMITTED`,
 records the box (the member's `member_key`) on the task, and puts the message in the member's box
-(`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP,
-A2A and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer only for a
-bounded time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then
-`Inbox.send` with `members.message_ttl`. A crash at any point ends by `members.answer_timeout`.
-The task moves to `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED`
-when the member answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail
-task to `B` completes that task with `B`'s message and posts nothing. There is at most one open
-mail task per ordered pair, found by `pair:<caller>:<agent>`. A new send from `A` to `B` ends the
-old task `CANCELED` with `superseded by a newer message`; its message stays in the box. A sender
-Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two such sends, even from
-two clients, are two sends from one caller, and the second supersedes the first. A client that
-wants its own pair names itself with `Hotline-Agent` (or `?agent=`) (MCP-2).
+(`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP, A2A
+and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer only for a bounded
+time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send` with
+`members.message_ttl`. A crash at any point ends by `members.answer_timeout`. The task moves to
+`TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
+answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
+completes that task with `B`'s message and posts nothing. There is at most one open mail task per
+ordered pair, found by `pair:<caller>:<agent>`, *(proposed)* kept per tenant (STA-1). A new send
+from `A` to `B` ends the old task `CANCELED` with `superseded by a newer message`; its message stays
+in the box. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two
+such sends, even from two clients, are two sends from one caller, and the second supersedes the
+first. A client that wants its own pair names itself with `Hotline-Agent` (or `?agent=`) (MCP-2).
 
 **MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
 (address and labels) for `members.message_ttl` after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
-unknown agent.
+unknown agent. *(proposed)* Boxes are per tenant: a name has a box in a tenant, never across
+tenants (TNT-4).
 
 **MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
 `members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
@@ -73,7 +80,8 @@ expiry that finds no task record does nothing.
 `member_key` (MBR-21), never by its address: mail sent before the member joins, after its session is
 bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
 that nobody holds gets a key when its first mail is sent, never when a card is read, and a later
-join adopts that key. A join that adopts a key and then fails keeps the box and the key, so mail
+join adopts that key. *(proposed)* A member's key, record, presence and box belong to its tenant
+(TNT-7). A join that adopts a key and then fails keeps the box and the key, so mail
 already in it is not stranded. An offline member's box still takes mail.
 
 **MAIL-15.** Configured agents have no box: a send to one goes to its backend. A name a configured
@@ -97,7 +105,8 @@ the new expiry (MAIL-16). The event:
 ```
 
 `labels` are the last known (MBR-18), empty for a name that never joined. MAIL-18 says what
-later mail does.
+later mail does. *(proposed)* A wake event belongs to the tenant of the box, on that tenant's topic
+(TNT-4).
 
 **MAIL-8.** *(proposed)* A wake is sent once. The box then records its wake state, shown in
 `GET /agents` and as `wake` in the card's Mail extension `params` (A2A-19):
@@ -137,7 +146,8 @@ and `docket.cancel(key)` for an `expire:` whose mail was answered or superseded 
 member left. One replica runs each, and they survive a restart. Nothing in Hotline runs on a
 schedule of its own. They need at least one serving Hotline on the store: a deployment with none
 sends no wake events and expires nothing. A cancel is best effort: an `expire:` left armed is
-harmless, as it never removes a taken message (MAIL-5).
+harmless, as it never removes a taken message (MAIL-5). *(proposed)* Each timer's key carries its
+tenant, as every key does (STA-1).
 
 **MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.
@@ -166,7 +176,9 @@ reason, so `get_task` explains; a message that doesn't validate is logged and dr
 **MAIL-19.** *(proposed)* A topic `T` is the Redis channel `<store prefix>:bus:T` (`kubed-mcp`'s
 `Bus`), and the store's prefix defaults to the server's name, so with defaults the channels are
 `hotline:bus:wake`, `hotline:bus:wake.stuck`, `hotline:bus:send` and `hotline:bus:task.<caller>`.
-That is what a subscriber outside Hotline, such as n8n's Redis Trigger, names.
+That is what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(proposed)* With
+tenants every topic is a tenant's own (TNT-4): its channel carries the tenant, and the layout is the
+implementer's.
 
 **MAIL-20.** *(proposed)* A send to a configured agent publishes no wake: such an agent is always
 reachable through its backend. Its task's changes are published on `task.<caller>` like any

@@ -90,11 +90,13 @@ say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker
 ## Joining before the harness
 
 **MBR-15.** `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…
-[--harness H] [--env-file PATH]` makes `NS/NAME` a present member before any session exists, holding
-the name, and refreshes its TTL. It prints `HOTLINE_MEMBER=NS/NAME`, and appends that line to
-`--env-file` when given (a CI job's env file). A join to a name already held replaces its
-presence and labels, so a re-run of a job takes over its name. `--namespace` defaults to the
-workspace's (MAIL-1).
+[--harness H] [--tenant TENANT] [--accepts SELECTION] [--env-file PATH]` makes `NS/NAME` a present
+member before any session exists, holding the name, and refreshes its TTL. It prints
+`HOTLINE_MEMBER=NS/NAME`, and appends that line to `--env-file` when given (a CI job's env file). A
+join to a name already held replaces its presence and labels, so a re-run of a job takes over its
+name. `--namespace` defaults to the workspace's (MAIL-1). *(proposed)* `--tenant` defaults
+to `HOTLINE_TENANT`, else `default`: the member joins that one tenant (TNT-7). `--accepts` is
+MBR-23's.
 
 **MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
@@ -114,9 +116,10 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 (HTTP-2).
 
 **MBR-19.** `hotline member` (built) and `hotline hook` (#18, *proposed*) reach Hotline at
-`HOTLINE_URL`. `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: an interim
-credential for the gateway until gateway auth has its own epic. With no `HOTLINE_URL` and a Redis
-store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
+`HOTLINE_URL`, and *(proposed)* in the tenant `HOTLINE_TENANT` names (`default` when unset).
+`HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: an interim credential for the
+gateway until gateway auth has its own epic. With no `HOTLINE_URL` and a Redis store
+(`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
 deployment needs no HTTP server; a memory store is refused, as its members would die with the
 process. Direct mode refuses any send that needs Docket: new mail, or a message to a configured
 backend agent. An answer works in direct mode. It loads the server's own config (`CONFIG_FILE`, or
@@ -127,6 +130,9 @@ such a record can't shadow or duplicate the agent (MAIL-15).
 **MBR-20.** `POST /members/register` (MBR-3) without `member_id` is a join: it is what `member join`
 calls. `DELETE /members/{member_key}` is `member leave`. A register whose `member_id` is bound to a
 joined member is `409` (MBR-16): that member keeps the name it joined with and its token.
+*(proposed)* A register is in the request's tenant (`Hotline-Tenant` or `?tenant=`, MCP-1), which
+`member join` takes from `--tenant` or `HOTLINE_TENANT`; the member's key, token and box belong to
+that tenant (TNT-7), and a name is unique within its namespace in its tenant.
 
 **MBR-21.** Join and registration return `{member_key, member_token, address}`. The
 `member_key` is opaque, minted once and kept for the member's whole record; every
@@ -148,6 +154,11 @@ registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a ne
 session it replaced can no longer read the box: its next hook call gets `403`, and the hook tells
 that session its name was taken over. Who may join a namespace at all is the gateway's decision, as
 caller identity is (MCP-2).
+
+**MBR-23.** *(proposed)* A member may declare `accepts`, a selection in MCP-23's grammar, at join
+(`--accepts`) or registration. It is kept in the member's record with its labels, and a re-join
+replaces it. A send to the member from a caller outside it is refused as TNT-13 says; without
+`accepts` the member accepts every caller in its tenant.
 
 ## Claude Code
 

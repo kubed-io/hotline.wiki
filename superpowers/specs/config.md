@@ -172,6 +172,8 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `backend` | a `backends` entry's name | required | Which connection carries this agent |
 | `params` | map of `str` to `str` or `{env: NAME}` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
+| `tenants` | list of slugs | every tenant | *(proposed)* The tenants the agent is in (TNT-5) |
+| `accepts` | selection (MCP-23) | every caller | *(proposed)* Who may send to the agent (TNT-12) |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
 same `name`, fail the load, naming the name.

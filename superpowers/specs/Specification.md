@@ -33,6 +33,7 @@ artifacts.
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
 | [Members](members.md) | MBR | Agents that join Hotline's pool themselves: registration, joining before the harness, labels, tokens, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
 | [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events, mail in and out over the bus |
+| [Tenants](tenants.md) | TNT | *(proposed)* The tenant a caller names per request as the boundary: per-tenant directory, mail and tasks, cards that declare it, and accept lists |
 | [Responses binding](responses-binding.md) | RSB | Hotline's custom A2A binding over the OpenAI Responses API: routes, request and response shapes, states, approvals, streaming, listing, errors |
 
 An area file avoids the names of the wiki's top-level pages (`Home`, `Architecture`, `Tools`,

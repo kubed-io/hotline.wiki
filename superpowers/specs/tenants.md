@@ -1,0 +1,73 @@
+# Tenants
+
+The hard boundary a caller names. A tenant is A2A's `tenant`: an opaque routing identifier that
+Hotline reads as a slug, and inside which everything else lives (directory, mail, tasks). Which
+agents a caller sees and may reach inside a tenant is the selection (MCP-23) and each agent's accept
+list (TNT-12). A tenant is not a namespace: a namespace says where an agent's name comes from
+(MAIL-1) and bounds nothing.
+
+## Use cases
+
+- A `work` tenant and a `personal` tenant on one Hotline. A client picks one per connection with
+  `Hotline-Tenant`, and nothing crosses: not the directory, not mail, not tasks.
+- A deployment that never names a tenant sees Hotline as it was: one `default` tenant.
+- A configured agent serves both tenants, each with its own tasks and contexts, and an A2A client
+  reaches it in one by echoing the `tenant` its card declares.
+- The `cluster-*` sessions in a tenant select `*/actions-*`, and the `actions-*` sessions accept
+  `*/cluster-*`, so the two groups can talk and the others can't reach the `actions-*` sessions.
+
+## The boundary
+
+**TNT-1.** *(proposed)* A caller names its tenant per request, and Hotline keeps no state about
+which tenant a caller is in. On MCP and HTTP the tenant is `Hotline-Tenant` or `?tenant=` (MCP-1);
+on A2A it is the request's `tenant` (TNT-11).
+
+**TNT-2.** *(proposed)* A tenant is a slug (CFG-8's rule). There is no registry of tenants: naming
+one is using it.
+
+**TNT-3.** *(proposed)* A request that names no tenant is in the `default` tenant, and the cards of
+that tenant declare no `tenant` (A2A-5), so a client that never names one sees Hotline as it is
+without tenants.
+
+**TNT-4.** *(proposed)* Everything a caller can reach is per tenant: the directory of members,
+boxes and mail, tasks and contexts, the pair index, and the bus topics and wake events. No operation
+reads or writes across tenants. The same name in two tenants is two agents.
+
+**TNT-5.** *(proposed)* A configured agent is in every tenant, unless its entry lists `tenants`
+(CFG-8). Each tenant has its own tasks and contexts with that agent.
+
+**TNT-6.** *(proposed)* There is one card per agent per tenant that declares it. A card names its
+own tenant and no other (A2A-5), and cards are not how a client discovers tenants: the client knows
+its tenant out of band.
+
+**TNT-7.** *(proposed)* A member joins one tenant, from `--tenant`, `HOTLINE_TENANT` or the
+request's tenant (MBR-15, MBR-20). Its key, token and box belong to that tenant.
+
+**TNT-8.** *(proposed)* There is no operation that lists tenants, and none that administers them.
+
+**TNT-9.** *(proposed)* Who may use a tenant is open until gateway auth has its own epic. After
+that a verified identity is allowed some tenants, and the tenant stays a per-request choice.
+
+## A2A
+
+**TNT-10.** *(proposed)* A card's `supportedInterfaces` entry carries `tenant` when its agent's
+tenant is not `default` (A2A-5). A client echoes that value in the `tenant` field of every request
+it sends to that interface, and omits the field when the card has none.
+
+**TNT-11.** *(proposed)* On a JSON-RPC request the tenant is `params.tenant`. When the same request
+also gives `Hotline-Tenant` or `?tenant=` and the two differ, the request is invalid params
+(`-32602`). Fetching a card takes `Hotline-Tenant` or `?tenant=` (A2A-5).
+
+## Accept lists
+
+**TNT-12.** *(proposed)* An agent may declare `accepts`, a selection in MCP-23's grammar: a member
+at join (MBR-23), a configured agent in its entry (CFG-8). An agent with none accepts every caller
+in its tenant.
+
+**TNT-13.** *(proposed)* A send from a caller outside the recipient's `accepts` is refused as an
+unknown agent, the answer an agent outside the caller's own selection gets (MCP-24, MCP-30), so the
+refusal reveals nothing.
+
+**TNT-14.** *(proposed)* An answer always passes (MAIL-3, MBR-5): the recipient opened the
+conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
+honest agents apart, not hostile ones; with verified identities (TNT-9) it checks them.

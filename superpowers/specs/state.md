@@ -30,6 +30,10 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 | `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 
+*(proposed)* Every key carries its tenant: `t:<tenant>:` follows the store's prefix, so
+`task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default` tenant's keys
+carry `t:default:` the same way (TNT-4). No lookup reads across tenants.
+
 **STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
 other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it
 writes only when the key is absent, and otherwise returns the record already there, so a

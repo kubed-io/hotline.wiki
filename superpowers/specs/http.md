@@ -19,11 +19,13 @@ report `{<address>: {kind, status}}`, where the address is the bare name in `def
 `{engine, prefix}` (`{engine: "memory", prefix: "hotline"}` by default). The `redis` section
 never appears. *(proposed)* Backend reachability is reported through `ready()`.
 
-**HTTP-2.** `GET /agents` is the roster as JSON: the cards of `list_agents` with
-`status: all`, for callers that don't speak MCP. In Epic 1 it filters by `namespace` and by
-`status`; an unknown `status` is `400`. It also filters by `label=KEY=VALUE` (repeatable, all must
-match, MBR-18; a repeated key is `400`). *(proposed)* Epic 2 adds `wake` (MAIL-18), and each entry
-carries its box's wake state (MAIL-8).
+**HTTP-2.** `GET /agents` is the roster as JSON: the cards of `list_agents` with `status: all`, for
+callers that don't speak MCP. In Epic 1 it filters by `namespace` and by `status`; an unknown
+`status` is `400`. It also filters by `label=KEY=VALUE` (repeatable, all must match, MBR-18; a
+repeated key is `400`). *(proposed)* It is the roster of one tenant, named by `Hotline-Tenant` or
+`?tenant=` (TNT-1), and takes `agents=` in MCP-23's grammar; `label=KEY=VALUE` stays as shorthand
+for `label:KEY=VALUE` items that must all match. *(proposed)* Epic 2 adds `wake` (MAIL-18), and each
+entry carries its box's wake state (MAIL-8).
 
 ## The OpenAPI document
 
