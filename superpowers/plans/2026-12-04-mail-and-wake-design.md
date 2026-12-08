@@ -32,7 +32,13 @@
 > MAIL-20, MAIL-21 and MAIL-19's wake channels; A2A-19's `params.wake` stays proposed). Claude Code's hooks are built
 > (#18: MBR-6, MBR-8, MBR-16's binding, MBR-19's `hotline hook`, MBR-21's key file and MBR-22's
 > notice); Antigravity's and Codex's are not, nor MBR-9's `POST /hooks/claude`. The bus's `send` and
-> `task.<caller>`, the `a2a` backend and the Responses binding are still *(proposed)*.
+> `task.<caller>` are not planned; the `a2a` backend and the Responses binding are still
+> *(proposed)*.
+>
+> **Not planned (2026-12-09, Dr K):** the bus's `send` and `task.<caller>` (§4 here; MAIL-11 to
+> MAIL-13, `bus_ingress`) are dropped: nothing outside Hotline writes into its store or bus, "like
+> adding to a DB and bypassing the API". Apps send over A2A on HTTP and watch with SSE; the wake
+> topics stay, internal to Hotline.
 >
 > **Overtaken:** by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md` (MAIL-3,
 > MAIL-5, MBR-5): there is no reply, an answer is a send. `undelivered_ttl` is

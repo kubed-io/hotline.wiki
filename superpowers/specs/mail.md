@@ -1,9 +1,10 @@
 # Mail
 
 How a message reaches an agent that may not be running: addresses, boxes that keep mail for an
-absent member, the wake events that ask something else to start it, and mail in and out over the bus
-for deployments without HTTP. A2A 1.0 says nothing about agents that aren't reachable; this area
-is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A-19).
+absent member, the wake events that ask something else to start it. Outside apps send through A2A
+over HTTP, never through Hotline's store or bus (MAIL-11). A2A 1.0 says nothing about agents that
+aren't reachable; this area is Hotline's answer, carried so that a stock A2A client still works
+(A2A-18, A2A-19).
 
 ## Use cases
 
@@ -16,15 +17,15 @@ is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A
   reference, so the poller can see what went wrong before redriving.
 - A Hotline over stdio and one over HTTP share a Redis store, and a message sent to either reaches
   the same member.
-- A sender with no HTTP client publishes a message on the bus and reads its result from another
-  topic.
+- *(not planned)* A sender with no HTTP client publishes a message on the bus and reads its result
+  from another topic. Every sender uses A2A over HTTP (MAIL-11).
 
 ## Addresses
 
 Ids are never renumbered, so the file is not in numeric order. Read it by area: addresses (MAIL-1,
 MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18, MAIL-16,
-MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-11, MAIL-12, MAIL-19, MAIL-20, MAIL-13), transports
-(MAIL-14).
+MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-19, MAIL-20; MAIL-11 to MAIL-13 are not planned),
+transports (MAIL-14).
 
 **MAIL-1.** Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
 rule). A configured agent's namespace is its entry's `namespace`, `default` when absent; a member's
@@ -43,8 +44,7 @@ a boundary: agents of many namespaces share a tenant, and one namespace can appe
 `card://a/b/c`) names no agent.
 
 **MAIL-2.** Wherever an agent is named (a route, `send_message`, A2A, config, `/health`), a bare
-name means `default/<name>`; any other namespace needs `<namespace>/<name>`. *(proposed)* A bus
-message (MAIL-11) names its agent the same way.
+name means `default/<name>`; any other namespace needs `<namespace>/<name>`.
 
 ## Boxes
 
@@ -99,7 +99,8 @@ name.
 **MAIL-7.** An agent has live presence from its join or registration until its TTL
 lapses or it leaves; the join itself starts the TTL. When mail lands in a box whose agent has no
 live presence and no wake state (MAIL-8), Hotline at once publishes a wake event on the bus topic
-`wake` and, when the namespace configures one, POSTs it to `wake.webhook`. The same happens when a
+`wake` (internal, MAIL-19) and, when the namespace configures one,
+POSTs it to `wake.webhook`. The same happens when a
 member's presence ends, by `leave` or by its TTL lapsing, while mail waits in its box. A lapse is
 noticed by a one-shot timer `lapse:<member_key>` that each join and heartbeat schedules again for
 the new expiry (MAIL-16). The event:
@@ -189,7 +190,10 @@ failed webhook is a log line today; a metric for it waits for kubed-mcp's teleme
 
 ## The bus
 
-**MAIL-11.** *(proposed)* Hotline takes mail from the bus topic `send`:
+**MAIL-11.** *(not planned)* Dr K ruled on 2026-12-09 that nothing outside Hotline writes into its
+store or bus, "like adding to a DB and bypassing the API". Outside apps send through A2A over HTTP
+(A2A-9) and watch with SSE (A2A-10, A2A-11), where Hotline handles the edge cases. What follows is
+the design that was dropped. Hotline takes mail from the bus topic `send`:
 `{to, from, message_id, text, context_id?, task_id?, metadata?}`. Every serving replica
 subscribes. The task's id is `tsk_` and the first 32 hex digits of SHA-256 of `<from>`, a newline
 and `<message_id>`, so the sender can compute it and read the task with `GetTask` or `get_task`; the
@@ -201,21 +205,24 @@ so exactly one does. A `task_id` in the message continues that existing task, as
 the reason. A `to` with no box, or a disabled agent, still gets the task, created `failed` with the
 reason, so `get_task` explains; a message that doesn't validate is logged and dropped.
 
-**MAIL-12.** *(proposed)* Every state change of a task is published on `task.<caller>` as
+**MAIL-12.** *(not planned)* Outside apps watch a task with A2A SSE (A2A-10, A2A-11), not a
+topic. Every state change of a task is published on `task.<caller>` as
 `{task_id, agent, state, message?}`, `message` being the agent's latest message when there is one.
 
 **MAIL-19.** A topic `T` of a tenant is the Redis channel `<store prefix>:bus:t:<tenant>:T`
 (`kubed-mcp`'s `Bus`), and the store's prefix defaults to the server's name, so with defaults the
 wake channels are `hotline:bus:t:<tenant>:wake` and `hotline:bus:t:<tenant>:wake.stuck`. That is
-what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(proposed)* The topics
-`send` and `task.<caller>` (MAIL-11, MAIL-12) are channels of the same form, with the tenant in
-them, when built.
+the form of Hotline's own channels. The wake topics are internal: an external waker uses the
+namespace webhook (MAIL-10) and finds stuck boxes with `GET /agents?wake=stuck`, and subscribes to
+nothing. *(not planned)* The topics `send` and `task.<caller>` (MAIL-11, MAIL-12) would have been
+channels of the same form.
 
 **MAIL-20.** A send to a configured agent publishes no wake: such an agent is always
-reachable through its backend. *(proposed)* Its task's changes are published on `task.<caller>`
-like any other's, for whoever watches.
+reachable through its backend. *(not planned)* Its task's changes are not published on
+`task.<caller>` (MAIL-12); a watcher uses A2A SSE (A2A-10, A2A-11).
 
-**MAIL-13.** *(proposed)* Both topics are best effort: pub/sub keeps nothing, so a message published
+**MAIL-13.** *(not planned)* With MAIL-11 and MAIL-12 not planned, nothing relies on this. Both
+topics are best effort: pub/sub keeps nothing, so a message published
 while no Hotline listens is lost. The HTTP routes and the A2A methods are the reliable doors.
 
 ## Transports

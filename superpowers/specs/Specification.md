@@ -38,7 +38,7 @@ artifacts.
 | [A2A](a2a.md) | A2A | Protocol version, Agent Cards, namespaced JSON-RPC endpoints and methods, blocking, streaming, push notifications, the Mail extension, the Responses binding, error codes |
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
 | [Members](members.md) | MBR | Agents that join Hotline's pool themselves: registration, joining before the harness, labels, accept lists, tokens, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
-| [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events, mail in and out over the bus |
+| [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events; outside apps send through A2A, not the bus |
 | [Tenants](tenants.md) | TNT | The tenant a caller names per request as the boundary: per-tenant directory, mail, tasks and cards that declare it (built); accept lists (built) |
 | [Responses binding](responses-binding.md) | RSB | Hotline's custom A2A binding over the OpenAI Responses API: routes, request and response shapes, states, approvals, streaming, listing, errors |
 
