@@ -703,3 +703,36 @@ are `member`, `member_key` and `members.message_ttl` there.
 
 Deeper questions stay open on purpose. The agent flow collects them as the sub-issues are specced,
 planned and built (each turn's open questions), so they are answered when the work reaches them.
+
+## Decisions since
+
+- **12-09, #16, MAIL-21:** the `lapse:` timer fires 1 second after the presence expires, so the
+  store has dropped the presence key by then (`LAPSE_MARGIN`).
+
+## Open questions for Dr K
+
+- **#16, wake auth (MAIL-17, MAIL-18).** The claim and redrive routes take no member token (the
+  waker, e.g. n8n, is not the member), and the wake event carries `member_key` (MAIL-7). So any
+  caller the gateway admits to a tenant can claim a member's wake or redrive it. Today that is
+  accepted until the auth epic (#50). Option: a separate waker secret for claim now.
+  - The risk (final review, 12-09): (a) a claim suppresses a wake, hiding the box for one
+    `stuck_after`; (b) a redrive repeats at will while the agent is absent, each one a wake event
+    plus a webhook POST, with no rate limit, so it can start runner jobs or flood the webhook. No
+    token, message text, webhook URL or webhook header leaks.
+  - Cheapest guard: `409` on a redrive of a `pending` or `claimed` wake younger than
+    `stuck_after`. Not built.
+- **#18, Q1: a self-registered session cannot answer as itself (MBR-8).** Its MCP connection opens
+  before the hook registers it, so its `send_message` goes out as `anonymous` (or what its config
+  says) and the sender's task waits until `answer_timeout`. The runner path (a joined member, with
+  `mcp.json` headers) works. Options: (a) `CLAUDE_ENV_FILE` exports the member's variables and the
+  session answers with `hotline member send` from Bash; (b) a `headersHelper` finds the state file
+  through `CLAUDE_CODE_SESSION_ID`; (c) #19's `Hotline-Agent: claude:<session_id>`, resolved by
+  the hub. Which, and in which issue? Self-registration stays in (it receives mail); the spec
+  says its answer goes out as the connection's caller.
+- **#18, Q5: a tool call over 5 minutes fires no hook (MBR-8).** A joined runner's presence
+  lapses and a wake goes out for a live session. Options: a heartbeat loop in the runner's job, or
+  a longer TTL for joined members. Today it is a "Later" note.
+- **#18, Q12: harness facts for talent-show `kubed-harness`.** `session_title` appears only on
+  `SessionStart` and `UserPromptSubmit`, and only for a custom title; `CLAUDE_CODE_SESSION_ID` is
+  in a hook's environment. Verified by a live `claude -p` (2.1.332). Add them there in a separate
+  change?

@@ -103,7 +103,7 @@ live presence and no wake state (MAIL-8), Hotline at once publishes a wake event
 POSTs it to `wake.webhook`. The same happens when a
 member's presence ends, by `leave` or by its TTL lapsing, while mail waits in its box. A lapse is
 noticed by a one-shot timer `lapse:<member_key>` that each join and heartbeat schedules again for
-the new expiry (MAIL-16). The event:
+1 second after the new expiry (MAIL-16). The event:
 
 ```json
 {"tenant": "default", "member_key": "mbr_…", "agent": "selenium-flow/code-245",

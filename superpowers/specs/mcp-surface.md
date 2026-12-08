@@ -161,7 +161,9 @@ both.
 ignored. Each item is `[<alias>=]<selector>`, where the selector is an address
 (`selenium-flow/code-245`), a bare name (`default/<name>`, MAIL-2), a glob or a label test.
 Without it the selection is every configured agent in the request's tenant (TNT-4); any item,
-`*/*` included, reaches the members as well. It is matched on every `tools/list` and `tools/call`
+`*/*` included, reaches the members as well. With no selection `list_agents` and `GET /agents` still list
+the members, but the `agents` mode lists tools for the configured agents only. The members are
+read from the store on every call; there is no cache. It is matched on every `tools/list` and `tools/call`
 against the configured agents, whatever their `enabled` flag, and against the members, whatever
 their presence. An exact item is matched against every name with a box (MAIL-4) too: mail to an
 absent member waits, so its tool stays listed while it's offline. A glob or a label never selects

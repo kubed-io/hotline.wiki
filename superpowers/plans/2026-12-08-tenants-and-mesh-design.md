@@ -160,3 +160,28 @@ wait on it.
   express it per agent; a central policy can follow if the per-agent form proves clumsy.
 - Listing tenants, and tenant administration.
 - Verified identities, which are #50's.
+
+## Decisions since
+
+- **12-09, #61, TNT-13 / MBR-23:** `accepts` is a string in config (CFG-8); a YAML list is
+  "Later". `--accepts` may repeat, the values joined with `,`.
+- **12-08, #59, MCP-23:** the members are read from the store on every call; there is no roster
+  cache yet ("Later").
+
+## Open questions for Dr K
+
+- **#61, labels in accept lists (TNT-12, MBR-23).** Labels count only for a member bound by key
+  and token (`Caller.bound`); a self-asserted `Hotline-Agent` gets no labels, though its address
+  still matches name and glob items. It overrides the plan's reading, so group-based lists cannot
+  be self-granted. Confirm.
+- **#60, `Hotline-Agent` is self-asserted (MCP-2).** `Hotline-Agent: ops/bob` with no key reads,
+  lists and cancels member bob's tasks and can answer mail sent to bob; only bob's box is
+  protected. Deployment.md warns. Real identity is the auth epic (#50).
+- **#60, reserved names.** Should `default/anonymous` and `default/a2a` be reserved, so a member
+  cannot join as one and share every unnamed caller's tasks and pairs? Today the pair key already
+  allows it. Left for #50.
+- **#60, `HOTLINE_AGENT` for stdio.** Should stdio get it beside `HOTLINE_TENANT`, so a stdio
+  caller can name itself? Today it is always `default/anonymous`.
+- **Hygiene: the in-cluster Redis service name in committed plans.** Four plans under
+  `docs/superpowers/plans/` (#60's among them) name the homelab Redis service in their test
+  commands, in a public repo. Sweep them to a placeholder (`<redis-host>`) in a separate change?
