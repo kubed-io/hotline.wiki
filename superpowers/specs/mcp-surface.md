@@ -32,7 +32,7 @@ request's values, header beating query parameter:
 
 | Header | Query | Values | Default |
 |---|---|---|---|
-| `Hotline-Agent` | `agent` | a slug, *(proposed)* `<namespace>/<name>`, or a session's `member_id` (MBR-1) | `anonymous` |
+| `Hotline-Agent` | `agent` | a name or `<namespace>/<name>`, each a slug (a bare name is `default/<name>`, MAIL-2), or *(proposed)* a session's `member_id` (MBR-10) | `anonymous`, which is `default/anonymous` |
 | `Hotline-Tenant` | `tenant` | a slug (TNT-2) | `default` |
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
@@ -47,10 +47,15 @@ selection come from the carry (`hotline-carried-tools`, `hotline-carried-agents`
 `?tools=agents&agents=…` survives path A (MCP-16).
 
 **MCP-2.** `Hotline-Agent` is the caller: tasks, contexts and listings are scoped to
-it. It is never a tool argument. It is self-asserted, and every caller without it is `anonymous`,
-one shared identity. A connection with `Hotline-Member-Key` and `Hotline-Member-Token` that
+it. It is never a tool argument. The caller is an address, so `alice` and `default/alice` are one
+caller and `cluster/cluster-15` is its own. It is self-asserted, and every caller without it is
+`anonymous`, one shared identity. A connection with `Hotline-Member-Key` and `Hotline-Member-Token` that
 resolve to a member has that member's address as its caller instead, whatever `Hotline-Agent`
 says; a raw `Hotline-Carried-Member` never does. The address comes only from the key and token.
+A self-asserted address that names a member is the same caller as that member's own address, but
+it never takes the member's mail (`check_inbox` reads the key and token only). The member routes
+(`/members/...`) never read `Hotline-Agent` or `?agent=`: the member is its key and token, and a
+header sent there is ignored, not refused.
 A deployment that needs callers kept apart has its gateway set it on every request from a
 verified token claim and drop the client's: a request with no header names its caller with
 `?agent=`, so a gateway that sets the header only on some routes strips `agent` from the query on
@@ -278,7 +283,7 @@ replaces `agent://`, which kubed-mcp's PLUG-72 reserves for plugins. Its URLs ar
 caller's task record without `backend_state`, and not found for any other caller.
 
 **MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
-caller's mode, and name the caller's identity (from `request_values()`) and its mode's tools:
+caller's mode, and name the caller's identity (from `request_values()`, shown with `display`) and its mode's tools:
 `list_agents` and `send_message` in the `directory` mode. A connection with member headers gets no
 "You are …" sentence, because a tool call resolves the member and the handshake can't. In the `off`
 mode they say only that Hotline is driven by a plugin. In the `agents` mode they say that each tool

@@ -19,8 +19,8 @@ agent's card. This page says what works for each MCP client today; each guide ha
 - The resources `task://{task_id}` and `card://{namespace}/{name}`.
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
   `Hotline-Agents`, each also a query parameter (`tools`, `agents`).
-- A name: `Hotline-Agent` (or `?agent=`) says who is calling. It is self-declared, so a deployment
-  that needs callers kept apart has its gateway set it.
+- A name: `Hotline-Agent` (or `?agent=`) says who is calling, as `name` or `namespace/name`. It is
+  self-declared, so a deployment that needs callers kept apart has its gateway set it.
 
 `list_resources`, `read_resource`, the `Hotline-Resources` switch, the gateway's prefixed tool
 names, and config from a file, the environment or flags are `kubed-mcp`'s, described in the

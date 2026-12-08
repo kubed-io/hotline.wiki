@@ -39,6 +39,9 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 
+`<caller>` is the caller's address, `<namespace>/<name>` (MCP-2): the bare name in a header
+is read as `default/<name>`.
+
 A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
 lives
 `members.message_ttl` after its latest message (MAIL-5).

@@ -87,8 +87,9 @@ hook: it reads the harness's stdin JSON, calls the routes, and prints that harne
 **MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
 `Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
 connection with the key header, and acknowledges what it returns. A message comes back as
-`{id, from, task_id, context_id, text}`. To answer it, call `send_message(to=<its from>, message=…)`
-with no `task_id` (MBR-5): the tool's description, the server instructions and the bundled skill
+`{id, from, task_id, context_id, text}`, where `from` is the sender's address as `display` shows
+it: the bare name in `default`, `namespace/name` elsewhere. To answer it, call
+`send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the tool's description, the server instructions and the bundled skill
 say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker.
 
 ## Joining before the harness
