@@ -11,3 +11,9 @@ The table shows `backends` and `agents` as lists without their entries' fields. 
 [`generated/config.schema.json`](https://github.com/kubed-io/hotline/blob/main/generated/config.schema.json),
 and in
 [`examples/config.yaml`](https://github.com/kubed-io/hotline/blob/main/examples/config.yaml).
+
+An agent's `tenants` is a list of tenant slugs, at least one. Unset, the agent is in every tenant, and
+each tenant has its own tasks and contexts with it. Listed, the agent is carded, listed, selectable,
+sendable and the default agent only in those tenants; anywhere else it is unknown, with the answer an
+unknown agent always gets. A member may take the name of a configured agent in a tenant the agent is
+not in.
