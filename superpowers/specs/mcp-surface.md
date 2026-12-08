@@ -205,7 +205,8 @@ A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 **MCP-24.** The selection is the caller's view in every mode: `list_agents` lists only selected
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
-b. Call list_agents to inspect.` A stale agent-tool name is that text in the `agents` mode and
+b. Call list_agents to inspect.` The list is less any agent whose accepts leave the caller out
+(TNT-13). A stale agent-tool name is that text in the `agents` mode and
 FastMCP's unknown-tool error otherwise. It is scope, not security: the caller sets the header, and
 keeping callers apart is the gateway's (MCP-2).
 
@@ -246,8 +247,8 @@ request is unproven.
 `list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
 of another tenant is unknown.
 
-**MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails
-as MCP-24's unknown agent.
+**MCP-30.** A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails as MCP-24's
+unknown agent. Discovery is unchanged: the refusing agent is still listed to the caller.
 
 ## How a turn reaches the caller
 

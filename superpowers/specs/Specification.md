@@ -20,7 +20,7 @@ Hotline (`kubed-hotline`, package `kubed.hotline`, CLI `hotline`, image `kubed/h
 agent switchboard built on `kubed-mcp`. It serves MCP and A2A 1.0 to callers, and delivers to
 configured agents, through backends (`openai_responses`; `a2a` is *(proposed)*), and to members,
 live harness sessions that join the pool and take their mail, under one address scheme. Mail waits
-while a member is away. *(proposed)* A request names a tenant; inside it a selection and accept
+while a member is away. A request names a tenant; inside it a selection and accept
 lists decide who sees and reaches whom.
 Every agent is normalized into one A2A-shaped model of agents, tasks, contexts, messages and
 artifacts.
@@ -39,7 +39,7 @@ artifacts.
 | [HTTP](http.md) | HTTP | `/health`, `GET /agents`, the OpenAPI document, the Endpoints page |
 | [Members](members.md) | MBR | Agents that join Hotline's pool themselves: registration, joining before the harness, labels, accept lists, tokens, hook endpoints, and the Claude Code, Antigravity and Codex integrations |
 | [Mail](mail.md) | MAIL | Addresses with namespaces, boxes that keep mail for absent agents, wake events, mail in and out over the bus |
-| [Tenants](tenants.md) | TNT | The tenant a caller names per request as the boundary: per-tenant directory, mail, tasks and cards that declare it (built); accept lists (*proposed*) |
+| [Tenants](tenants.md) | TNT | The tenant a caller names per request as the boundary: per-tenant directory, mail, tasks and cards that declare it (built); accept lists (built) |
 | [Responses binding](responses-binding.md) | RSB | Hotline's custom A2A binding over the OpenAI Responses API: routes, request and response shapes, states, approvals, streaming, listing, errors |
 
 An area file avoids the names of the wiki's top-level pages (`Home`, `Architecture`, `Tools`,

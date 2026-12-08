@@ -104,7 +104,8 @@ to `HOTLINE_TENANT`, else `default`: a valid `--tenant` is used as is and `HOTLI
 consulted, while a bad `--tenant`, or a bad `HOTLINE_TENANT` when no `--tenant` is given, is a usage
 error (exit 2). The member joins that one tenant (TNT-7), and a join that names
 a tenant also prints `HOTLINE_TENANT=<tenant>`, and appends it to `--env-file`, so its later
-commands act in that tenant. `--accepts` is MBR-23's.
+commands act in that tenant. `--accepts` is MBR-23's; it may repeat, and the values are joined
+with `,`.
 
 **MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
@@ -163,10 +164,12 @@ session it replaced can no longer read the box: its next hook call gets `403`, a
 that session its name was taken over. Who may join a namespace at all is the gateway's decision, as
 caller identity is (MCP-2).
 
-**MBR-23.** *(proposed)* A member may declare `accepts`, a selection in MCP-23's grammar, at join
-(`--accepts`) or registration (`accepts` in the register body). It is kept in the member's record
-with its labels, and a re-join replaces it. A send to the member from a caller outside it is refused
-as TNT-13 says; without `accepts` the member accepts every caller in its tenant.
+**MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
+or registration (`accepts` in the register body). It is kept in the member's record with its
+labels; a re-join replaces it, a registration's replaces it too, and a heartbeat never changes it.
+Its labels count for other members' accept lists only when it is bound by key and token (TNT-12).
+A send to the member from a caller outside it is refused as TNT-13 says; without `accepts` the
+member accepts every caller in its tenant.
 
 ## Claude Code
 

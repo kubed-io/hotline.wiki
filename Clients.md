@@ -38,7 +38,7 @@ writes `HOTLINE_MEMBER`, `HOTLINE_MEMBER_KEY` and `HOTLINE_MEMBER_TOKEN`:
 
 ```sh
 export HOTLINE_URL=https://hotline.example.com
-hotline member join --name reviewer --label team=docs --env-file member.env
+hotline member join --name reviewer --label team=docs --accepts '*/cluster-*' --env-file member.env
 hotline member take          # print waiting mail as JSON lines, then ack it
 hotline member send agent-b "done"   # an answer is a send; there is no reply
 hotline member leave
