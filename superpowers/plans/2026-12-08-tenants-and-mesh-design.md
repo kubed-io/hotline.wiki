@@ -24,6 +24,13 @@
 > **Overtakes:** in [2026-12-04-mail-and-wake-design](2026-12-04-mail-and-wake-design), §3.1's
 > namespace stays an address part but is not a scope for anything but names. MCP-24's "scope,
 > not security" still holds for the selection: the tenant is the boundary.
+>
+> **Built:** tenants (#58), the selection grammar (#59), `namespace/name` callers (#60) and accept
+> lists (#61). **Proven end to end (#62, 2026-12-09)** on the real worker, through MCP, HTTP and
+> A2A, on both engines: two tenants that share names never see each other's directory, mail or
+> tasks; an A2A client echoes its card's `tenant` in the body; a glob selection follows a renamed
+> member; a `label:` group reaches each other; and an accept list refuses an outsider as it refuses
+> a ghost, while an answer passes.
 
 ## 1. Intent
 
