@@ -48,11 +48,15 @@ request's tenant (MBR-15, MBR-20). Its key, token and box belong to that tenant.
 **TNT-9.** *(proposed)* Who may use a tenant is open until gateway auth has its own epic. After
 that a verified identity is allowed some tenants, and the tenant stays a per-request choice.
 
+**TNT-15.** *(proposed)* Work done for a task runs in that task's tenant: a turn on a worker (the
+tenant travels with the carry, as the caller does), the task's timers, and the events it publishes.
+A worker never takes a tenant from anything but the task.
+
 ## A2A
 
-**TNT-10.** *(proposed)* A card's `supportedInterfaces` entry carries `tenant` when its agent's
-tenant is not `default` (A2A-5). A client echoes that value in the `tenant` field of every request
-it sends to that interface, and omits the field when the card has none.
+**TNT-10.** *(proposed)* A card's `supportedInterfaces` entry carries `tenant` when the card is
+served in a tenant other than `default` (A2A-5). A client echoes that value in the `tenant` field
+of every request it sends to that interface, and omits the field when the card has none.
 
 **TNT-11.** *(proposed)* On a JSON-RPC request the tenant is `params.tenant`. When the same request
 also gives `Hotline-Tenant` or `?tenant=` and the two differ, the request is invalid params

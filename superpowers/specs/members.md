@@ -156,9 +156,9 @@ that session its name was taken over. Who may join a namespace at all is the gat
 caller identity is (MCP-2).
 
 **MBR-23.** *(proposed)* A member may declare `accepts`, a selection in MCP-23's grammar, at join
-(`--accepts`) or registration. It is kept in the member's record with its labels, and a re-join
-replaces it. A send to the member from a caller outside it is refused as TNT-13 says; without
-`accepts` the member accepts every caller in its tenant.
+(`--accepts`) or registration (`accepts` in the register body). It is kept in the member's record
+with its labels, and a re-join replaces it. A send to the member from a caller outside it is refused
+as TNT-13 says; without `accepts` the member accepts every caller in its tenant.
 
 ## Claude Code
 

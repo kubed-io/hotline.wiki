@@ -4,7 +4,7 @@
 > finished, and checked against the A2A specification and its multi-tenancy guide the same day.
 > It is Epic 6, #57. Its requirements are in the spec as *(proposed)*:
 >
-> - the new [Tenants](tenants) area (TNT-1 to TNT-14);
+> - the new [Tenants](tenants) area (TNT-1 to TNT-15);
 > - [MCP surface](mcp-surface): MCP-1's `Hotline-Tenant` row, MCP-2's `namespace/name`, MCP-23's
 >   grammar, and MCP-29 to MCP-31;
 > - [A2A](a2a): A2A-5, A2A-7 and A2A-8 take the tenant;

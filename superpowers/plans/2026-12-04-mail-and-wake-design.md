@@ -19,6 +19,10 @@
 > `github_dispatch`, `redis_queue` and `webhook` backends (§1) become wake events that something
 > outside Hotline answers (§4 here). The outbound `a2a` backend stays.
 >
+> **Extended by [2026-12-08-tenants-and-mesh-design](2026-12-08-tenants-and-mesh-design):** every
+> box, wake, bus topic and task here lives inside an A2A tenant (TNT), and §3.1's namespace says
+> where an agent's name comes from and bounds nothing.
+>
 > **Renamed later the same day (§3.15):** what this design calls a *peer* is a **member** in the
 > spec (`MBR-*`, `hotline member join`, `/members/*`, the `members` config section). This page keeps
 > its original words.
