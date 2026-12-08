@@ -179,15 +179,19 @@ agent selected by any item is selected (OR). Repeating the header or the paramet
 it is OR too. An item with an alias is one exact address and nothing else: no glob, no label, no
 `;`. A label's key and value in an item are percent-decoded, so `%2C` writes a comma and `%3B` a
 semicolon; an escape that cannot be decoded is refused as a bad item. A query is decoded once
-before that, so a literal comma in a value is `%252C` in a hand-written URL, and a space is `%20`
-(raw whitespace in a label item is refused).
+before that, so in a hand-written URL a literal comma in a value is `%252C` and a literal space
+`%2520`; in the header they are `%2C` and `%20`. A `%20` or a `+` in a URL decodes to a raw
+space, and raw whitespace in a label item is refused. Characters outside ASCII are percent-encoded
+UTF-8 (`%E2%82%AC`), and a worker rebuilds the selection from the same text.
 
 An agent has one tool. Two aliases for it, or two exact items that give one tool name (MCP-25),
-are refused; when a glob or a label causes the clash, its agent is named `<namespace>__<name>`
-instead.
+are refused. An agent an exact item gives keeps its tool name, so a member joining never renames
+it; when a glob or a label gives an agent a name that another selected agent or an alias also has,
+that agent is named `<namespace>__<name>` instead.
 
 The selection is checked whole (`Directory.select`) on every `tools/list`, `tools/call` and
-`task://` read whenever one is given, in every mode. A refusal is invalid params (-32602) naming
+`task://` read whenever one is given, in every mode, and by `GET /agents`. `card://` reads one
+card by its address, which involves no tool name, so it does not check a clash. A refusal is invalid params (-32602) naming
 the item, never a tool error:
 - `Hotline-Agents names no agent.`
 - `Hotline-Agents item N '…' must be [alias=]name, [alias=]namespace/name, a glob or
@@ -208,11 +212,12 @@ keeping callers apart is the gateway's (MCP-2).
 **MCP-25.** An agent tool's name is its alias, else its agent's `name`. Both are slugs
 (`[a-z0-9-]`, at most 64 characters, CFG-8), which fit MCP's tool-name characters and OpenAI's
 `^[a-zA-Z0-9_-]{1,64}$`, and can't collide with Hotline's own tools, whose names have underscores.
-When two selected agents share a name and neither has an alias, both are named
-`<namespace>__<name>`, a selected member as much as a configured agent; one that would pass 64
-characters is left out of the listing and logged, naming the agent and asking for an alias. Under
-a selection that leaves an agent out, it is unknown to `send_message` too: an agent is in scope
-only when the selection lists it as a tool.
+When two selected agents share a name and neither has an alias, each that a glob or a label
+gives is named `<namespace>__<name>`, a selected member as much as a configured agent; an agent
+an exact item gives keeps its name, so two exact items sharing one are refused (MCP-23). One that
+would pass 64 characters is left out of the listing and logged, naming the agent and asking for an
+alias. Under a selection that leaves an agent out, it is unknown to `card` and `send_message`
+too: an agent is in scope only when the selection lists it as a tool.
 
 **MCP-26.** An agent tool is `send_message` with `to` bound to its agent's address. Its input schema
 is MCP-8's without `to` (and without `required` when nothing is left in it); its validation is
