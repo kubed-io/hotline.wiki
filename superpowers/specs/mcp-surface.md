@@ -197,8 +197,8 @@ A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
 b. Call list_agents to inspect.` It is scope, not security: the caller sets the header, and keeping
-callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19), `a2a://agents` lists only selected agents,
-and the refusal ends `Read a2a://agents to inspect.`
+callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19),
+`a2a://agents` lists only selected agents, and the refusal ends `Read a2a://agents to inspect.`
 
 **MCP-25.** An agent tool's name is its alias, else its agent's `name`. Both are slugs
 (`[a-z0-9-]`, at most 64 characters, CFG-8), which fit MCP's tool-name characters and OpenAI's
