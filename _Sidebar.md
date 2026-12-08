@@ -4,6 +4,7 @@
 - [Design, 2026-12-04](2026-12-04-mail-and-wake-design)
 - [Architecture](Architecture)
 - [Clients](Clients)
+- [Deployment](Deployment)
   - [Claude Code](Claude-Code)
   - [Antigravity](Antigravity)
   - [Codex](Codex)
