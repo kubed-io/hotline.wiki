@@ -1,8 +1,10 @@
-> **History.** Planned 2026-12-03 from the spec. Revised the same day after the skeleton was built (see `2026-12-03-skeleton.md`): the domain types, the `Backend` interface, discovery and the registry exist, so this plan now fills the three `NotImplementedError` blanks of `OpenAIResponsesBackend` and adds what they need. Revised 2026-12-04 for the backends/agents split and the research corrections of OpenAI's API reference and n8n's source, citing `2026-12-04-mail-and-wake-design.md` §3.12: a backend method now receives the agent resolved against its backend entry (BCK-27), and the plan adds `conversations_url` (BCK-4), the extra stream events and keepalives (BCK-5), the approval `reason` field (BCK-10), and n8n's channel limits (BCK-29). **Replaced 2026-12-04** by the hotline repo's `docs/superpowers/plans/2026-12-04-responses-adapter.md` (PR #29). That plan carries Tasks 1–10 over with #5's patches and adds the `Group` port. Read it beside this one.
+> **History.** Planned 2026-12-03 from the spec. Revised the same day after the skeleton was built (see `2026-12-03-skeleton.md`): the domain types, the `Backend` interface, discovery and the registry exist, so this plan now fills the three `NotImplementedError` blanks of `OpenAIResponsesBackend` and adds what they need. Revised 2026-12-04 for the backends/agents split and the research corrections of OpenAI's API reference and n8n's source, citing `2026-12-04-mail-and-wake-design.md` §3.12: a backend method now receives the agent resolved against its backend entry (BCK-27), and the plan adds `conversations_url` (BCK-4), the extra stream events and keepalives (BCK-5), the approval `reason` field (BCK-10), and n8n's channel limits (BCK-29). **Replaced 2026-12-04** by the hotline repo's `docs/superpowers/plans/2026-12-04-responses-adapter.md` (PR #29). That plan carries Tasks 1–10 over with #5's patches and adds the `Group` port. Read it, not this one.
+>
+> **SHIPPED** as kubed-io/hotline#5, in PR #37 (Epic 1), through the repo's plan. Its requirements
+> are BCK-2 to BCK-19, BCK-27 and BCK-29 in [the spec](Specification). **Do not execute: this plan
+> is history.**
 
 # OpenAI Responses Adapter Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use skill://superpowers/subagent-driven-development/SKILL.md (recommended) or skill://superpowers/executing-plans/SKILL.md to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One brand-agnostic `openai_responses` backend that turns a message or an approval answer into a `TurnResult`, against n8n Agents and OpenAI alike, chosen by per-agent settings.
 
@@ -79,7 +81,6 @@ from kubed.hotline.domain import TextPart, agent_message, new_id, utc_now
 pytestmark = pytest.mark.unit
 
 TIMESTAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z"
-
 
 def test_utc_now_is_iso_8601_ending_in_z() -> None:
     assert re.fullmatch(TIMESTAMP, utc_now())
