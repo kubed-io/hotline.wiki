@@ -185,6 +185,7 @@ curl -X DELETE "$URL/members/{member_key}"
 Refreshes a member's presence, and may change its title, status or binding.
 
 The body may be empty. A lapsed presence is revived while the record lives.
+The token is checked before the body.
 
 ```sh
 curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'

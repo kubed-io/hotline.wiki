@@ -29,7 +29,9 @@ name it joined with, and keeps it: a title never renames it. Any other member's 
 the one it gives; else the one it already has in that namespace; else a slug from the session's
 title; else `<harness>-<namespace>-<4 hex digits of the key>`. A derived name that is taken gets the
 next four hex digits of the key appended. An explicit alias that is held is `409`. The name is
-unique in its namespace (MAIL-1) and changeable.
+unique in its namespace (MAIL-1) and changeable. Two registrations of one session at once, with
+different aliases, leave the name its record ends with held: a rename releases its old name only
+while no later registration has claimed it.
 
 **MBR-2.** A member has two stored values: its presence and its record. The presence is kept with
 a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats refresh; a join's first
@@ -51,8 +53,9 @@ heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` hea
 joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
 that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
 `DELETE` is idempotent. The mail routes answer with `Cache-Control: no-store`, refusals included,
-and take the token as the other routes do. A bad body is `400` (checked before the token), a wrong
-or superseded token or a member that left is `403`, an unknown member is `404`, and a store
+and take the token as the other routes do. A bad body is `400` (checked before the token, except
+on a heartbeat, which checks the token first), a wrong or superseded token or a member that left is
+`403`, an unknown member is `404`, and a store
 failure is `503`. A send is refused as the `REFUSALS` table says, plus an unknown agent as `404`
 `unknown_agent`. A
 `member_key` that is not `mbr_` plus 32 hex digits is `404`, as an unknown one is, and a store
@@ -95,7 +98,7 @@ token, a URL, a header or a server's body; input that is not a JSON object with 
 no Redis store it is silent. A subagent's hook (the input carries `agent_id`) does nothing: its
 session's mail reaches the main agent only. Over HTTP each call to Hotline is bounded to 2 seconds
 (1 for the leave), so an event takes at most its calls (a heartbeat, a registration, a take and an
-ack, and up to three `git` lookups of 5 seconds each on a registration); straight to a store
+ack, and `git` lookups of 5 seconds in all on a registration); straight to a store
 (`STORE_ENGINE`) no call has its own bound and the whole pass is bounded to 8 seconds. A pass that
 finds Hotline away (unreachable over HTTP, a store that is down, or the 8 seconds spent) makes the
 session's hooks call nothing for the next 60 seconds. Over HTTP a hook imports neither FastMCP nor
@@ -127,7 +130,11 @@ with `,`.
 **MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
 `member_id` is bound to a joined member is `409`, so the job's token keeps working and its `leave`
-still ends the presence. The `SessionStart` hook finds `HOTLINE_MEMBER` in its environment and
+still ends the presence. A joined member that has left binds its `member_id` no longer: the
+session's register makes a member of its own. The id is bound once the joined member's record
+carries it, so a register that lands between a bind's claim and its write is not refused: the
+session becomes a member of its own beside the joined one, which keeps its name and token. A
+session's hooks bind or register, never both (MBR-8). The `SessionStart` hook finds `HOTLINE_MEMBER` in its environment and
 sends that `member_id` (MBR-8); the session's hooks then heartbeat and take mail as the member.
 The session's MCP connection answers as the member when its config carries the member's headers
 (`examples/claude-code/mcp.json`).
@@ -146,7 +153,10 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 **MBR-19.** `hotline member` and `hotline hook` reach Hotline at
 `HOTLINE_URL`, and in the tenant `HOTLINE_TENANT` names (`default` when unset).
 `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: a credential for the gateway,
-which decides who may reach Hotline (MCP-2). With no `HOTLINE_URL` and a Redis
+which decides who may reach Hotline (MCP-2). A `401` says to set `HOTLINE_TOKEN`. A `403` or `404`
+whose body is not a Hotline route's `{error, detail}` is the gateway's, or a wrong `HOTLINE_URL`'s,
+and says so: never that the member's token is not current or that there is no such member. In
+direct mode a store that can't be reached says so, apart from a busy one. With no `HOTLINE_URL` and a Redis
 store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
 deployment needs no HTTP server; a memory store is refused, as its members would die with the
 process. Direct mode refuses any send that needs Docket: new mail, or a message to a configured
