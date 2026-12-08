@@ -62,7 +62,9 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 configured agent fails the load.
 
 **CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
-`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*:
+`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*,
+except `bus_ingress`, which is *(not planned)*: outside apps send through A2A over HTTP, never
+the bus (MAIL-11):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -70,7 +72,7 @@ configured agent fails the load.
 | `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
 | `answer_timeout` | `int`, seconds, `> 0`, `< hub.task_ttl` | `3600` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` |
 | `message_ttl` | `int`, seconds, `> 0` | `43200` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
-| `bus_ingress` *(proposed)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
+| `bus_ingress` *(not planned)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
