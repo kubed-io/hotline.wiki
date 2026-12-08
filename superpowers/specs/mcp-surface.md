@@ -22,7 +22,7 @@ instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, throug
   one tool, `agy-ide`, that sends to the Antigravity session joined under that name.
 - A client sends `Hotline-Tenant: work` and sees only the `work` tenant's agents, mail
   and tasks; with no header it is in `default`.
-- *(proposed)* A session in `cluster` sends `Hotline-Agents: */actions-*,label:team=party` and its
+- A session in `cluster` sends `Hotline-Agents: */actions-*,label:team=party` and its
   directory is every `actions-*` agent and every agent labelled `team=party`.
 
 ## Request values
@@ -157,37 +157,42 @@ both.
 
 **MCP-23.** `Hotline-Agents` (or `?agents=`) is a comma-separated list, spaces around items
 ignored. Each item is `[<alias>=]<selector>`, where the selector is an address
-(`selenium-flow/code-245`), a bare name (`default/<name>`, MAIL-2) or `<namespace>/*` (every agent
-in that namespace). Without it the selection is every agent (*(proposed)* in the request's tenant,
-TNT-4). It is matched on every `tools/list` and `tools/call` against the
-configured agents, whatever their `enabled` flag. *(proposed)* It is matched against every name
-with a box (MAIL-4) too, whatever its presence: mail to an absent member waits, so its tool stays
-listed while it's offline. An item that matches nothing adds nothing. Empty items (`a,,b`) are
+(`selenium-flow/code-245`), a bare name (`default/<name>`, MAIL-2), a glob or a label test.
+Without it the selection is every configured agent in the request's tenant (TNT-4); any item,
+`*/*` included, reaches the members as well. It is matched on every `tools/list` and `tools/call`
+against the configured agents, whatever their `enabled` flag, and against the members, whatever
+their presence. An exact item is matched against every name with a box (MAIL-4) too: mail to an
+absent member waits, so its tool stays listed while it's offline. A glob or a label never selects
+an open name nobody holds. An item that matches nothing adds nothing. Empty items (`a,,b`) are
 skipped, and the rest are named by position (`item 2`), quoted only when the text is safe to quote.
-An agent has one tool: two aliases for it, or two items that give one tool name (MCP-25), are
-refused.
 
-*(proposed)* A selector may also be:
+A selector may also be:
 - a glob, where `*` matches any run of slug characters in either part: `cluster/cluster-*`,
-  `*/cluster-*`, `*/reviewer`; `<namespace>/*` is the existing special case;
-- `label:KEY=VALUE`, an agent whose label has that value, or `label:KEY`, one that has the key
-  (MBR-18); the `label:` prefix keeps it apart from `alias=address`.
+  `*/cluster-*`, `*/reviewer`; a bare glob is in `default` (`*` is `default/*`), and every agent
+  is `*/*`. A name is never decoded;
+- `label:KEY=VALUE`, an agent whose label has that value, or `label:KEY`, one that has the key;
+  the key and the value follow MBR-18, and the `label:` prefix keeps it apart from
+  `alias=address`.
 
-*(proposed)* An item may join conditions with `;`, and all must hold (AND):
-`*/cluster-*;label:team=party`. An agent selected by any item is selected (OR). Repeating the header
-or the parameter adds items, so it is OR too. An item with an alias is one exact address and nothing
-else: no glob, no label, no `;`. A label's key and value in an item are percent-decoded, so `%2C`
-writes a comma and `%3B` a semicolon; an escape that cannot be decoded is refused as a bad item.
+An item may join conditions with `;`, and all must hold (AND): `*/cluster-*;label:team=party`. An
+agent selected by any item is selected (OR). Repeating the header or the parameter adds items, so
+it is OR too. An item with an alias is one exact address and nothing else: no glob, no label, no
+`;`. A label's key and value in an item are percent-decoded, so `%2C` writes a comma and `%3B` a
+semicolon; an escape that cannot be decoded is refused as a bad item. A query is decoded once
+before that, so a literal comma in a value is `%252C` in a hand-written URL, and a space is `%20`
+(raw whitespace in a label item is refused).
+
+An agent has one tool. Two aliases for it, or two exact items that give one tool name (MCP-25),
+are refused; when a glob or a label causes the clash, its agent is named `<namespace>__<name>`
+instead.
 
 The selection is checked whole (`Directory.select`) on every `tools/list`, `tools/call` and
 `task://` read whenever one is given, in every mode. A refusal is invalid params (-32602) naming
 the item, never a tool error:
 - `Hotline-Agents names no agent.`
-- `Hotline-Agents item N '…' must be [alias=]name, [alias=]namespace/name or namespace/*.`
-  *(proposed)* It becomes `Hotline-Agents item N '…' must be [alias=]name, [alias=]namespace/name,
-  a glob or label:KEY[=VALUE], joined with ';'.`
-- `Hotline-Agents item N '…' can't give an alias to namespace/*.` *(proposed)* It becomes
-  `Hotline-Agents item N '…' can't give an alias to a glob, a label or a ';' condition.`
+- `Hotline-Agents item N '…' must be [alias=]name, [alias=]namespace/name, a glob or
+  label:KEY[=VALUE], joined with ';'.`
+- `Hotline-Agents item N '…' can't give an alias to a glob, a label or a ';' condition.`
 - `Hotline-Agents item N '…' names 'ns/name' again as 'b'; it is 'a' already.`
 - `Hotline-Agents item N '…' gives the tool name 'x', which item M '…' gives too.`
 
@@ -204,19 +209,20 @@ keeping callers apart is the gateway's (MCP-2).
 (`[a-z0-9-]`, at most 64 characters, CFG-8), which fit MCP's tool-name characters and OpenAI's
 `^[a-zA-Z0-9_-]{1,64}$`, and can't collide with Hotline's own tools, whose names have underscores.
 When two selected agents share a name and neither has an alias, both are named
-`<namespace>__<name>`; one that would pass 64 characters is left out of the listing and logged,
-naming the agent and asking for an alias. Under a selection that leaves an agent out, it is
-unknown to `send_message` too: an agent is in scope only when the selection lists it as a tool.
+`<namespace>__<name>`, a selected member as much as a configured agent; one that would pass 64
+characters is left out of the listing and logged, naming the agent and asking for an alias. Under
+a selection that leaves an agent out, it is unknown to `send_message` too: an agent is in scope
+only when the selection lists it as a tool.
 
 **MCP-26.** An agent tool is `send_message` with `to` bound to its agent's address. Its input schema
 is MCP-8's without `to` (and without `required` when nothing is left in it); its validation is
 MCP-9's, its output MCP-11's, its annotations `send_message`'s (MCP-6), and it runs on both paths
 with the same tasks, progress and cancel (MCP-12 to MCP-17). Its `title` is the agent's `title`. Its
 description is the agent's card `description`, then `Skills: <the card's skill names>.` when it has
-configured skills (the default skill doesn't count), then `Sends a message to <address> through
-Hotline; pass context_id to continue a conversation.`, cut to 1024 characters, the description first
-so the last lines survive. A call that passes `to` is refused: `<tool> sends only to its own agent;
-it takes no 'to'.`
+configured skills (neither the default skill nor a member's `mail` skill counts), then `Sends a
+message to <address> through Hotline; pass context_id to continue a conversation.`, cut to 1024
+characters, the description first so the last lines survive. A call that passes `to` is refused:
+`<tool> sends only to its own agent; it takes no 'to'.`
 
 **MCP-27.** The visibility middleware makes each agent tool on `tools/list` by copying
 `send_message`'s registered `Tool` with its name, title, description and input schema changed. On

@@ -121,7 +121,7 @@ characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter o
 value of at most 256 characters. They are shown in `GET /agents`, `list_agents` and as `labels` in
 the card's Mail extension `params` (A2A-19), and they are never credentials. They are not A2A
 `tags`, which belong to skills. `GET /agents` filters on them
-(HTTP-2).
+(HTTP-2), and a selection's `label:` items match them (MCP-23).
 
 **MBR-19.** `hotline member` (built) and `hotline hook` (*proposed*) reach Hotline at
 `HOTLINE_URL`, and in the tenant `HOTLINE_TENANT` names (`default` when unset).
