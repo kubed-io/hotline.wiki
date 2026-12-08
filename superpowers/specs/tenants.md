@@ -88,3 +88,12 @@ agents that accept the caller. On A2A the refusal is the route's `404` (`No such
 **TNT-14.** An answer always passes (MAIL-3, MBR-5): the recipient opened the
 conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
 honest agents apart, not hostile ones; with verified identities (TNT-9) it checks them.
+
+## Sources
+
+- `AgentInterface.tenant` and the request messages' `tenant`:
+  https://github.com/a2aproject/A2A/blob/main/specification/a2a.proto
+- The client echoes the interface's tenant (8.3.2, rule 4):
+  https://a2a-protocol.org/latest/specification/#832-client-protocol-selection
+- Multi-tenancy guide: https://a2a-protocol.org/latest/topics/multi-tenancy/
+- Cards are not for tenant discovery: https://github.com/a2aproject/A2A/issues/1273

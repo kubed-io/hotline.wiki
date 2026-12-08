@@ -3,6 +3,7 @@
 - [Design, 2026-12-03](2026-12-03-hotline-design)
 - [Design, 2026-12-04](2026-12-04-mail-and-wake-design)
 - [Design, 2026-12-08, tenants](2026-12-08-tenants-and-mesh-design)
+- [Design, 2026-12-09, agent cards](2026-12-09-agent-cards-design)
 - [Architecture](Architecture)
 - [Clients](Clients)
 - [Deployment](Deployment)
