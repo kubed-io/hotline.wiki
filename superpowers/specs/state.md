@@ -122,7 +122,9 @@ other sees its state. A cancel writes `status_message` `cancelled by the caller`
 execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel landing during
 accept, the listen setup or the claim's write) ends its task `cancelled` the same way, through a
 shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
-cleanup. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
+cleanup. A send on either path cancelled after it claimed its conversation and before its task
+was written writes the task ended the same way, shielded, so the conversation takes the next
+message at once; only a sender that dies there holds it, until the claim lapses (10 seconds). A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
 
