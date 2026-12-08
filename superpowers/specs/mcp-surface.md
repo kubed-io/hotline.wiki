@@ -60,7 +60,9 @@ gateway set it on every request from a verified token claim and drop the client'
 header names its caller with `?agent=`, so a gateway that sets the header only on some routes strips
 `agent` from the query on the rest. A client that wants its own mail pair and tasks sets
 `Hotline-Agent` (or `?agent=`). *(proposed)* A hook sends its session's name in its repository's
-namespace (MCP-1).
+namespace (MCP-1). The built `hotline hook claude` (MBR-8) sends nothing on the MCP connection, so
+a self-registered session still answers as its connection's caller; how it should identify itself
+is open (MBR-8).
 
 ## Tools and visibility
 

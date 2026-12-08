@@ -83,8 +83,20 @@ token or a member that left is refused. Without them the caller is self-asserted
 send answers the same way. `POST /members/{member_key}/send` and `hotline member send TO TEXT` (`-`
 reads the text from stdin) do it.
 
-**MBR-6.** *(proposed)* `hotline hook <harness> <event>`, shipped in the package, is every command
+**MBR-6.** `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
+Built for `claude` (MBR-8); `agy` and `codex` are *(proposed)* (MBR-12, MBR-14). `hotline hook claude
+SessionStart|UserPromptSubmit|PostToolBatch|Stop|SessionEnd` is exit `1` for an unknown harness,
+event or argument count, and exit `0` for everything else, whatever happens: never `2`, which would
+block a `Stop` or a prompt. When it fails, stdout is empty and stderr has one line,
+`hotline hook: <fixed text>`, that names an unexpected error by its type only and never holds a
+token, a URL, a header or a server's body; input that is not a JSON object with a `session_id`
+(letters, digits, `.`, `_` and `-`, at most 128) is exit `0` with that line. With no `HOTLINE_URL` and
+no Redis store it is silent. A subagent's hook (the input carries `agent_id`) does nothing: its
+session's mail reaches the main agent only. Each call to Hotline is bounded to 2 seconds (1 for the
+leave), and the whole pass to 8; a call that finds Hotline unreachable makes the session's hooks
+call nothing for the next 60 seconds. A hook imports neither FastMCP nor the hub's HTTP app, as it
+runs on every tool batch.
 
 **MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
 `Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
@@ -112,8 +124,10 @@ with `,`.
 **MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
 `member_id` is bound to a joined member is `409`, so the job's token keeps working and its `leave`
-still ends the presence. *(proposed)* The `SessionStart` hook finds `HOTLINE_MEMBER` in its environment and
-sends that `member_id` (MBR-8); the session's hooks then heartbeat, take mail and send as the member.
+still ends the presence. The `SessionStart` hook finds `HOTLINE_MEMBER` in its environment and
+sends that `member_id` (MBR-8); the session's hooks then heartbeat and take mail as the member.
+The session's MCP connection answers as the member when its config carries the member's headers
+(`examples/claude-code/mcp.json`).
 
 **MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
@@ -126,7 +140,7 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 `tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2), and a selection's `label:` items match them (MCP-23).
 
-**MBR-19.** `hotline member` (built) and `hotline hook` (*proposed*) reach Hotline at
+**MBR-19.** `hotline member` and `hotline hook` reach Hotline at
 `HOTLINE_URL`, and in the tenant `HOTLINE_TENANT` names (`default` when unset).
 `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: a credential for the gateway,
 which decides who may reach Hotline (MCP-2). With no `HOTLINE_URL` and a Redis
@@ -148,8 +162,13 @@ box belong to that tenant (TNT-7), and a name is unique within its namespace in 
 `member_key` is opaque, minted once and kept for the member's whole record; every
 `/members/{member_key}` route and every `hotline` hook uses it, so a rename never breaks a hook.
 `member join` writes `HOTLINE_MEMBER_KEY` and `HOTLINE_MEMBER_TOKEN` beside `HOTLINE_MEMBER`; a hook
-of a member that registered itself keeps them *(proposed)* in a file of its own for the session
-(MBR-6). With
+of a member that registered itself keeps them in a file of its own for the session: a hook's state
+file, `$XDG_STATE_HOME/hotline/hooks/claude/<session_id>.json` (else
+`~/.local/state/hotline/hooks/claude/<session_id>.json`), in a `0700` directory, mode `0600`, opened
+never through a symlink and written whole. It holds the tenant, the address, the key and token, the
+title, and the hook's own bookkeeping (the last heartbeat, the quiet minute, the mail owed an ack);
+a joined member's token is never in it, since the environment has it. The file is deleted when the
+session ends. With
 `--env-file`, the key and token go to the file and never to stdout, which prints `HOTLINE_MEMBER`
 only; without it they print to stdout. The file is opened before the join and never through a
 symlink; one with group or other permission bits is tightened to `0600`, even when the join is then
@@ -163,7 +182,9 @@ second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `membe
 unknown, expired or malformed is `404`. A name held by a configured agent can't be joined or
 registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a new token, so the
 session it replaced can no longer read the box: its next hook call gets `403`, and the hook tells
-that session its name was taken over. Who may join a namespace at all is the gateway's decision, as
+that session once, in its context (`LOST`: it no longer holds the name, or the member left), then
+makes no call again in that session. A self-registered session that gets `403` registers again instead,
+and is told only when its address changed. Who may join a namespace at all is the gateway's decision, as
 caller identity is (MCP-2).
 
 **MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
@@ -175,12 +196,43 @@ member accepts every caller in its tenant.
 
 ## Claude Code
 
-**MBR-8.** *(proposed)* Hooks: `SessionStart` registers, reading `session_id` and
-`session_title` from the input, and may return `sessionTitle` (honoured on startup, resume and
-fork); `UserPromptSubmit` and `PostToolBatch` take unread mail and return
-`hookSpecificOutput.additionalContext`; `Stop` returns at once when `stop_hook_active`, else takes
-mail and may answer `{decision: "block", reason}` once; `SessionEnd` makes a best-effort
-`DELETE` (SessionEnd hooks share 1.5 seconds).
+**MBR-8.** Hooks, built for Claude Code (2.1.332), each reading `session_id` and, on
+`SessionStart` and `UserPromptSubmit`, `session_title` (set only for a custom title: `--name`,
+`/rename`) from the input:
+
+- `SessionStart` binds or registers. A session with `HOTLINE_MEMBER` is bound to that member (MBR-16),
+  and one without registers itself as `claude:<session_id>` with its title, in its repository's
+  namespace (MAIL-1) and the tenant `HOTLINE_TENANT` names. The address is the title's slug,
+  unprefixed (`--name cluster-15` in the `cluster` repository is `cluster/cluster-15`); no usable
+  title gives MBR-1's `claude-<namespace>-<4 hex digits>`, and a title that is too long or holds a
+  control character falls back to that too. A second session with the same title takes the slug with
+  4 hex digits more. A resumed session keeps its key and name. It prints `You are <address> on
+  Hotline` and any waiting mail as `hookSpecificOutput.additionalContext`, and returns `sessionTitle`
+  (the member's name) only for a joined member whose input has no title.
+- `UserPromptSubmit` and `PostToolBatch` register or bind if the session is not yet a member,
+  heartbeat when 60 seconds have passed (or the title changed: the address stays, MBR-1), take at most
+  10 unread messages and print them as `additionalContext`. A take does not refresh the presence.
+- `Stop` returns at once when `stop_hook_active`, else takes mail and, when there is some, answers
+  `{decision: "block", reason}` once.
+- `SessionEnd` makes a best-effort `DELETE` (SessionEnd hooks share 1.5 seconds; the example settings
+  give it `timeout: 2`) for a self-registered member only, then deletes the state file. It never
+  leaves a joined member: its job's `hotline member leave` does (MBR-17). It prints nothing.
+
+A message is printed and flushed first and acknowledged afterwards (MBR-4); an acknowledgement that
+fails is remembered (the newest 1000 ids), so the retake 30 seconds later is acknowledged without being
+shown again. Hotline does not cut long mail: past Claude Code's 10,000 characters it saves the
+overflow to a file. Hooks never claim a wake (MAIL-17): a join, and the binding's heartbeat, clear
+it (MAIL-7).
+
+A self-registered session answers as its MCP connection's caller, not as itself, until the choice of
+how it identifies itself is made: its connection carries no member headers, so a `send_message` goes
+out self-asserted (MCP-2). A joined member's session answers as the member through
+`examples/claude-code/mcp.json`. After `/clear` a self-registered session may come back with a
+suffixed name, as a second session with the same title would.
+
+**Later.** A long tool call lapses a joined member's presence, as a hook runs only between tool
+batches: the job heartbeating, or a longer `members.ttl` for joined members, would cover it. State
+files of sessions that never ended (a killed pod) are never swept.
 
 **MBR-9.** *(proposed)* `POST /hooks/claude` takes Claude Code's own hook input as the body (it
 can't be customised) and answers hook-output JSON or an empty `204`.

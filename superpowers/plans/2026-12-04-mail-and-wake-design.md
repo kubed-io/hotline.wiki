@@ -29,9 +29,10 @@
 >
 > **Built since:** members (MBR-1 to MBR-3, MBR-15 to MBR-22) and boxes and mail (MAIL-1 to MAIL-6,
 > MAIL-15, and MAIL-16's `expire:` timer), then wakes (#16: MAIL-7 to MAIL-10, MAIL-17, MAIL-18,
-> MAIL-20, MAIL-21 and MAIL-19's wake channels; A2A-19's `params.wake` stays proposed). The bus's `send` and
-> `task.<caller>`, the hooks, the `a2a` backend and the
-> Responses binding are still *(proposed)*.
+> MAIL-20, MAIL-21 and MAIL-19's wake channels; A2A-19's `params.wake` stays proposed). Claude Code's hooks are built
+> (#18: MBR-6, MBR-8, MBR-16's binding, MBR-19's `hotline hook`, MBR-21's key file and MBR-22's
+> notice); Antigravity's and Codex's are not, nor MBR-9's `POST /hooks/claude`. The bus's `send` and
+> `task.<caller>`, the `a2a` backend and the Responses binding are still *(proposed)*.
 >
 > **Overtaken:** by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md` (MAIL-3,
 > MAIL-5, MBR-5): there is no reply, an answer is a send. `undelivered_ttl` is
