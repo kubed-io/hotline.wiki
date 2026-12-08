@@ -41,9 +41,13 @@ Whatever its status, unless `status` says otherwise: what `list_agents`
 returns. Members follow the configured agents; `label` keeps the members with
 every pair. A selection (`Hotline-Agents`, else `agents`) lists the agents it
 names, members included; `label`, `namespace` and `status` filter them
-further. The query is decoded once, so in a URL a literal comma in a label value
-is `%252C` and a literal space `%2520` (`%20` and `+` decode to a raw space,
-which is refused); in the header they are `%2C` and `%20`.
+further. Each member carries its `wake` state, or null. `wake` keeps only the
+boxes in that state, and then also lists the open names nobody holds that
+have one (offline, no labels): their `wake.member_key` is what a waker
+claims and redrives with. The query is decoded once, so in a URL a literal
+comma in a label value is `%252C` and a literal space `%2520` (`%20` and `+`
+decode to a raw space, which is refused); in the header they are `%2C` and
+`%20`.
 
 ```sh
 curl -X GET "$URL/agents"
@@ -416,6 +420,7 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `skills` | list of `kubed__hotline__domain__cards__AgentSkill` | yes |  |
 | `capabilities` | `kubed__hotline__domain__cards__AgentCapabilities` | yes |  |
 | `labels` | map of string | yes | A member's labels: shown, never a credential. Empty for a configured agent. |
+| `wake` | `WakeView` or null | yes | The box's wake state (MAIL-8), with the member_key a waker claims and redrives with; null when it has none. Always null for a configured agent. |
 
 ### ComponentFailed
 
@@ -646,7 +651,7 @@ What a box shows of its wake.
 | `state` | string | yes |  |
 | `since` | string | yes |  |
 | `attempt` | integer | yes |  |
-| `waiting` | integer | yes | Mail waiting in the box since the wake. |
+| `waiting` | integer | yes | The mail in the box when the wake went out, plus the mail sent since: an ack does not lower it. Not the card's top-level `waiting`, which is the mail in the box now. |
 | `by` | string or null | no |  |
 | `ref` | string or null | no |  |
 | `note` | string or null | no |  |
