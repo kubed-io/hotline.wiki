@@ -28,9 +28,8 @@ The distribution, what it depends on, and the image it ships as.
 
 **PKG-5.** Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
 extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket already requires
-`redis`. The range is `kubed-mcp>=0.10,<0.11`, the release with its store, tasks component and
-bus (its STO, TSK and BUS areas). `Inbox` (QUE-4 to QUE-9), which Mail and Members need, comes in a
-later release, and the range moves to it with them.
+`redis`. The range is `kubed-mcp>=0.11,<0.12`: its store, tasks component, bus and `Inbox` (its STO,
+TSK, BUS and QUE areas), which Mail and Members need.
 
 **PKG-6.** The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
 base dependency; `test_packaging` holds the two ranges equal.
@@ -52,6 +51,6 @@ discovers them. Entry points exist only in an installed distribution, so a check
 `scripts/requirements.py` exports from `pyproject.toml`, plus the `telemetry` extra.
 
 **PKG-10.** The image sets `TRANSPORT=http`, `HOST=0.0.0.0` and `PORT=8000`, because a plain
-`hotline` serves stdio, and `--transport http` binds 127.0.0.1 (`kubed-mcp` 0.10's defaults).
+`hotline` serves stdio, and `--transport http` binds 127.0.0.1 (`kubed-mcp`'s defaults).
 Env beats a mounted `config.yaml`, so a `transport` or `server` in the file is shadowed in the
 container: override them with env vars or flags. `test_packaging` holds the three.

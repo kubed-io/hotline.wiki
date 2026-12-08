@@ -20,14 +20,14 @@ fails the load, naming the variable; so does a missing or blank token when `auth
 `none`. Neither the value nor the
 variable's content is logged.
 
-**CFG-3.** *(proposed)* Every URL field of a backend entry (`url`, `approvals_url`,
-`conversations_url`, `card_url`) and a wake webhook's `url` is an `http://` or `https://` URL with
-a host, checked after its placeholders are filled (CFG-16). One with userinfo
-(`user:pass@host`), no scheme, or another scheme fails the load: credentials go in `auth`.
+**CFG-3.** Every URL field of a backend entry (`url`, `approvals_url`, `conversations_url`,
+`card_url`) is an `http://` or `https://` URL with a host, checked after its placeholders are
+filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
+credentials go in `auth`. *(proposed)* A wake webhook's `url` is checked the same way.
 
 ## Sections
 
-**CFG-4.** *(proposed)* The config is composed of `kubed-mcp`'s built-in sections (`server`,
+**CFG-4.** The config is composed of `kubed-mcp`'s built-in sections (`server`,
 `transport`, `telemetry`, `delivery`, `logging`, `store`, `redis`) and Hotline's `hub`, `a2a`,
 `members`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads
 it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memory` | `redis`) picks
@@ -38,7 +38,7 @@ neither.
 `main.components()` includes Hotline's own `TasksComponent`, which wraps kubed-mcp's with
 `concurrency=20` inside `register` and is listed last, so `HotlineVisibility` runs before the
 header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
-`kubed-mcp` 0.10 has no `tasks` section, so there is nothing to subclass.
+`kubed-mcp`'s tasks component has no config section of its own, so there is nothing to subclass.
 
 **CFG-6.** `hub` (`HubSettings`):
 
@@ -62,8 +62,7 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 configured agent fails the load.
 
 **CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
-`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*, for #16
-and #17:
+`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*:
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -76,8 +75,8 @@ and #17:
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
 or below it does not load. The two are independent: the sender waits `answer_timeout` for an
-answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours (a
-per-message age comes with kubed-mcp's `max_age`, quick-mcp#174). Built, a namespace entry is
+answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours
+(*(proposed)* a per-message age, kubed-mcp's `max_age`). Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
 *(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
 max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`
@@ -89,7 +88,7 @@ load.
 
 ## Backends and agents
 
-**CFG-15.** *(proposed)* `backends` is a list of named connections, also settable as JSON in
+**CFG-15.** `backends` is a list of named connections, also settable as JSON in
 `HOTLINE_BACKENDS` or `--backends`. Default `[]`. An entry's `kind` names an installed backend
 (BCK-20), and the entry is validated as that backend's own model (BCK-22), so each kind has its own
 fields and the config's JSON Schema describes every installed kind. A `kind` no installed backend
@@ -138,7 +137,7 @@ entry, which wins:
 | `body` | `dict` | `{}` | Merged into every request body (BCK-3) |
 | `stream` | `bool` | `false` | Consume SSE (BCK-5) |
 
-An `a2a` backend has no `url`; it has `auth` and `timeout` as above, and:
+*(proposed)* An `a2a` backend (the `kagent` entry above) has no `url`; it has `auth` and `timeout` as above, and:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
