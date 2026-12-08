@@ -167,7 +167,7 @@ caller identity is (MCP-2).
 **MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
 or registration (`accepts` in the register body). It is kept in the member's record with its
 labels; a re-join replaces it, a registration's replaces it too, and a heartbeat never changes it.
-Its labels count for other members' accept lists only when it is bound by key and token (TNT-12).
+Its labels count for an accept list only when it is bound by key and token (TNT-12).
 A send to the member from a caller outside it is refused as TNT-13 says; without `accepts` the
 member accepts every caller in its tenant.
 

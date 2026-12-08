@@ -79,10 +79,11 @@ Discovery is the selection's: an agent that refuses a caller is still listed to 
 `list_agents`, the agents mode, `GET /agents`, `card://` and the A2A card.
 
 **TNT-13.** A send from a caller outside the recipient's `accepts` is refused as an unknown agent,
-the answer an agent outside the caller's own selection gets (MCP-24, MCP-30), so the refusal
-reveals nothing. The check precedes every other refusal, an offline or disabled agent included. The
-unknown-agent text lists only the agents that accept the caller. On A2A the refusal is the route's
-`404` (`No such agent.` or `No default agent.`), given after the body is checked.
+the answer an agent outside the caller's own selection gets (MCP-24, MCP-30), so the refusal reveals
+nothing. The check follows only the request's own validation and the agent lookup: it precedes the
+offline check and every refusal about the message or the task. The unknown-agent text lists only the
+agents that accept the caller. On A2A the refusal is the route's `404` (`No such agent.` or
+`No default agent.`), given after the body is checked.
 
 **TNT-14.** An answer always passes (MAIL-3, MBR-5): the recipient opened the
 conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
