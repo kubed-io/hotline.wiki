@@ -172,7 +172,7 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `params` | map of `str` to `str` or `{env: NAME}` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
 | `tenants` | list of slugs, at least one | every tenant | The tenants the agent is in (TNT-5); `[]` fails the load |
-| `accepts` | selection (MCP-23) | every caller | *(proposed)* Who may send to the agent (TNT-12) |
+| `accepts` | string, a selection (MCP-23) | every caller | Who may send to the agent (TNT-12); at most 4096 characters, no alias |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
 same `name`, fail the load, naming the name.

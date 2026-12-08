@@ -55,7 +55,8 @@ aggregates agents.
 **A2A-7.** `POST /agents/{namespace}/{name}/a2a` serves JSON-RPC 2.0 for that agent, and
 `POST /agents/{name}/a2a` for `default/{name}`. `POST /a2a` serves the default agent under A2A-6's
 rule. The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
-routes nothing. An unknown agent is `404`; a disabled agent's endpoint still reads its tasks.
+routes nothing. An unknown agent is `404`, and so is a send its agent's accepts refuse
+(TNT-13); a disabled agent's endpoint still reads its tasks.
 
 **A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a` (`default/a2a`), read as MCP-1
 reads it, under MCP-2's caveat. All unnamed A2A clients are the one caller `a2a`; a client that
