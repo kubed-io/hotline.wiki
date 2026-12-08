@@ -35,11 +35,14 @@ curl -X POST "$URL/a2a" --json '{"jsonrpc":"string","method":"string"}'
 
 ## GET /agents
 
-Every agent's card, filtered by namespace, status and label.
+Every agent's card, filtered by selection, namespace, status and label.
 
 Whatever its status, unless `status` says otherwise: what `list_agents`
 returns. Members follow the configured agents; `label` keeps the members with
-every pair.
+every pair. A selection (`Hotline-Agents`, else `agents`) lists the agents it
+names, members included; `label`, `namespace` and `status` filter them
+further. The query is decoded once, so a comma inside a label value is
+`%252C` in a hand-written URL.
 
 ```sh
 curl -X GET "$URL/agents"
@@ -47,8 +50,8 @@ curl -X GET "$URL/agents"
 
 | Code | Description | Schema |
 | --- | --- | --- |
-| 200 | Every agent's card, filtered by namespace, status and label. | [AgentList](#agentlist) |
-| 400 | A filter's value or the tenant isn't one this route takes. | [Error](#error) |
+| 200 | Every agent's card, filtered by selection, namespace, status and label. | [AgentList](#agentlist) |
+| 400 | A filter's value, the selection or the tenant isn't one this route takes. | [Error](#error) |
 
 ## GET /agents/{namespace}/{name}/.well-known/agent-card.json
 
