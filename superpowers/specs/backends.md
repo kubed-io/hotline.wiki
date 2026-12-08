@@ -13,7 +13,7 @@ kind allows (BCK-22), never a check on the URL or the brand.
 - Someone outside Hotline writes a backend for their own agent protocol, publishes it as its own
   package, and an operator who installs it beside Hotline configures a backend of that kind and
   the agents that use it.
-- An n8n Agent asks for approval of two tool calls in one reply; the caller approves one and
+- An n8n Agent asks for approval of two tool calls in one message; the caller approves one and
   rejects the other, and the agent goes on.
 - An OpenAI agent with an MCP tool that requires approval is approved through the same tool call
   as the n8n one.
@@ -157,7 +157,7 @@ turn with a message naming the setting.
 "reason": …}]`, `reason` only when one was given (the item's own field).
 
 **BCK-11.** Answering an `n8n` approval is `POST <approvals_url>/<path>` with the
-agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a message. The reply is a
+agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a message. The response is a
 full response, mapped by BCK-6, and may carry further approvals.
 
 **BCK-12.** While other inputs stay pending, the task stays `input_required` with the
@@ -246,7 +246,7 @@ one the answer carries. `returnImmediately` keeps a long turn from holding one r
 `timeout`; a server that ignores it answers when the turn is done, which is the same turn.
 
 **BCK-26.** *(proposed)* The answer is a `Message` or a `Task`. A `Message` is a completed turn
-whose reply is that message. A `Task`'s states map one-to-one onto Hotline's (DOM-4). One still
+whose answer is that message. A `Task`'s states map one-to-one onto Hotline's (DOM-4). One still
 `SUBMITTED` or `WORKING` is followed with `SubscribeToTask` when the card's
 `capabilities.streaming` is true, else with `GetTask` every `hub.poll_interval`, until it is
 terminal or interrupted; its status message and artifacts become the turn's (DOM-10). An

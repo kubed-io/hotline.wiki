@@ -6,7 +6,8 @@ instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, throug
 
 ## Use cases
 
-- A coding agent lists agents, sends one a message, and gets the reply inline within 30 seconds.
+- A coding agent lists agents, sends one a message, and gets the agent's message inline within 30
+  seconds.
 - A long turn returns a working handle instead of a timeout, and the caller polls it.
 - A client that supports MCP tasks gets the turn as a task and never sees `get_task`.
 - A session that drives Hotline through a plugin mod hides every tool from the model but can still
@@ -31,6 +32,7 @@ request's values, header beating query parameter:
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
+| `Hotline-Member-Key`, `Hotline-Member-Token` | none | a member's key and its token (MBR-7) | none |
 
 `Hotline-Resources` and the other delivery inputs are `kubed-mcp`'s (DLV).
 
@@ -40,34 +42,37 @@ bad `Hotline-Agents` is MCP-23's. On a worker the mode and the selection come fr
 (MCP-16).
 
 **MCP-2.** `Hotline-Agent` is the caller: tasks, contexts and listings are scoped to
-it. It is never a tool argument. It is self-asserted; a deployment that needs callers kept apart
-has its gateway set it on every request from a verified token claim and drop the client's: a
-request with no header names its caller with `?agent=`, so a gateway that sets the header only on
-some routes strips `agent` from the query on the rest.
+it. It is never a tool argument. It is self-asserted, and every caller without it is `anonymous`,
+one shared identity. A connection with `Hotline-Member-Key` and `Hotline-Member-Token` that
+resolve to a member has that member's address as its caller instead, whatever `Hotline-Agent`
+says; a raw `Hotline-Carried-Member` never does. The address comes only from the key and token.
+A deployment that needs callers kept apart has its gateway set it on every request from a
+verified token claim and drop the client's: a request with no header names its caller with
+`?agent=`, so a gateway that sets the header only on some routes strips `agent` from the query on
+the rest. A client that wants its own mail pair and tasks sets `Hotline-Agent` (or `?agent=`).
 
 ## Tools and visibility
 
-**MCP-3.** *(proposed)* Three tools are registered: `list_agents`, `send_message`, `get_task`.
-The bootstrap `hello-world` tool is removed. With members, `check_inbox` (MBR-7) is registered too
-and listed in the `directory` and `agents` modes. In the `agents` mode one more tool per selected
-agent is listed (MCP-25 to MCP-28); those are made per request, never registered.
-
-*Open:* `check_inbox` is Epic 2's.
+**MCP-3.** *(proposed)* Three tools are registered: `list_agents`, `send_message`, `get_task`. The
+bootstrap `hello-world` tool is removed. `check_inbox` (MBR-7, built) is registered too, and listed
+in the `directory` and `agents` modes only on a connection with the member key header. In the
+`agents` mode one more tool per selected agent is listed (MCP-25 to MCP-28); those are made per
+request, never registered.
 
 **MCP-4.** *(proposed)* `HotlineVisibilityMiddleware` decides `tools/list` from the mode,
 `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `list_agents`, `send_message`, `get_task` | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), and `get_task` | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `directory` | `list_agents`, `send_message`, `get_task`, and `check_inbox` with the member key header | a model that picks among many agents at run time |
+| `agents` | one agent tool per selected agent (MCP-25), `get_task`, and `check_inbox` with the member key header | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
-With no request (the wiki generator) the three registered tools are listed. In every mode, a
-client whose `tools/list` request declares `io.modelcontextprotocol/tasks` in its `_meta`
-(SEP-2133's per-request capabilities), with `Hotline-Tasks: auto`, isn't shown `get_task`; a
-declaration on a call alone doesn't hide it. Every tool, listed or not, still runs when called
-by name with `tools/call`: a mode changes what the model sees, never what can be called.
+With no request (the wiki generator) the registered tools are listed, `check_inbox` among them. In
+every mode, a client whose `tools/list` request declares `io.modelcontextprotocol/tasks` in its
+`_meta` (SEP-2133's per-request capabilities), with `Hotline-Tasks: auto`, isn't shown `get_task`; a
+declaration on a call alone doesn't hide it. Every tool, listed or not, still runs when called by
+name with `tools/call`: a mode changes what the model sees, never what can be called.
 
 **MCP-5.** With `Hotline-Tasks: off`, the middleware removes the client's per-request
 tasks extension settings before the tasks extension's own `on_call_tool` reads them, so the call
@@ -122,13 +127,13 @@ touches, failing when FastMCP moves it.
 `hub.default_wait` when absent.
 
 **MCP-11.** *(proposed)* Output, as text and `structuredContent`: `{task_id, context_id, agent,
-state, reply, artifacts, pending_inputs, status_message}`, with `reply` per DOM-10. In
+state, message, artifacts, pending_inputs, status_message}`, with `message` per DOM-10. In
 `input_required`, `status_message` says how to answer, naming the tool the call came through:
 `Waiting for approval: call send_message(to='a', task_id='tsk_…', decision='approve'|'reject').`, or
 from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…',
 decision='approve'|'reject').` In the `agents` mode `via` is the agent's tool even for
 `send_message` called by name; for an agent with no tool it is `send_message`. `get_task` and the
-reply of a call say the same: the prompt is derived on every call from the caller's mode and
+message of a call say the same: the prompt is derived on every call from the caller's mode and
 selection, never stored.
 
 ## The selection and agent tools
@@ -247,9 +252,10 @@ caller's task record without `backend_state`, and not found for any other caller
 
 **MCP-20.** *(proposed)* The server instructions, under 800 characters, name the caller's identity
 (from `request_values()`) and its mode's tools: `list_agents` and `send_message` in the `directory`
-mode. In the `off` mode they say only that Hotline is driven by a plugin. In the `agents` mode the
-tools aren't named, because kubed-mcp 0.10 calls `instructions` synchronously (an async callback is
-on the kubed-mcp candidates list).
+mode. A connection with member headers gets no "You are …" sentence, because a tool call resolves
+the member and the handshake can't. In the `off` mode they say only that Hotline is driven
+by a plugin. In the `agents` mode the tools aren't named, because kubed-mcp 0.10 calls
+`instructions` synchronously (an async callback is on the kubed-mcp candidates list).
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering
 approvals and polling etiquette.

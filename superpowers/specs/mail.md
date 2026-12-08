@@ -46,7 +46,10 @@ The task moves to `TASK_STATE_WORKING` when the member takes the message, and on
 when the member answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail
 task to `B` completes that task with `B`'s message and posts nothing. There is at most one open
 mail task per ordered pair, found by `pair:<caller>:<agent>`. A new send from `A` to `B` ends the
-old task `CANCELED` with `superseded by a newer message`; its message stays in the box.
+old task `CANCELED` with `superseded by a newer message`; its message stays in the box. A sender
+Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two such sends, even from
+two clients, are two sends from one caller, and the second supersedes the first. A client that
+wants its own pair names itself with `Hotline-Agent` (or `?agent=`) (MCP-2).
 
 **MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
@@ -57,11 +60,12 @@ unknown agent.
 
 **MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
 `members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
-the timer never touches the message. The message waits in the box for `members.message_ttl`
-(12 hours by default), the box's Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for
-hours still finds it. The two are independent. A take delivers every message in the box, whatever
-its task's state, and does not stop the timer: taking is not answering. A message the member has
-taken is the member's until it acknowledges it (MBR-4). `hub.task_ttl` must exceed
+the timer never touches the message. The box lives `members.message_ttl` (12 hours by default) after
+its latest message, a Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for hours still
+finds its mail. A message has no age of its own: a per-message age comes with kubed-mcp's `max_age`
+(quick-mcp#174). The two are independent. A take delivers every message in the box, whatever its
+task's state, and does not stop the timer: taking is not answering. A message the member has taken
+is the member's until it acknowledges it (MBR-4). `hub.task_ttl` must exceed
 `members.answer_timeout`, else the load fails naming both, so a task record outlives its timer; an
 expiry that finds no task record does nothing.
 
@@ -129,11 +133,11 @@ once; and `expire:<task_id>` at a mail's `answer_timeout` (MAIL-5). Only `expire
 `lapse:` and `stuck:` are *(proposed)*. Each is `pydocket`'s keyed scheduling: `docket.add(fn,
 when=<aware datetime>, key=…)` for `stuck:` and `expire:` (a second add with the same key is a no-op
 while it is scheduled or running), `docket.replace(fn, when, key)` for `lapse:` at every heartbeat,
-and `docket.cancel(key)` for an `expire:` whose mail was answered or superseded and a `lapse:` whose member left. One
-replica runs each, and they survive a restart. Nothing in Hotline runs on a schedule of its own.
-They need at least one serving Hotline on the store: a deployment with none sends no wake events and
-expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes a
-taken message (MAIL-5).
+and `docket.cancel(key)` for an `expire:` whose mail was answered or superseded and a `lapse:` whose
+member left. One replica runs each, and they survive a restart. Nothing in Hotline runs on a
+schedule of its own. They need at least one serving Hotline on the store: a deployment with none
+sends no wake events and expires nothing. A cancel is best effort: an `expire:` left armed is
+harmless, as it never removes a taken message (MAIL-5).
 
 **MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.

@@ -54,7 +54,9 @@ serves the default agent under A2A-6's rule. Nothing is routed by `params.metada
 An unknown agent is `404`; a disabled agent's endpoint still reads its tasks.
 
 **A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a`, under MCP-2's
-caveat. No other Hotline header is read on A2A: a request is routed by its URL.
+caveat. All unnamed A2A clients are the one caller `a2a`; a client that wants its own tasks and
+mail pair sets `Hotline-Agent`. No other Hotline header is read on A2A: a request is routed by its
+URL.
 
 ## Methods
 
@@ -75,7 +77,7 @@ then returns the task as it stands; the client goes on with `GetTask` or `Subscr
 **A2A-10.** `SendStreamingMessage` answers with SSE `StreamResponse` frames: `task`
 first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or interrupted state.
 Frames come from the store and bus, whether or not the backend streams. When the agent wrote a
-completed task's last message (the reply), the task's `status.message` is that message, as A2A
+completed task's last message, the task's `status.message` is that message, as A2A
 SDK servers send it, so the final `statusUpdate` carries it. An error after the first frame is
 the stream's last event. `configuration.historyLength` applies to the first `task` frame; the
 updates carry no history. A stream whose wake-ups stop (the bus closed as the server stops) ends

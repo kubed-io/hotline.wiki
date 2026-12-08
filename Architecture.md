@@ -6,7 +6,7 @@ Hotline is an A2A-style MCP and A2A hub that bridges **interactive coding agents
 
 - **Front door:** Serves **MCP** (Streamable HTTP + stdio via `kubed-mcp` / FastMCP) and **A2A** endpoints from one Python service.
 - **State & routing:** Uses immutable session/task IDs internally while exposing human-friendly member names and aliases to callers.
-- **Backends normalized to A2A:** Every configured backend is adapted to the same task lifecycle (submit, poll/stream status, cancel, reply, input-required handoffs):
+- **Backends normalized to A2A:** Every configured backend is adapted to the same task lifecycle (submit, poll/stream status, cancel, message, input-required handoffs):
   - **Members** — Live coding sessions in any pod or on any machine that join Hotline's pool, with mail between them across harnesses.
   - **Queue-backed workers** — Redis-backed queues scaling ephemeral runners (e.g. via KEDA).
   - **GitHub Actions dispatch** — Triggering headless runner workflows via `repository_dispatch` with callback correlation.

@@ -61,8 +61,9 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`, `message_ttl`, the
-`namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*, for #16 and #17:
+**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
+`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*, for #16
+and #17:
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -75,7 +76,8 @@ configured agent fails the load.
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
 or below it does not load. The two are independent: the sender waits `answer_timeout` for an
-answer, and the message waits `message_ttl` in the box, for an IDE closed for hours. Built, a namespace entry is
+answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours (a
+per-message age comes with kubed-mcp's `max_age`, quick-mcp#174). Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
 *(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
 max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`

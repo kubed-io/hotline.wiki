@@ -25,6 +25,8 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 |---|---|---|
 | `task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
 | `ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
+| `pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
+| `ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 

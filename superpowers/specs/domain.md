@@ -81,5 +81,5 @@ options, metadata}`. A task can carry several at once.
 holds `{latest_task_id, backend_cursor, updated_at}`. Keying by caller means no caller can continue
 another's backend conversation by guessing a `context_id`.
 
-**DOM-10.** A caller's reply text is the concatenation of the text parts of the task's
+**DOM-10.** A task's `message` is the concatenation of the text parts of the task's
 latest `agent` message, or `null` when there is none.

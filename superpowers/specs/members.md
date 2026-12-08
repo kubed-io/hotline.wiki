@@ -69,19 +69,23 @@ it again (`retake`, QUE-5). A take first retakes the member's own mail idle for 
 seconds), then takes new mail; `hotline member take` prints the messages as JSON lines and then
 acks them.
 
-**MBR-5.** There is no reply. A member answers by sending: a send to `T` while `T` holds an open mail
-task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
+**MBR-5.** There is no reply. A member answers by sending: a send to `T` while `T` holds an open
+mail task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
 posts nothing. A send with no such task is a new message (MAIL-3). A member's send carries
-`Hotline-Member-Key` and `Hotline-Member-Token`, so its caller is the member's address, never a
-self-asserted one; a wrong token or a member that left is refused. `POST /members/{member_key}/send`
-and `hotline member send TO TEXT` (`-` reads the text from stdin) do it.
+`Hotline-Member-Key` and `Hotline-Member-Token`, so its caller is the member's address; a wrong
+token or a member that left is refused. Without them the caller is self-asserted (MCP-2), and its
+send answers the same way. `POST /members/{member_key}/send` and `hotline member send TO TEXT` (`-`
+reads the text from stdin) do it.
 
 **MBR-6.** *(proposed)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
 
 **MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
 `Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
-connection with the key header, and acknowledges what it returns.
+connection with the key header, and acknowledges what it returns. A message comes back as `{id,
+from, task_id, context_id, text}`. To answer it, call `send_message(to=<its from>, message=…)`
+with no `task_id` (MBR-5): the tool's description, the server instructions and the bundled skill
+say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker.
 
 ## Joining before the harness
 
@@ -114,10 +118,11 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 credential for the gateway until gateway auth has its own epic. With no `HOTLINE_URL` and a Redis
 store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
 deployment needs no HTTP server; a memory store is refused, as its members would die with the
-process. Direct mode loads the server's own config (`CONFIG_FILE`, or the same environment the
-server runs with): without it the CLI doesn't know the configured agents or the server's member
-TTLs. The directory never lists a member under a configured agent's address, so such a record
-can't shadow or duplicate the agent (MAIL-15).
+process. Direct mode refuses any send that needs Docket: new mail, or a message to a configured
+backend agent. An answer works in direct mode. It loads the server's own config (`CONFIG_FILE`, or
+the same environment the server runs with): without it the CLI doesn't know the configured agents or
+the server's member TTLs. The directory never lists a member under a configured agent's address, so
+such a record can't shadow or duplicate the agent (MAIL-15).
 
 **MBR-20.** `POST /members/register` (MBR-3) without `member_id` is a join: it is what `member join`
 calls. `DELETE /members/{member_key}` is `member leave`. A register whose `member_id` is bound to a
@@ -135,14 +140,14 @@ refused, and an unreachable server can leave an empty `0600` file. `heartbeat` a
 key and token from the environment only, never from an argument.
 
 **MBR-22.** Taking, acknowledging, sending, heartbeating and leaving need the member's current
-`member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can
-no longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later
-join. A second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or malformed is
-`404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that
-replaces a presence (MBR-15) mints a new token, so
-the session it replaced can no longer read the box: its next hook call gets `403`, and the hook
-tells that session its name was taken over. Who may join a namespace at all is the
-gateway's decision, as caller identity is (MCP-2).
+`member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can no
+longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later join. A
+second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `member_key` that is
+unknown, expired or malformed is `404`. A name held by a configured agent can't be joined or
+registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a new token, so the
+session it replaced can no longer read the box: its next hook call gets `403`, and the hook tells
+that session its name was taken over. Who may join a namespace at all is the gateway's decision, as
+caller identity is (MCP-2).
 
 ## Claude Code
 

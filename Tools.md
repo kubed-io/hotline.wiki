@@ -9,13 +9,14 @@
 | [`list_agents`](#list_agents) | List the agents you can send a message to, each with its name, what it is for |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
-| [`send_message`](#send_message) | Send a message to an agent and get its reply, or answer an approval it asked |
+| [`send_message`](#send_message) | Send a message to an agent and get its message, or answer an approval it asked |
 
 ## check_inbox
 
 Take the messages waiting in your inbox, and acknowledge them in the same call:
-a second call returns only newer mail. Your member key and token come from the
-connection's headers, never from arguments.
+a second call returns only newer mail. Answer a message with
+send_message(to=<its from>, message=...); don't pass task_id. Your member key and
+token come from the connection's headers, never from arguments.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -59,17 +60,17 @@ Read one resource by its URI, as resources/read does.
 
 ## send_message
 
-Send a message to an agent and get its reply, or answer an approval it asked
-for. A reply that takes longer than the wait comes back as a task still working:
+Send a message to an agent and get its message, or answer an approval it asked
+for. A send that takes longer than the wait comes back as a task still working:
 poll it with get_task. A state of input_required lists pending_inputs to answer
 with another send_message carrying task_id and decision.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `to` | string | yes |  | The agent's name, from list_agents. |
+| `to` | string | yes |  | The agent's name, from list_agents, or the `from` of a message you took with check_inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
-| `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier reply from the same agent returned. Omit to start a new one. |
+| `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
 | `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |
 | `decision` | string or null | no | `null` | Answer a task that is waiting for approval. |
 | `input_id` | string or null | no | `null` | Which pending input the decision answers. Needed only when the task has more than one. |
-| `wait_seconds` | number or null | no | `null` | How long to wait for the reply before returning a task that is still working. Defaults to the server's. |
+| `wait_seconds` | number or null | no | `null` | How long to wait for the agent's message before returning a task that is still working. Defaults to the server's. |
