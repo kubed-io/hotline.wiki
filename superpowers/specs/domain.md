@@ -15,8 +15,9 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 | `title` | `str` | Defaults to `name` |
 | `description` | `str` | Routing description shown to callers and models |
 | `kind` | `str` | The backend's kind (BCK-20), or `member` for a live session |
-| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its heartbeat (MEMBER) |
+| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its presence and heartbeat (MBR-2) |
 | `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
+| `labels` | `dict[str, str]` | A member's labels (MBR-18); empty for a configured agent |
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
 | `metadata` | `dict` | Display only; never a credential or an internal URL |
 
@@ -25,12 +26,11 @@ description}`, because A2A requires `skills`.
 
 **DOM-3.** `capabilities` is the backend's (BCK-22). `streaming` is `true` by
 default: it is what Hotline offers callers (A2A-10), not what the backend does. Whether the backend
-streams is `metadata.backend_streaming`. `push_notifications` is `false` until push is served
-(A2A-17, Epic 2). `multi_turn` and `approvals` are `true` for `openai_responses`.
+streams is `metadata.backend_streaming`. `push_notifications` is `false`: push is not served (A2A-17). `multi_turn` and `approvals` are `true` for `openai_responses`.
 
 ## Task states
 
-**DOM-4.** *(proposed)* A task is in one of these states, written three ways:
+**DOM-4.** A task is in one of these states, written three ways:
 
 | Domain and MCP JSON | A2A 1.0 wire | MCP tasks extension `status` | Terminal |
 |---|---|---|---|
@@ -46,14 +46,14 @@ produced by any current backend.
 
 ## Parts, messages, artifacts, pending inputs
 
-**DOM-5.** *(proposed)* A `Part` is a `TextPart` (`{kind: "text", text}`) or a `DataPart`
+**DOM-5.** A `Part` is a `TextPart` (`{kind: "text", text}`) or a `DataPart`
 (`{kind: "data", data, mime_type}`). On the A2A wire a part has no `kind`: it is `{"text": …}` or
 `{"data": …, "mediaType": …}`.
 
-**DOM-6.** *(proposed)* A `Message` is `{message_id, role: "user" | "agent", parts, created_at}`
+**DOM-6.** A `Message` is `{message_id, role: "user" | "agent", parts, created_at}`
 (A2A roles `ROLE_USER` / `ROLE_AGENT`). An `Artifact` is `{artifact_id, name, parts, metadata}`.
 
-**DOM-7.** *(proposed)* A `PendingInput` is `{input_id, kind: "approval" | "question", prompt,
+**DOM-7.** A `PendingInput` is `{input_id, kind: "approval" | "question", prompt,
 options, metadata}`. A task can carry several at once.
 
 ## Records

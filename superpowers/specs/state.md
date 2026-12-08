@@ -29,10 +29,19 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 | `ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
+| `member:<member_key>` | the member's record (MBR-2) | `max(members.ttl, members.join_ttl) + members.message_ttl` |
+| `presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
+| `name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl` |
+| `mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
+| `idx:members` | the roster, the keys of the members | as the record |
+
+A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key (MAIL-6), and lives
+`members.message_ttl` after its latest message (MAIL-5).
 
 *(proposed)* Every key carries its tenant: `t:<tenant>:` follows the store's prefix, so
 `task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default` tenant's keys
-carry `t:default:` the same way (TNT-4). No lookup reads across tenants.
+carry `t:default:` the same way (TNT-4). No lookup reads across tenants. Keys written before
+tenants are not read: there is no migration.
 
 **STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
 other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it

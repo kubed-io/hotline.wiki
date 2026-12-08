@@ -625,10 +625,11 @@ Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Versio
 `1.0` (or `1.0.x`), or the query parameter `?A2A-Version=1.0`. Without one the server answers
 `-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example above that posts to an A2A route.
 
-`GET /agents` takes two query filters:
+`GET /agents` takes three query filters:
 
 - `namespace`: only that namespace's agents.
 - `status`: `online`, `busy`, `offline` or `all`; every agent by default.
+- `label`: `KEY=VALUE`, repeatable; only agents with every label.
 
 The path parameters `{namespace}` and `{name}` are in the paths. The full list is in `/openapi.yaml`,
 or in the repo's

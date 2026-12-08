@@ -37,7 +37,8 @@ or cancel it.
 ## list_agents
 
 List the agents you can send a message to, each with its name, what it is for
-and whether it is online. Pass a name as `to` in send_message.
+and whether it is online. Pass `<namespace>/<name>` as `to` in send_message; a bare
+name means `default/<name>`.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -67,7 +68,7 @@ with another send_message carrying task_id and decision.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `to` | string | yes |  | The agent's name, from list_agents, or the `from` of a message you took with check_inbox. |
+| `to` | string | yes |  | The agent's address, <namespace>/<name> from list_agents (a bare name means default/<name>), or the `from` of a message you took with check_inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
 | `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |

@@ -21,11 +21,16 @@ is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A
 
 ## Addresses
 
+Ids are never renumbered, so the file is not in numeric order. Read it by area: addresses (MAIL-1,
+MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18, MAIL-16,
+MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-11, MAIL-12, MAIL-19, MAIL-20, MAIL-13), transports
+(MAIL-14).
+
 **MAIL-1.** Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
 rule). A configured agent's namespace is its entry's `namespace`, `default` when absent; a member's
 is the one it joined or registered with (MBR-15, MBR-20). A session that registers itself takes
-`HOTLINE_NAMESPACE` when set, else its workspace's repository name (the last path segment of the
-git remote's repository, else of the working directory), made a slug (`default` when none is left).
+`HOTLINE_NAMESPACE` when set, else the repository's name (the last path segment of the git
+remote's repository, else of the working directory), made a slug (`default` when none is left).
 The remote is `origin`, else the first. A name is unique within its namespace *(proposed)* in its
 tenant (TNT-4).
 
@@ -37,8 +42,9 @@ a boundary: agents of many namespaces share a tenant, and one namespace can appe
 *Note:* because a namespace is a slug, a path or URI with more segments (`/agents/a/b/c/a2a`,
 `card://a/b/c`) names no agent.
 
-**MAIL-2.** *(proposed)* Wherever an agent is named (a route, `send_message`, a bus message), a bare
-name means `default/<name>`.
+**MAIL-2.** Wherever an agent is named (a route, `send_message`, A2A, config, `/health`), a bare
+name means `default/<name>`; any other namespace needs `<namespace>/<name>`. *(proposed)* A bus
+message (MAIL-11) names its agent the same way.
 
 ## Boxes
 
@@ -69,8 +75,8 @@ tenants (TNT-4).
 `members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
 the timer never touches the message. The box lives `members.message_ttl` (12 hours by default) after
 its latest message, a Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for hours still
-finds its mail. A message has no age of its own: a per-message age comes with kubed-mcp's `max_age`
-(quick-mcp#174). The two are independent. A take delivers every message in the box, whatever its
+finds its mail. A message has no age of its own *(proposed)*: kubed-mcp's per-message `max_age` would give it
+one. The two are independent. A take delivers every message in the box, whatever its
 task's state, and does not stop the timer: taking is not answering. A message the member has taken
 is the member's until it acknowledges it (MBR-4). `hub.task_ttl` must exceed
 `members.answer_timeout`, else the load fails naming both, so a task record outlives its timer; an
@@ -134,20 +140,21 @@ allowed past the cap. Mail landing in a `pending` or `claimed` box sends nothing
 `waiting` in the box's state. Finding stuck boxes is `GET /agents?wake=stuck`; whatever redrives
 them, a poller or a person, runs outside Hotline.
 
-**MAIL-16.** Three one-shot timers, each scheduled when its cause happens, are Docket work deferred
-to their time: `lapse:<member_key>` at a presence's expiry (MAIL-7), scheduled again by every join
-and heartbeat; `stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, which marks
-the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes `wake.stuck`
-once; and `expire:<task_id>` at a mail's `answer_timeout` (MAIL-5). Only `expire:` is built;
-`lapse:` and `stuck:` are *(proposed)*. Each is `pydocket`'s keyed scheduling: `docket.add(fn,
-when=<aware datetime>, key=…)` for `stuck:` and `expire:` (a second add with the same key is a no-op
-while it is scheduled or running), `docket.replace(fn, when, key)` for `lapse:` at every heartbeat,
-and `docket.cancel(key)` for an `expire:` whose mail was answered or superseded and a `lapse:` whose
-member left. One replica runs each, and they survive a restart. Nothing in Hotline runs on a
-schedule of its own. They need at least one serving Hotline on the store: a deployment with none
-sends no wake events and expires nothing. A cancel is best effort: an `expire:` left armed is
-harmless, as it never removes a taken message (MAIL-5). *(proposed)* Each timer's key carries its
-tenant, as every key does (STA-1).
+**MAIL-16.** The timer `expire:<task_id>` fires at a mail's `answer_timeout` (MAIL-5). It is
+`pydocket`'s keyed scheduling: `docket.add(fn, when=<aware datetime>, key=…)` (a second add with the
+same key is a no-op while it is scheduled or running), and `docket.cancel(key)` when the mail was
+answered or superseded. One replica runs it, and it survives a restart. Nothing in Hotline runs on
+a schedule of its own. It needs at least one serving Hotline on the store: a deployment with none
+expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes
+a taken message (MAIL-5). *(proposed)* Its key carries its tenant, as every key does (STA-1).
+
+**MAIL-21.** *(proposed)* Two more one-shot timers, each scheduled when its cause happens:
+`lapse:<member_key>` at a presence's expiry (MAIL-7), replaced by every join and heartbeat with
+`docket.replace(fn, when, key)` and cancelled when the member leaves; and
+`stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, added with `docket.add`,
+which marks the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes
+`wake.stuck` once. A deployment with no serving Hotline sends no wake events. Each timer's key
+carries its tenant, as every key does (STA-1).
 
 **MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.
@@ -177,8 +184,7 @@ reason, so `get_task` explains; a message that doesn't validate is logged and dr
 `Bus`), and the store's prefix defaults to the server's name, so with defaults the channels are
 `hotline:bus:wake`, `hotline:bus:wake.stuck`, `hotline:bus:send` and `hotline:bus:task.<caller>`.
 That is what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(proposed)* With
-tenants every topic is a tenant's own (TNT-4): its channel carries the tenant, and the layout is the
-implementer's.
+tenants every topic carries its tenant (TNT-4), and the channel names above change with it.
 
 **MAIL-20.** *(proposed)* A send to a configured agent publishes no wake: such an agent is always
 reachable through its backend. Its task's changes are published on `task.<caller>` like any

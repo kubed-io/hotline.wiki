@@ -6,13 +6,20 @@
 >
 > - the new [Tenants](tenants) area (TNT-1 to TNT-15);
 > - [MCP surface](mcp-surface): MCP-1's `Hotline-Tenant` row, MCP-2's `namespace/name`, MCP-23's
->   grammar, and MCP-29 to MCP-31;
+>   grammar, MCP-29 and MCP-30; [Members](members)' intro says how a subagent names itself;
 > - [A2A](a2a): A2A-5, A2A-7 and A2A-8 take the tenant;
 > - [Members](members): MBR-15, MBR-19 and MBR-20 join a tenant; MBR-23 is the accept list;
 > - [Mail](mail): MAIL-1's namespace meaning; MAIL-3, MAIL-4, MAIL-6, MAIL-7, MAIL-16 and MAIL-19
 >   are per tenant;
 > - [HTTP](http): HTTP-2's selection; [Config](config): CFG-8's `tenants` and `accepts`;
 >   [State](state): STA-1's keys.
+>
+> **Dropped:** there is no "workspace" concept. A tenant is the boundary and a namespace only says
+> where a name comes from; selenium-flow's workspace is quoted in §3 only as a comparison.
+>
+> **Build order:** Epic 6 comes first, before the wake, bus and hook issues that touch tenants;
+> the resources-first design (2026-12-08-resources-first-design) rewrites MCP-29's tool list and
+> MCP-30's text once it lands.
 >
 > **Overtakes:** in [2026-12-04-mail-and-wake-design](2026-12-04-mail-and-wake-design), §3.1's
 > namespace stays an address part but is not a scope for anything but names. MCP-24's "scope,
