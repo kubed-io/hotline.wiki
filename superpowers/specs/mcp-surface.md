@@ -97,11 +97,15 @@ touches, failing when FastMCP moves it.
 | `send_message` | false | false | false | true |
 | `get_task` | false | false | true | false |
 
+*(proposed)* It becomes: `send_message` is the one tool, and a read of a resource has no effect to
+annotate.
+
 ## `list_agents`
 
 **MCP-7.** Inputs: `status` (`online | busy | offline | all`, default `online`) and
 `kind` (a backend's kind, optional). Output: `{agents: [card, …]}` with DOM-1's fields except
-`metadata`, as text and `structuredContent`.
+`metadata`, as text and `structuredContent`. *(proposed)* The tool goes; `a2a://agents` is the
+directory (MCP-19).
 
 ## `send_message`
 
@@ -113,9 +117,13 @@ touches, failing when FastMCP moves it.
 | `message` | string | The text; required unless `decision` is given. With `decision`, the reason given to the agent |
 | `context_id` | string | Continue that conversation |
 | `task_id` | string | The task being answered |
-| `decision` | `approve \| reject` | An approval answer |
+| `decision` | `approve \| reject` | An approval answer; *(proposed)* or `cancel` |
 | `input_id` | string | Which pending input `decision` answers; optional when there is one |
 | `wait_seconds` | number `>= 0` | Path B only: how long to wait before returning a working handle |
+
+*(proposed)* `decision="cancel"` cancels the task as STA-13 does, with `task_id` and `to` and no
+`message`; it is the one way to cancel when `get_task` goes (MCP-18).
+*Open:* Dr K confirms cancel as a decision.
 
 **MCP-9.** Validation, each failure a `ToolError` with the text given or one as plain:
 - `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Call list_agents to
@@ -144,7 +152,8 @@ from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…',
 decision='approve'|'reject').` In the `agents` mode `via` is the agent's tool even for
 `send_message` called by name; for an agent with no tool it is `send_message`. `get_task` and the
 message of a call say the same: the prompt is derived on every call from the caller's mode and
-selection, never stored.
+selection, never stored. *(proposed)* It becomes: a read of `a2a://tasks/{task_id}` and the message
+of a call say the same, and the prompt names `decision` (`approve`, `reject`) as it does today.
 
 ## The selection and agent tools
 
@@ -228,13 +237,13 @@ proves a tasks-capable client gets a `CreateTaskResult` from an agent tool.
 
 **MCP-28.** *(proposed)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a
 session when the tools its selection yields change: an agent joins or registers under a new name,
-or one is configured or removed. It is best effort: a client that doesn't list again keeps the old set, and
-MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it outside a
-request is unproven.
+or one is configured or removed. It is best effort: a client that doesn't list again keeps the old
+set, and MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it
+outside a request is unproven.
 
 **MCP-29.** *(proposed)* Every tool and resource acts within the request's tenant (TNT-4):
-`list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
-of another tenant is unknown. *(proposed)* The resources are the `a2a://` ones (MCP-19).
+`send_message` and the `a2a://` resources, `a2a://agents`, `a2a://agents/{namespace}/{name}`,
+`a2a://tasks/{task_id}` and `a2a://inbox` (MCP-19). A task or agent of another tenant is unknown.
 
 **MCP-30.** *(proposed)* A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails
 as MCP-24's unknown agent.
@@ -269,6 +278,8 @@ to `wait_seconds`. A task that reaches `completed`, `failed` or `input_required`
 returned whole; `send` waits until the task settles (terminal or `input_required`) or the clamped
 wait runs out. One still `submitted` or `working` is returned with
 `status_message: "Still working; call get_task(task_id=…) to poll for completion."`, never an error.
+*(proposed)* It becomes `Still working; read a2a://tasks/{task_id}?wait=30 for completion.`, with
+the same address as a `resource_link` (MCP-33).
 
 **MCP-14.** Both paths report progress every 5 seconds with `kubed-mcp`'s
 `heartbeat(ctx, every=5, message=…)` (TSK-10 to TSK-12), message `<agent> (<task_id>) working...`.
@@ -293,7 +304,10 @@ a worker it is the carried agent, and a live request ignores `hotline-carried-*`
 `0`), `cancel` (boolean, default `false`). It returns MCP-11's output; with `wait_seconds` it waits
 for a change (STA-5) first; with `cancel` it cancels (STA-13) and returns the result. A task that
 doesn't exist or belongs to another caller is `Task 'tsk_…' not found.` *(proposed)* The tool
-goes; `a2a://tasks/{task_id}` is the task (MCP-19).
+goes. *(proposed)* Reading `a2a://tasks/{task_id}` (MCP-19) returns the task now;
+`a2a://tasks/{task_id}?wait=<seconds>` waits up to that long for a change (STA-5), clamped as
+MCP-10 and with `get_task`'s default of `0`. Cancelling is an action, so it stays on the one tool:
+`send_message(to=…, task_id=…, decision="cancel")` (MCP-8).
 
 ## Resources, instructions, skill
 
@@ -309,7 +323,7 @@ RES) beside the `hotline` plugin, in the request's tenant (TNT-4) and selection 
 |---|---|
 | `a2a://agents` | a folder: the directory, with `_index.md` and `_index.json` |
 | `a2a://agents/{namespace}/{name}` | the Agent Card, as served in the tenant (A2A-5) |
-| `a2a://tasks/{task_id}` | one of the caller's tasks, as `task://` was |
+| `a2a://tasks/{task_id}` | one of the caller's tasks, as `task://` was; with `?wait=<seconds>` it waits for a change (MCP-18) |
 | `a2a://inbox` | a folder: the caller's mail, read-only, with `_index.md` and `_index.json` |
 | `a2a://inbox/{message_id}` | one message, read-only |
 | `a2a://inbox/_next` | the cursor (MCP-32) |
@@ -329,7 +343,8 @@ of the tools that go (MCP-3), and in the `agents` mode say that each tool sends 
 Behind a gateway each address carries the request's prefix (GW, RES-14).
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering
-approvals and polling etiquette.
+approvals and polling etiquette. *(proposed)* It teaches reading `a2a://tasks/{task_id}?wait=…`
+in place of polling, and cancelling with `decision="cancel"`.
 
 ## Errors
 
@@ -342,4 +357,5 @@ reads `Hotline's store is busy; try again.`, `Hotline's store can't be reached; 
 `Hotline couldn't take the call (<Type>); try again.`. Once `send_message` has accepted the task
 it names it: `Hotline's store is busy; poll get_task(task_id='<id>').`, `Hotline's store can't
 be reached; poll get_task(task_id='<id>').` or `Hotline couldn't finish the call (<Type>); poll
-get_task(task_id='<id>').`
+get_task(task_id='<id>').` *(proposed)* Each becomes `read a2a://tasks/<id>` in place of
+`poll get_task(task_id='<id>')`.

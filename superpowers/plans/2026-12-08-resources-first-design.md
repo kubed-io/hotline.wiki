@@ -4,9 +4,16 @@
 > [2026-12-08-tenants-and-mesh-design](2026-12-08-tenants-and-mesh-design), whose tenant and
 > selection every read here honours. It is Epic 7, #63, and waits on kubed-io/quick-mcp#176
 > (resource libraries), whose design is `2026-12-08-resource-libraries-design` in quick-mcp's
-> docs. Its requirements are in the spec as *(proposed)*: MCP-3, MCP-4, MCP-18, MCP-19, MCP-20,
-> MCP-29 and the new MCP-32 to MCP-34 in [MCP surface](mcp-surface), MBR-7 in [Members](members),
-> A2A-5's card address in [A2A](a2a), and MAIL-3's answer hint in [Mail](mail).
+> docs. Its requirements are in the spec as *(proposed)*: MCP-3, MCP-4, MCP-6 to MCP-8, MCP-11,
+> MCP-13, MCP-18 to MCP-22, MCP-24, MCP-29 and the new MCP-32 to MCP-34 in
+> [MCP surface](mcp-surface), MBR-7 and MBR-10 in [Members](members), A2A-5's card address in
+> [A2A](a2a), and MAIL-3's answer hint and MAIL-11 in [Mail](mail).
+>
+> **Wait and cancel:** `get_task`'s `wait_seconds` is `a2a://tasks/{task_id}?wait=<seconds>`, and
+> its `cancel` is `send_message`'s `decision="cancel"` (MCP-8, MCP-18).
+>
+> **Build order:** Epic 6 first (its tenant and selection are honoured here), and the resource
+> libraries of quick-mcp; the plugin hook of MBR-10 follows this epic.
 >
 > **Overtakes:** the `list_agents`, `get_task` and `check_inbox` tools; the `task://` and `card://`
 > resources.

@@ -178,13 +178,12 @@ mail and may answer `{decision: "block", reason}` once; `SessionEnd` makes a bes
 **MBR-9.** *(proposed)* `POST /hooks/claude` takes Claude Code's own hook input as the body (it
 can't be customised) and answers hook-output JSON or an empty `204`.
 
-**MBR-10.** *(proposed)* A `hotline` plugin mod (`hooks/hooks.json` `"modules"`) registers each
-agent from `GET /agents` with `$.agent.register`, which appears as `hotline:<name>`; hides
-offline ones with `agent.offer` returning `{isOffered: false}` (a registered agent can't be
-unregistered); and intercepts the `Agent` tool (and `SendMessage`, or the `session.send` hook) for
-`hotline:` targets, calling `send_message` with `Hotline-Agent: claude:<session_id>`. The MCP
-server is added with `?tools=off`. The `{result}` a `tool.call` handler returns is validated
-against the tool's output schema, so its shape is proven in a spike first.
+**MBR-10.** *(proposed)* The `hotline` plugin adds no tool to Claude Code. Its hook module
+(`hooks/hooks.json` `"modules"`) extends Claude Code's own `ListAgents` (it also lists the session's
+Hotline agents, read from `a2a://agents`) and `SendMessage` (to a Hotline agent it is Hotline's
+`send_message`), calling Claude Code's MCP tools through the mod API (`$.tool.call` with
+`ListMcpResourcesTool` and `ReadMcpResourceTool`), and registers remote agents as subagents with
+`$.agent.register`. Which hook answers a native call is settled by the plan.
 
 ## Antigravity
 

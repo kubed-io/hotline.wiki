@@ -169,14 +169,15 @@ logged with the status and counted, and the box stays `pending`.
 **MAIL-11.** *(proposed)* Hotline takes mail from the bus topic `send`:
 `{to, from, message_id, text, context_id?, task_id?, metadata?}`. Every serving replica
 subscribes. The task's id is `tsk_` and the first 32 hex digits of SHA-256 of `<from>`, a newline
-and `<message_id>`, so the sender can compute it and read the task with `GetTask` or `get_task`; the
-replica that creates it does so with `Store.update(create=True)` keeping any value already there,
-so exactly one does. A `task_id` in the message continues that existing task, as A2A-9 does.
+and `<message_id>`, so the sender can compute it and read the task with `GetTask` or
+`a2a://tasks/{task_id}`; the replica that creates it does so with `Store.update(create=True)`
+keeping any value already there, so exactly one does. A `task_id` in the message continues that
+existing task, as A2A-9 does.
 `from` is the caller, self-asserted: whoever can publish on the store's Redis is trusted, so
 `members.bus_ingress: false` turns this door off. A `task_id` naming a terminal task, or a
 `context_id` Hotline never made (A2A contexts are server-made), gets the task created `failed` with
 the reason. A `to` with no box, or a disabled agent, still gets the task, created `failed` with the
-reason, so `get_task` explains; a message that doesn't validate is logged and dropped.
+reason, so reading the task explains; a message that doesn't validate is logged and dropped.
 
 **MAIL-12.** *(proposed)* Every state change of a task is published on `task.<caller>` as
 `{task_id, agent, state, message?}`, `message` being the agent's latest message when there is one.

@@ -10,7 +10,9 @@ it, and what it replaced are in the dated designs and plans in [plans/](../plans
 [2026-12-04-mail-and-wake-design](2026-12-04-mail-and-wake-design) added Mail, the Responses
 binding, the `a2a` backend's wire and the tool modes;
 [2026-12-08-tenants-and-mesh-design](2026-12-08-tenants-and-mesh-design) added Tenants and the
-selection grammar. The ruling that there is no reply, only
+selection grammar, and
+[2026-12-08-resources-first-design](2026-12-08-resources-first-design) made `send_message` the one
+tool and the rest `a2a://` resources. The ruling that there is no reply, only
 messages (MAIL-3, MAIL-5, MBR-5), is the repo's
 `docs/superpowers/plans/2026-12-08-messages-not-replies.md`.
 
