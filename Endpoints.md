@@ -528,6 +528,7 @@ Every refusal's text is fixed: it quotes nothing the client sent.
 | `title` | string | no |  |
 | `status` | string | no |  |
 | `labels` | map of string | no |  |
+| `accepts` | string or null | no | Who may send to this member: a selection of senders (TNT-12). |
 
 ### Sent
 
