@@ -197,7 +197,8 @@ A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
 b. Call list_agents to inspect.` It is scope, not security: the caller sets the header, and keeping
-callers apart is the gateway's (MCP-2).
+callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19), `a2a://agents` lists only selected agents,
+and the refusal ends `Read a2a://agents to inspect.`
 
 **MCP-25.** An agent tool's name is its alias, else its agent's `name`. Both are slugs
 (`[a-z0-9-]`, at most 64 characters, CFG-8), which fit MCP's tool-name characters and OpenAI's
@@ -241,8 +242,9 @@ unknown agent with MCP-24's text, so it is no different from an agent outside th
 selection.
 
 **MCP-31.** *(proposed)* *Note:* a harness's subagents share their parent's MCP connection and its
-headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name (from
-`list_agents`) can send it as `Hotline-Agent`; otherwise it is its parent.
+headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name
+from its harness (Claude Code's `ListAgents`) can send it as `Hotline-Agent`; otherwise it is its
+parent.
 
 **MCP-32.** *(proposed)* A read of `a2a://inbox/_next` moves along the caller's box. It first
 acknowledges the messages it last gave this member (`Inbox.pending`, QUE-14), then takes the next
