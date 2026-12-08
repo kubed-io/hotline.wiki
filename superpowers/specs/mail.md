@@ -39,25 +39,30 @@ name means `default/<name>`.
 **MAIL-3.** A message to a member is mail. Sending it creates the task in `TASK_STATE_SUBMITTED`,
 records the box (the member's `member_key`) on the task, and puts the message in the member's box
 (`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP,
-A2A and HTTP. No turn runs for mail, and an MCP task-mode send waits for the reply only for a
-bounded time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, `Inbox.send`, then
-replace the timer with the message id `send` returned. A crash at any point ends by
-`members.undelivered_ttl`. The task moves to `TASK_STATE_WORKING` when the member takes the message,
-and on from the member's reply (MBR-5).
+A2A and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer only for a
+bounded time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then
+`Inbox.send` with `members.message_ttl`. A crash at any point ends by `members.answer_timeout`.
+The task moves to `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED`
+when the member answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail
+task to `B` completes that task with `B`'s message and posts nothing. There is at most one open
+mail task per ordered pair, found by `pair:<caller>:<agent>`. A new send from `A` to `B` ends the
+old task `CANCELED` with `superseded by a newer message`; its message stays in the box.
 
 **MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
-(address and labels) for `members.undelivered_ttl` after its presence ends, so mail to a turn that
+(address and labels) for `members.message_ttl` after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
 unknown agent.
 
-**MAIL-5.** Mail not taken within `members.undelivered_ttl` fails its task with
-`never picked up: <namespace>/<name>`, and leaves the box. An expiry removes a message only once
-its task no longer waits for it (`submitted` and now failed, finished or missing): a message the
-member has taken is the member's until it acknowledges it (MBR-4), so a timer that fires on a
-`working` task leaves it in the box. `hub.task_ttl` must exceed
-`members.undelivered_ttl`, else the load fails naming both, so a task record outlives its mail; an
+**MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
+`members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
+the timer never touches the message. The message waits in the box for `members.message_ttl`
+(12 hours by default), the box's Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for
+hours still finds it. The two are independent. A take delivers every message in the box, whatever
+its task's state, and does not stop the timer: taking is not answering. A message the member has
+taken is the member's until it acknowledges it (MBR-4). `hub.task_ttl` must exceed
+`members.answer_timeout`, else the load fails naming both, so a task record outlives its timer; an
 expiry that finds no task record does nothing.
 
 **MAIL-6.** A box, a member's record and its presence are keyed by the member's
@@ -120,11 +125,11 @@ them, a poller or a person, runs outside Hotline.
 to their time: `lapse:<member_key>` at a presence's expiry (MAIL-7), scheduled again by every join
 and heartbeat; `stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, which marks
 the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes `wake.stuck`
-once; and `expire:<task_id>` at a mail's `undelivered_ttl` (MAIL-5). Only `expire:` is built;
+once; and `expire:<task_id>` at a mail's `answer_timeout` (MAIL-5). Only `expire:` is built;
 `lapse:` and `stuck:` are *(proposed)*. Each is `pydocket`'s keyed scheduling: `docket.add(fn,
 when=<aware datetime>, key=…)` for `stuck:` and `expire:` (a second add with the same key is a no-op
 while it is scheduled or running), `docket.replace(fn, when, key)` for `lapse:` at every heartbeat,
-and `docket.cancel(key)` for an `expire:` whose mail was taken and a `lapse:` whose member left. One
+and `docket.cancel(key)` for an `expire:` whose mail was answered or superseded and a `lapse:` whose member left. One
 replica runs each, and they survive a restart. Nothing in Hotline runs on a schedule of its own.
 They need at least one serving Hotline on the store: a deployment with none sends no wake events and
 expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes a

@@ -32,14 +32,14 @@ unique in its namespace (MAIL-1) and changeable.
 a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats refresh; a join's first
 TTL is `members.join_ttl` (an hour by default), so a runner's setup before its harness starts
 doesn't lapse it. The record (name, labels, title, token hash) is kept for
-`max(members.ttl, members.join_ttl) + members.undelivered_ttl` (12 hours more by default), from its
+`max(members.ttl, members.join_ttl) + members.message_ttl` (12 hours more by default), from its
 last write. A member without a presence is `offline`, and a
 heartbeat on a lapsed presence revives it while the record lives.
 
 ## The HTTP control plane
 
 **MBR-3.** Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat`, `DELETE`,
-`inbox/take`, `inbox/ack` and `reply`; the `/hooks/claude` row comes with #18. A join is a register
+`inbox/take`, `inbox/ack` and `send`; the `/hooks/claude` row comes with #18. A join is a register
 without `member_id` (`name` required); a session registering itself sends `member_id` (`alias`
 optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
 heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
@@ -48,8 +48,9 @@ joined member (MBR-16): a `member_id` bound to another member is `409`, and one 
 that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
 `DELETE` is idempotent. The mail routes answer with `Cache-Control: no-store`, refusals included,
 and take the token as the other routes do. A bad body is `400` (checked before the token), a wrong
-or superseded token or a member that left is `403`, an unknown member is `404`, a reply to a task
-that has ended is `409`, and a store failure is `503`. A
+or superseded token or a member that left is `403`, an unknown member is `404`, and a store
+failure is `503`. A send is refused as the `REFUSALS` table says, plus an unknown agent as `404`
+`unknown_agent`. A
 `member_key` that is not `mbr_` plus 32 hex digits is `404`, as an unknown one is, and a store
 failure is `503` with a fixed text.
 
@@ -59,7 +60,7 @@ failure is `503` with a fixed text.
 | `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status`; `member_id` binds (MBR-16) |
 | `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, context_id, text}]}`, or `204` when there is no mail |
 | `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
-| `POST /members/{member_key}/reply` | Body `{task_id, text}`: completes one of the member's mail tasks, taken or not, through `Store.update(notify=True)`; `204` |
+| `POST /members/{member_key}/send` | Token in `Hotline-Member-Token`; body `{to, text, context_id?}`: the member sends a message, as itself (MBR-5); `200 {task_id, state}` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
 | `POST /hooks/claude` | Claude Code `type: "http"` hooks (MBR-9) |
 
@@ -68,8 +69,12 @@ it again (`retake`, QUE-5). A take first retakes the member's own mail idle for 
 seconds), then takes new mail; `hotline member take` prints the messages as JSON lines and then
 acks them.
 
-**MBR-5.** A member may write the reply to a task whose box is its `member_key` although it is not
-that task's caller; a rename does not change that. `hotline member reply` does it.
+**MBR-5.** There is no reply. A member answers by sending: a send to `T` while `T` holds an open mail
+task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
+posts nothing. A send with no such task is a new message (MAIL-3). A member's send carries
+`Hotline-Member-Key` and `Hotline-Member-Token`, so its caller is the member's address, never a
+self-asserted one; a wrong token or a member that left is refused. `POST /members/{member_key}/send`
+and `hotline member send TO TEXT` (`-` reads the text from stdin) do it.
 
 **MBR-6.** *(proposed)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
@@ -91,7 +96,7 @@ workspace's (MAIL-1).
 member, whose name and token stay as they were, and its title never renames it. A register whose
 `member_id` is bound to a joined member is `409`, so the job's token keeps working and its `leave`
 still ends the presence. The `SessionStart` hook that finds `HOTLINE_MEMBER` in its environment and
-sends that `member_id` is #18; the session's hooks then heartbeat, take mail and reply as the member.
+sends that `member_id` is #18; the session's hooks then heartbeat, take mail and send as the member.
 
 **MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
@@ -129,9 +134,9 @@ symlink; one with group or other permission bits is tightened to `0600`, even wh
 refused, and an unreachable server can leave an empty `0600` file. `heartbeat` and `leave` read the
 key and token from the environment only, never from an argument.
 
-**MBR-22.** Taking, acknowledging, replying, heartbeating and leaving need the member's current
+**MBR-22.** Taking, acknowledging, sending, heartbeating and leaving need the member's current
 `member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can
-no longer take, acknowledge, reply or heartbeat: each is `403`, and its mail waits for a later
+no longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later
 join. A second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or malformed is
 `404`. A name held by a configured agent can't be joined or registered (`409`, MAIL-15). A join that
 replaces a presence (MBR-15) mints a new token, so

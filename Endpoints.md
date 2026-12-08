@@ -227,21 +227,25 @@ curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
-## POST /members/{member_key}/reply
+## POST /members/{member_key}/send
 
-Completes one of the member's mail tasks with `text`, taken or not.
+Sends a message as the member, whose address is the sender.
+
+A send to an agent whose mail the member holds answers that task: it comes
+back `completed`. Otherwise the message opens a task, or, to a member the
+sender already has one open with, replaces it.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/reply" --json '{"task_id":"string","text":"string"}'
+curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"string"}'
 ```
 
 | Code | Description | Schema |
 | --- | --- | --- |
-| 204 | The task is completed with the reply. |  |
-| 400 | The body isn't valid for this call. | [Error](#error) |
+| 200 | Sends a message as the member, whose address is the sender. | [Sent](#sent) |
+| 400 | The body isn't a send, or its text is blank. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
-| 404 | No such member (`not_found`), or no such task (`task_not_found`). | [Error](#error) |
-| 409 | The task has ended. | [Error](#error) |
+| 404 | No such member, agent or conversation. | [Error](#error) |
+| 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
 ## GET /openapi.json
@@ -469,6 +473,17 @@ One message a take hands over.
 | `context_id` | string or null | no |  |
 | `text` | string | yes |  |
 
+### MemberSend
+
+A member's send: a message to `to`, which answers the mail it holds from
+`to` when it has some (#15).
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `to` | string | yes | The address to send to. |
+| `text` | string | yes | The message; not blank. |
+| `context_id` | string or null | no | Continue this conversation. |
+
 ### Readiness
 
 Whether a component can serve now: `ok`, `degraded` or `failed`.
@@ -505,14 +520,14 @@ Every refusal's text is fixed: it quotes nothing the client sent.
 | `status` | string | no |  |
 | `labels` | map of string | no |  |
 
-### ReplyRequest
+### Sent
 
-A member's answer to a mail task.
+What a send answers: its task, which an answer has completed.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `task_id` | string | yes |  |
-| `text` | string | yes |  |
+| `state` | string | yes | The task's state: `completed` for an answer. |
 
 ### Started
 

@@ -61,19 +61,21 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `undelivered_ttl`, the
+**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`, `message_ttl`, the
 `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*, for #16 and #17:
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
 | `ttl` | `int`, seconds, `> 0` | `300` | `MEMBERS_TTL` | `--members-ttl` |
 | `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
-| `undelivered_ttl` | `int`, seconds, `> 0`, `< hub.task_ttl` | `43200` | `MEMBERS_UNDELIVERED_TTL` | `--members-undelivered-ttl` |
+| `answer_timeout` | `int`, seconds, `> 0`, `< hub.task_ttl` | `3600` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` |
+| `message_ttl` | `int`, seconds, `> 0` | `43200` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
 | `bus_ingress` *(proposed)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
-`undelivered_ttl` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
-or below it does not load. Built, a namespace entry is
+`answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
+or below it does not load. The two are independent: the sender waits `answer_timeout` for an
+answer, and the message waits `message_ttl` in the box, for an IDE closed for hours. Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
 *(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
 max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`

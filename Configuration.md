@@ -51,7 +51,8 @@
 | `members` |  |  | `MembersSettings` |  |  | How long a member's presence and records live (CFG-13). |
 | `members.ttl` | `MEMBERS_TTL` | `--members-ttl` | integer | `300` |  | Seconds a member's presence lasts after its last heartbeat. |
 | `members.join_ttl` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` | integer | `3600` |  | Seconds a joined member stays present after it joins, before a heartbeat. |
-| `members.undelivered_ttl` | `MEMBERS_UNDELIVERED_TTL` | `--members-undelivered-ttl` | integer | `43200` |  | Seconds a record to an unreachable member is kept; less than hub.task_ttl. |
+| `members.answer_timeout` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` | integer | `3600` |  | Seconds a mail task waits for an answer before it fails; less than hub.task_ttl. |
+| `members.message_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` | integer | `43200` |  | Seconds a message waits in a member's inbox, whatever became of its task. |
 | `members.namespaces` | `MEMBERS_NAMESPACES` | `--members-namespaces` | list of `NamespaceEntry` |  |  | The listed namespaces, as a YAML list or a JSON array. |
 
 ---
