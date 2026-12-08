@@ -47,7 +47,7 @@ curl -X GET "$URL/agents"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Every agent's card, filtered by namespace, status and label. | [AgentList](#agentlist) |
-| 400 | A filter's value isn't one this route takes. | [Error](#error) |
+| 400 | A filter's value or the tenant isn't one this route takes. | [Error](#error) |
 
 ## GET /agents/{namespace}/{name}/.well-known/agent-card.json
 
@@ -149,7 +149,7 @@ curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Joins a name, or registers a session with its `member_id`. | [Joined](#joined) |
-| 400 | The body isn't a join or a registration. | [Error](#error) |
+| 400 | The body isn't a join or a registration, or the tenant isn't a slug. | [Error](#error) |
 | 409 | The name is taken, or the member_id is a joined member's. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
@@ -164,6 +164,7 @@ curl -X DELETE "$URL/members/{member_key}"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 204 | The member has left; a second leave is the same. |  |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -181,7 +182,7 @@ curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 204 | The presence is refreshed. |  |
-| 400 | The body isn't a heartbeat. | [Error](#error) |
+| 400 | The body isn't a heartbeat, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 409 | That member_id is bound to another member. | [Error](#error) |
@@ -200,7 +201,7 @@ curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Acknowledges messages a take returned, removing them from the member's box. | [Acked](#acked) |
-| 400 | The body isn't valid for this call. | [Error](#error) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -222,7 +223,7 @@ curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
 | --- | --- | --- |
 | 200 | The messages taken. | [Taken](#taken) |
 | 204 | There is no mail. |  |
-| 400 | The body isn't valid for this call. | [Error](#error) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -242,7 +243,7 @@ curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"str
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Sends a message as the member, whose address is the sender. | [Sent](#sent) |
-| 400 | The body isn't a send, or its text is blank. | [Error](#error) |
+| 400 | The body isn't a send, its text is blank, or the tenant is no slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, agent or conversation. | [Error](#error) |
 | 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
