@@ -1,5 +1,7 @@
 - [Home](Home)
 - [Specification](Specification)
+- [Design, 2026-12-03](2026-12-03-hotline-design)
+- [Design, 2026-12-04](2026-12-04-mail-and-wake-design)
 - [Architecture](Architecture)
 - [Tools](Tools)
 - [Configuration](Configuration)
