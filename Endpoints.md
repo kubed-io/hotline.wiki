@@ -256,6 +256,46 @@ curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"str
 | 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
+## POST /members/{member_key}/wake
+
+Sends a box's wake again, past `max_attempts`, from any state.
+
+The wake is attempt `n + 1` (the first with none), `pending`, and a `wake`
+event goes out. Takes no body and no member token.
+
+```sh
+curl -X POST "$URL/members/{member_key}/wake"
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Sends a box's wake again, past `max_attempts`, from any state. | [WakeView](#wakeview) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
+| 404 | The box has no wake, or no such box. | [Error](#error) |
+| 409 | The agent is present, or the box is empty. | [Error](#error) |
+| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
+
+## POST /members/{member_key}/wake/claim
+
+Answers a box's wake: the waker says it took it, or could not.
+
+A claim marks the wake `claimed` with `by`, `ref` and `note`; a second claim
+replaces the first's. With `failed` the wake becomes `stuck` and `note` says
+why. With `attempt`, a claim for an attempt that has since been sent again is
+refused. Takes no member token: the key names the box.
+
+```sh
+curl -X POST "$URL/members/{member_key}/wake/claim" --json '{"by":"string"}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Answers a box's wake: the waker says it took it, or could not. | [WakeView](#wakeview) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
+| 404 | The box has no wake, or no such box. | [Error](#error) |
+| 409 | The wake is stuck, or has moved on from `attempt`. | [Error](#error) |
+| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
+
 ## GET /openapi.json
 
 The OpenAPI document, as JSON.
@@ -581,6 +621,35 @@ The signals that are on.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `signals` | list of string | yes |  |
+
+### WakeClaim
+
+A waker's answer to a wake (MAIL-17): who took it, and with what. `failed`
+says it could not start the agent, which marks the wake `stuck`. `attempt`
+refuses a claim for a wake that has since been sent again.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `by` | string | yes | Who claims it. |
+| `ref` | string or null | no | What it started: a job, a run. |
+| `note` | string or null | no |  |
+| `failed` | boolean | no | It could not start the agent. |
+| `attempt` | integer or null | no | The attempt the waker heard; a later one refuses. |
+
+### WakeView
+
+What a box shows of its wake.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `member_key` | string | yes |  |
+| `state` | string | yes |  |
+| `since` | string | yes |  |
+| `attempt` | integer | yes |  |
+| `waiting` | integer | yes | Mail waiting in the box since the wake. |
+| `by` | string or null | no |  |
+| `ref` | string or null | no |  |
+| `note` | string or null | no |  |
 
 ### kubed__hotline__a2a__wire__AgentCapabilities
 
