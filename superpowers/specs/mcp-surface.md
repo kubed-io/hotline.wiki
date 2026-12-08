@@ -105,7 +105,8 @@ annotate.
 **MCP-7.** Inputs: `status` (`online | busy | offline | all`, default `online`) and
 `kind` (a backend's kind, optional). Output: `{agents: [card, …]}` with DOM-1's fields except
 `metadata`, as text and `structuredContent`. *(proposed)* The tool goes; `a2a://agents` is the
-directory (MCP-19).
+directory (MCP-19), and it takes the same two filters as query parameters:
+`a2a://agents?status=all&kind=…`. `GET /agents` keeps its filters (HTTP-2).
 
 ## `send_message`
 
