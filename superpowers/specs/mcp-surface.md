@@ -237,8 +237,9 @@ unknown agent with MCP-24's text, so it is no different from an agent outside th
 selection.
 
 **MCP-31.** *(proposed)* *Note:* a harness's subagents share their parent's MCP connection and its
-headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name (from
-`list_agents`) can send it as `Hotline-Agent`; otherwise it is its parent.
+headers, so Hotline can't tell them apart and doesn't try. A subagent that knows its own name
+from its harness (Claude Code's `ListAgents`) can send it as `Hotline-Agent`; otherwise it is its
+parent.
 
 ## How a turn reaches the caller
 
