@@ -150,11 +150,11 @@ one of two shapes: one tool that takes the agent's name (ADK's `transfer_to_agen
 when it wants, so agents can come and go; the `agents` mode is the second. The selection serves
 both.
 
-**MCP-23.** `Hotline-Agents` is a comma-separated list, spaces around items ignored. Each item is
-`[<alias>=]<selector>`, where the selector is an address (`selenium-flow/code-245`), a bare name
-(`default/<name>`, MAIL-2) or `<namespace>/*` (every agent in that namespace). *(proposed)* The
-list is also read from `?agents=`. Without it the selection is every agent (*(proposed)* in the
-request's tenant, TNT-4). It is matched on every `tools/list` and `tools/call` against the
+**MCP-23.** `Hotline-Agents` (or `?agents=`) is a comma-separated list, spaces around items
+ignored. Each item is `[<alias>=]<selector>`, where the selector is an address
+(`selenium-flow/code-245`), a bare name (`default/<name>`, MAIL-2) or `<namespace>/*` (every agent
+in that namespace). Without it the selection is every agent (*(proposed)* in the request's tenant,
+TNT-4). It is matched on every `tools/list` and `tools/call` against the
 configured agents, whatever their `enabled` flag. *(proposed)* It is matched against every name
 with a box (MAIL-4) too, whatever its presence: mail to an absent member waits, so its tool stays
 listed while it's offline. An item that matches nothing adds nothing. Empty items (`a,,b`) are
