@@ -13,6 +13,7 @@ curl -X GET "$URL/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | The default agent's A2A Agent Card. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No default agent. | [Error](#error) |
 
 ## POST /a2a
@@ -60,6 +61,7 @@ curl -X GET "$URL/agents/{namespace}/{name}/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | An agent's A2A Agent Card, by namespace and name. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No such agent, or it is disabled. | [Error](#error) |
 
 ## POST /agents/{namespace}/{name}/a2a
@@ -90,6 +92,7 @@ curl -X GET "$URL/agents/{name}/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | An agent's A2A Agent Card, in the default namespace. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No such agent, or it is disabled. | [Error](#error) |
 
 ## POST /agents/{name}/a2a
@@ -346,6 +349,7 @@ How many messages an ack removed.
 | `url` | string | yes |  |
 | `protocolBinding` | string | no |  |
 | `protocolVersion` | string | no |  |
+| `tenant` | string or null | no |  |
 
 ### AgentList
 
