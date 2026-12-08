@@ -19,29 +19,34 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 
 ## Records and keys
 
-**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix:
+**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix, each key carrying its tenant
+as `t:<tenant>:` (TNT-4):
 
 | Key | Value | Expiry |
 |---|---|---|
-| `task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
-| `ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
-| `pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
-| `ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
-| `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
-| `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
-| `member:<member_key>` | the member's record (MBR-2) | `max(members.ttl, members.join_ttl) + members.message_ttl` |
-| `presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
-| `name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl` |
-| `mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
-| `idx:members` | the roster, the keys of the members | as the record |
+| `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
+| `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
+| `t:<tenant>:pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
+| `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
+| `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
+| `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
+| `t:<tenant>:member:<member_key>` | the member's record (MBR-2) | `max(members.ttl, members.join_ttl) + members.message_ttl` |
+| `t:<tenant>:presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
+| `t:<tenant>:name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl` |
+| `t:<tenant>:mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
+| `t:<tenant>:idx:members` | the tenant's roster, the keys of its members | as the record |
+| box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` after its latest message |
+| Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
+| topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 
-A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key (MAIL-6), and lives
+A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and lives
 `members.message_ttl` after its latest message (MAIL-5).
 
-*(proposed)* Every key carries its tenant: `t:<tenant>:` follows the store's prefix, so
-`task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default` tenant's keys
-carry `t:default:` the same way (TNT-4). No lookup reads across tenants. Keys written before
-tenants are not read: there is no migration.
+Every key, box, Docket key and bus topic carries its tenant: `t:<tenant>:` follows the store's
+prefix, so `task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default`
+tenant's keys carry `t:default:` the same way (TNT-4). One function formats the segment and it
+refuses a tenant that is not a slug. No lookup reads across tenants. Keys written before tenants
+are not read: there is no migration.
 
 **STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
 other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it

@@ -98,9 +98,10 @@ say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker
 member before any session exists, holding the name, and refreshes its TTL. It prints
 `HOTLINE_MEMBER=NS/NAME`, and appends that line to `--env-file` when given (a CI job's env file). A
 join to a name already held replaces its presence and labels, so a re-run of a job takes over its
-name. `--namespace` defaults to the repository's name (MAIL-1). *(proposed)* `--tenant` defaults
-to `HOTLINE_TENANT`, else `default`: the member joins that one tenant (TNT-7). `--accepts` is
-MBR-23's.
+name. `--namespace` defaults to the repository's name (MAIL-1). `--tenant` defaults
+to `HOTLINE_TENANT`, else `default`: the member joins that one tenant (TNT-7), and a join that names
+a tenant also prints `HOTLINE_TENANT=<tenant>`, and appends it to `--env-file`, so its later
+commands act in that tenant. `--accepts` is MBR-23's.
 
 **MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
@@ -120,7 +121,7 @@ the card's Mail extension `params` (A2A-19), and they are never credentials. The
 (HTTP-2).
 
 **MBR-19.** `hotline member` (built) and `hotline hook` (*proposed*) reach Hotline at
-`HOTLINE_URL`, and *(proposed)* in the tenant `HOTLINE_TENANT` names (`default` when unset).
+`HOTLINE_URL`, and in the tenant `HOTLINE_TENANT` names (`default` when unset).
 `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: a credential for the gateway,
 which decides who may reach Hotline (MCP-2). With no `HOTLINE_URL` and a Redis
 store (`STORE_ENGINE=redis`, `REDIS_HOST`), they act on the store directly (MAIL-14), so a stdio
@@ -133,7 +134,7 @@ such a record can't shadow or duplicate the agent (MAIL-15).
 
 **MBR-20.** `member join` is `POST /members/register` without `member_id`, and `member leave` is
 `DELETE /members/{member_key}` (MBR-3). A register whose `member_id` is bound to a joined member is
-`409` (MBR-16). *(proposed)* A register is in the request's tenant (`Hotline-Tenant` or `?tenant=`,
+`409` (MBR-16). A register is in the request's tenant (`Hotline-Tenant` or `?tenant=`,
 MCP-1), which `member join` takes from `--tenant` or `HOTLINE_TENANT`; the member's key, token and
 box belong to that tenant (TNT-7), and a name is unique within its namespace in its tenant.
 

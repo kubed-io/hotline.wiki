@@ -20,7 +20,7 @@ instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, throug
 - A kagent 1.0 agent can't name an agent outside kagent as a tool. It binds Hotline as a
   `RemoteMCPServer` whose URL is `…/mcp?tools=agents&agents=agy-ide&agent=foo`, and its model sees
   one tool, `agy-ide`, that sends to the Antigravity session joined under that name.
-- *(proposed)* A client sends `Hotline-Tenant: work` and sees only the `work` tenant's agents, mail
+- A client sends `Hotline-Tenant: work` and sees only the `work` tenant's agents, mail
   and tasks; with no header it is in `default`.
 - *(proposed)* A session in `cluster` sends `Hotline-Agents: */actions-*,label:team=party` and its
   directory is every `actions-*` agent and every agent labelled `team=party`.
@@ -33,7 +33,7 @@ request's values, header beating query parameter:
 | Header | Query | Values | Default |
 |---|---|---|---|
 | `Hotline-Agent` | `agent` | a slug, *(proposed)* `<namespace>/<name>`, or a session's `member_id` (MBR-1) | `anonymous` |
-| `Hotline-Tenant` | `tenant` | *(proposed)* a slug (TNT-2) | `default` |
+| `Hotline-Tenant` | `tenant` | a slug (TNT-2) | `default` |
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
@@ -41,7 +41,7 @@ request's values, header beating query parameter:
 
 `Hotline-Resources` and the other delivery inputs are `kubed-mcp`'s (DLV).
 
-A bad `Hotline-Agent`, `Hotline-Tasks`, `Hotline-Tools` or *(proposed)* `Hotline-Tenant` value is
+A bad `Hotline-Agent`, `Hotline-Tasks`, `Hotline-Tools` or `Hotline-Tenant` value is
 refused, naming the header. A bad `Hotline-Agents` is MCP-23's. On a worker the mode and the
 selection come from the carry (`hotline-carried-tools`, `hotline-carried-agents`), so
 `?tools=agents&agents=…` survives path A (MCP-16).
@@ -226,7 +226,7 @@ or one is configured or removed. It is best effort: a client that doesn't list a
 MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it outside a
 request is unproven.
 
-**MCP-29.** *(proposed)* Every tool and resource acts within the request's tenant (TNT-4):
+**MCP-29.** Every tool and resource acts within the request's tenant (TNT-4):
 `list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
 of another tenant is unknown.
 

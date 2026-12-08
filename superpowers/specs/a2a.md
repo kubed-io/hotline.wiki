@@ -34,9 +34,9 @@ where the gateway doesn't rewrite them.
 
 **A2A-5.** `GET /agents/{namespace}/{name}/.well-known/agent-card.json` is the agent's card, and
 `GET /agents/{name}/.well-known/agent-card.json` the `default` namespace's (MAIL-2); `404` for an
-unknown or disabled agent. *(proposed)* The card is the agent's in one tenant, named by
+unknown or disabled agent. The card is the agent's in one tenant, named by
 `Hotline-Tenant` or `?tenant=` (the default tenant when neither is given), and an agent not in that
-tenant is `404`. A card of any other tenant than `default` carries it as
+tenant is `404`; a tenant that is not a slug is `400`. A card of any other tenant than `default` carries it as
 `supportedInterfaces[].tenant`, and a `default` card has no `tenant` (TNT-3, TNT-10). The card has
 every field A2A requires: `name`, `description`, `version` (Hotline's package version),
 `supportedInterfaces: [{url: "<base>/agents/<namespace>/<name>/a2a", protocolBinding: "JSONRPC",
@@ -53,15 +53,18 @@ aggregates agents.
 
 **A2A-7.** `POST /agents/{namespace}/{name}/a2a` serves JSON-RPC 2.0 for that agent, and
 `POST /agents/{name}/a2a` for `default/{name}`. `POST /a2a` serves the default agent under A2A-6's
-rule. *(proposed)* The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
+rule. The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
 routes nothing. An unknown agent is `404`; a disabled agent's endpoint still reads its tasks.
 
 **A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a`, under MCP-2's
 caveat. All unnamed A2A clients are the one caller `a2a`; a client that wants its own tasks and
-mail pair sets `Hotline-Agent`. *(proposed)* The tenant is `params.tenant`, which an A2A client
+mail pair sets `Hotline-Agent`. The tenant is `params.tenant`, which an A2A client
 copies from its card (TNT-10); an absent one is the `default` tenant. If the same request also gives
 `Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`, TNT-11). No other
-Hotline header is read on A2A: a request is routed by its URL and its tenant.
+Hotline header is read on A2A: a request is routed by its URL and its tenant. The agent is looked up in the tenant the request names
+(`params.tenant`, else `Hotline-Tenant`, else `?tenant=`, else `default`), so the `404` of an unknown
+agent is that tenant's; a bad or conflicting tenant is `-32602`, answered after the checks of the
+version and of the method.
 
 ## Methods
 

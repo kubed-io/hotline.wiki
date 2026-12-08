@@ -12,6 +12,12 @@ Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Versio
 - `status`: `online`, `busy`, `offline` or `all`; every agent by default.
 - `label`: `KEY=VALUE`, repeatable; only agents with every label.
 
+A tenant is named by the `Hotline-Tenant` header or the `?tenant=` query parameter (the header wins),
+on `/agents`, on every `/members/*` route and on the card routes. With neither, the request is in
+the `default` tenant, and a tenant that is not a slug is `400`. On an A2A request the tenant is
+`params.tenant` (a card says which to send in its `supportedInterfaces[].tenant`); a request that also
+names it by header or query and differs is `-32602`.
+
 The path parameters `{namespace}` and `{name}` are in the paths. The full list is in `/openapi.yaml`,
 or in the repo's
 [`generated/openapi.yaml`](https://github.com/kubed-io/hotline/blob/main/generated/openapi.yaml).

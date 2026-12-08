@@ -31,7 +31,7 @@ rule). A configured agent's namespace is its entry's `namespace`, `default` when
 is the one it joined or registered with (MBR-15, MBR-20). A session that registers itself takes
 `HOTLINE_NAMESPACE` when set, else the repository's name (the last path segment of the git
 remote's repository, else of the working directory), made a slug (`default` when none is left).
-The remote is `origin`, else the first. A name is unique within its namespace *(proposed)* in its
+The remote is `origin`, else the first. A name is unique within its namespace in its
 tenant (TNT-4).
 
 *(proposed)* A namespace says who defines an agent's name: Hotline's own config (`default` unless an
@@ -57,7 +57,7 @@ time. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inb
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
 answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
 completes that task with `B`'s message and posts nothing. There is at most one open mail task per
-ordered pair, found by `pair:<caller>:<agent>`, *(proposed)* kept per tenant (STA-1). A new send
+ordered pair, found by `pair:<caller>:<agent>`, kept per tenant (STA-1). A new send
 from `A` to `B` ends the old task `CANCELED` with `superseded by a newer message`; its message stays
 in the box. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two
 such sends, even from two clients, are two sends from one caller, and the second supersedes the
@@ -68,7 +68,7 @@ first. A client that wants its own pair names itself with `Hotline-Agent` (or `?
 (address and labels) for `members.message_ttl` after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
-unknown agent. *(proposed)* Boxes are per tenant: a name has a box in a tenant, never across
+unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
 tenants (TNT-4).
 
 **MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
@@ -86,7 +86,7 @@ expiry that finds no task record does nothing.
 `member_key` (MBR-21), never by its address: mail sent before the member joins, after its session is
 bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
 that nobody holds gets a key when its first mail is sent, never when a card is read, and a later
-join adopts that key. *(proposed)* A member's key, record, presence and box belong to its tenant
+join adopts that key. A member's key, record, presence and box belong to its tenant
 (TNT-7). A join that adopts a key and then fails keeps the box and the key, so mail
 already in it is not stranded. An offline member's box still takes mail.
 
@@ -146,7 +146,7 @@ same key is a no-op while it is scheduled or running), and `docket.cancel(key)` 
 answered or superseded. One replica runs it, and it survives a restart. Nothing in Hotline runs on
 a schedule of its own. It needs at least one serving Hotline on the store: a deployment with none
 expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes
-a taken message (MAIL-5). *(proposed)* Its key carries its tenant, as every key does (STA-1).
+a taken message (MAIL-5). Its key carries its tenant, as every key does (STA-1).
 
 **MAIL-21.** *(proposed)* Two more one-shot timers, each scheduled when its cause happens:
 `lapse:<member_key>` at a presence's expiry (MAIL-7), replaced by every join and heartbeat with
