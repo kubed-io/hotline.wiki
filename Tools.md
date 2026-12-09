@@ -5,7 +5,6 @@
 | Tool | Description |
 | --- | --- |
 | [`check_inbox`](#check_inbox) | Take the messages waiting in your inbox, and acknowledge them in the same call: |
-| [`get_task`](#get_task) | Read a task send_message left working, optionally waiting for it to change, |
 | [`list_agents`](#list_agents) | List the agents you can send a message to, each with its name, what it is for |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
@@ -22,17 +21,6 @@ token come from the connection's headers, never from arguments.
 | --- | --- | --- | --- | --- |
 | `count` | integer | no | `10` | At most this many messages. |
 | `wait_seconds` | number | no | `0` | Wait up to this long when the inbox is empty; capped by the server. |
-
-## get_task
-
-Read a task send_message left working, optionally waiting for it to change,
-or cancel it.
-
-| Argument | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `task_id` | string | yes |  | The task_id send_message returned. |
-| `wait_seconds` | number | no | `0` | Wait up to this long for the task to change. |
-| `cancel` | boolean | no | `false` | Cancel the task, then return it. |
 
 ## list_agents
 

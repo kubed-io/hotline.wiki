@@ -6,17 +6,19 @@ Each collection is a folder: read its `_index.md` to list it, or its `_index.jso
 
 | Scheme | Library | Description |
 | --- | --- | --- |
-| [`a2a://`](#a2a) | `kubed.hotline.mcp.library.A2ALibrary` | `a2a://`: the agents you can reach, and their A2A Agent Cards. |
+| [`a2a://`](#a2a) | `kubed.hotline.mcp.library.A2ALibrary` | `a2a://`: the agents you can reach, their A2A Agent Cards, and your tasks. |
 
 ## a2a://
 
-`a2a://`: the agents you can reach, and their A2A Agent Cards.
+`a2a://`: the agents you can reach, their A2A Agent Cards, and your tasks.
 
-Every read is in the request's tenant and `Hotline-Agents` selection. A miss names
-nothing: an agent that is absent, in another tenant or outside the selection reads
-as plain not found.
+Every read is in the request's tenant and `Hotline-Agents` selection, and a task is
+only its caller's. A miss names nothing: an agent or a task that is absent, in
+another tenant, outside the selection or another caller's reads as plain not
+found.
 
 | Address | Kind | Media type | Description |
 | --- | --- | --- | --- |
 | `a2a://agents` | collection | `inode/directory` | The agents you can send a message to, every status: each row's name is the address send_message takes as `to`, its description '<title> (<status>). <description>'. |
 | `a2a://agents/{namespace}/{name}` | item | `application/json` | An agent's A2A Agent Card, as GET /agents/<namespace>/<name>/.well-known/agent-card.json serves it. |
+| `a2a://tasks/{task_id}{?wait}` | item | `application/json` | A task you sent, as send_message returned it. ?wait=30 waits up to 30 seconds (at most the server's hub.max_wait) for its next change; a fraction is written in ms. |
