@@ -6,19 +6,22 @@ Each collection is a folder: read its `_index.md` to list it, or its `_index.jso
 
 | Scheme | Library | Description |
 | --- | --- | --- |
-| [`a2a://`](#a2a) | `kubed.hotline.mcp.library.A2ALibrary` | `a2a://`: the agents you can reach, their A2A Agent Cards, and your tasks. |
+| [`a2a://`](#a2a) | `kubed.hotline.mcp.library.A2ALibrary` | `a2a://`: the agents you can reach, their A2A Agent Cards, your tasks and mail. |
 
 ## a2a://
 
-`a2a://`: the agents you can reach, their A2A Agent Cards, and your tasks.
+`a2a://`: the agents you can reach, their A2A Agent Cards, your tasks and mail.
 
 Every read is in the request's tenant and `Hotline-Agents` selection, and a task is
 only its caller's. A miss names nothing: an agent or a task that is absent, in
 another tenant, outside the selection or another caller's reads as plain not
-found.
+found. The inbox is a member's, proven by its `Hotline-Member-Key` and
+`Hotline-Member-Token`: to anyone else it is plain not found.
 
 | Address | Kind | Media type | Description |
 | --- | --- | --- | --- |
 | `a2a://agents` | collection | `inode/directory` | The agents you can send a message to, every status: each row's name is the address send_message takes as `to`, its description '<title> (<status>). <description>', or '<title> (<status>, wake <state>). <description>' for a member whose box has a wake. |
 | `a2a://agents/{namespace}/{name}` | item | `application/json` | An agent's A2A Agent Card, as GET /agents/<namespace>/<name>/.well-known/agent-card.json serves it. |
 | `a2a://tasks/{task_id}{?wait}` | item | `application/json` | A task you sent, as send_message returned it. ?wait=30 waits up to 30 seconds (at most the server's hub.max_wait) for its next change; a fraction is written in ms. |
+| `a2a://inbox` | collection | `inode/directory` | Your mail as a member, oldest first, at most 100 rows: each row is a message's sender and task, never its text. Read a2a://inbox/{message_id} for one message, or a2a://inbox/_next to take them in order. |
+| `a2a://inbox/{message_id}` | item | `application/json` | One message in your inbox, {id, from, task_id, context_id, text}. Reading it acknowledges nothing; answer with send_message(to=<its from>, message=...). |
