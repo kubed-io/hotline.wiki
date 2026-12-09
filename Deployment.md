@@ -38,6 +38,9 @@ in the process and end with it.
   the member's box, its mail, is protected. Real identity is the auth epic's.
 - Through a gateway that puts several servers on one connection, addresses take the gateway's
   form: see [`kubed-mcp`'s gateway page](https://github.com/kubed-io/quick-mcp/wiki/gateway).
+  Hotline's results, refusals, instructions, descriptions and skill name addresses in that form.
+  Name the gateway target something other than `hotline`: behind a target of that name the
+  skill's address is never written (kubed-io/quick-mcp#205).
 
 ## Stopping
 

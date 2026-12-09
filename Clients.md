@@ -14,7 +14,7 @@ agent's card. This page says what works for each MCP client today; each guide ha
 
 ## What every client gets
 
-- The tool `send_message` (see [Tools](Tools)).
+- The tool `send_message` (see [Tools](Tools)); its result ends with `resource_link`s to what to read next.
 - The resources `a2a://agents`, `a2a://agents/{namespace}/{name}`,
   `a2a://tasks/{task_id}?wait=30` and, for a member, `a2a://inbox` (see [Resources](Resources)).
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
