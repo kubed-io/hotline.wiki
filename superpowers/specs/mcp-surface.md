@@ -130,11 +130,12 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 also cancels a path A task (MCP-17). The task must be the caller's and `to`'s, or it is
 `Task 'tsk_…' not found.` (MCP-9). It needs `task_id` (`decision='cancel' requires task_id.`), takes
 no `message`, `input_id` or `context_id` (`decision='cancel' takes no message, input_id or
-context_id.`), and ignores `wait_seconds`.
+context_id.`), and ignores `wait_seconds`. A task that has already ended is refused:
+`Task 'tsk_…' is already <state>.`
 
 **MCP-9.** Validation, each failure a `ToolError` with the text given or one as plain:
-- `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Read a2a://agents to
-  inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
+- `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Read
+  a2a://agents/_index.md to inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
 - `message` or `decision` is given.
 - `decision` needs `task_id` (`decision requires task_id for an input_required approval task.`).
 - A `task_id` must exist, belong to the caller and have `agent == to`; otherwise
@@ -224,8 +225,8 @@ A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 **MCP-24.** The selection is the caller's view in every mode: `a2a://agents` lists only selected
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
-b. Read a2a://agents to inspect.` The list is less any agent whose accepts leave the caller out
-(TNT-13). A stale agent-tool name is that text in the `agents` mode and
+b. Read a2a://agents/_index.md to inspect.` The list is less any agent whose accepts leave the
+caller out (TNT-13). A stale agent-tool name is that text in the `agents` mode and
 FastMCP's unknown-tool error otherwise. It is scope, not security: the caller sets the header, and
 keeping callers apart is the gateway's (MCP-2).
 
@@ -359,11 +360,12 @@ that says A2A is not served here, and the folder still lists. Its interface URLs
 
 **MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
 caller's mode, and name the caller's identity (from `request_values()`, shown with `display`) and
-its mode's tools: `send_message` in the `directory` mode, with `a2a://agents` to see who it can
-reach. A connection with member headers gets no "You are …" sentence, because a tool call resolves
-the member and the handshake can't. In the `off` mode they say only that Hotline is driven by a
-plugin. In the `agents` mode they say that each tool sends to one agent, and name none. The
-instructions, the tool descriptions and the `hotline` skill name `a2a://agents` and
+its mode's tools: `send_message` in the `directory` mode, with `a2a://agents/_index.md` to see who
+it can reach. A connection with member headers gets no "You are …" sentence, because a tool call
+resolves the member and the handshake can't. In the `off` mode they say only that Hotline is driven
+by a plugin. In the `agents` mode they say that each tool sends to one agent, and name none. The
+instructions, the tool descriptions, the unknown-agent refusal and the `hotline` skill name
+`a2a://agents/_index.md`, never the folder's own address, which misses (RES-9), and
 `a2a://tasks/<task_id>?wait=30` for the directory and a task still working, and `decision='cancel'`
 to cancel one. *(proposed)* They name `a2a://inbox/_next` in place of `check_inbox` (MCP-3), and
 behind a gateway each address carries the request's prefix (GW, RES-14).

@@ -35,8 +35,13 @@ The agent then appears in `a2a://agents`, `GET /agents` and as an A2A Agent Card
 
 n8n's MCP Client Tool node (on an AI Agent) takes the endpoint `https://hotline.example.com/mcp`
 with the Streamable HTTP transport and a header credential. Set `Hotline-Agent` to name the
-workflow's agent. Hotline's own tools and resources are then the node's tools. Using the node
-against Hotline is not tested yet.
+workflow's agent.
+
+The node calls tools and never reads resources, so also set `Hotline-Resources: off` (or add
+`?resources=off` to the URL). The node is then shown `list_resources` and `read_resource` beside
+`send_message`, and reads `a2a://agents/_index.md` and `a2a://tasks/{task_id}?wait=30` through
+them. Without it the node has `send_message` alone and can't follow a task still working. Using
+the node against Hotline is not tested yet.
 
 ## Next
 
