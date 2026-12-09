@@ -15,6 +15,14 @@
 > **Build order:** Epic 6 first (its tenant and selection are honoured here), and the resource
 > libraries of quick-mcp; the plugin hook of MBR-10 follows this epic.
 >
+> **Built:** the `a2a://` library (#64, 2026-12-09): `a2a://agents`, its cards and
+> `a2a://tasks/{task_id}?wait=`; `send_message` is the one tool besides `check_inbox` (#65), and
+> cancel is its `decision="cancel"` (a controller ruling of 2026-12-09, which Dr K may overturn).
+> `?wait=` is capped by `hub.max_wait` in the waits hook, and the directory takes no filters
+> (RES-25). Each `a2a://agents` row carries a member's wake, as `list_agents` did. The
+> `resource_link`s and the inbox hint (#66), the inbox (#65) and the gateway-prefix proof (#67)
+> stay *(proposed)*.
+>
 > **Overtakes:** the `list_agents`, `get_task` and `check_inbox` tools; the `task://` and `card://`
 > resources.
 

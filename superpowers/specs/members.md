@@ -110,7 +110,7 @@ connection with the key header, and acknowledges what it returns. A message come
 `{id, from, task_id, context_id, text}`, where `from` is the sender's address as `display` shows it:
 the bare name in `default`, `namespace/name` elsewhere. To answer it, call
 `send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the tool's description, the
-server instructions and the bundled skill say so. `from` need not be in `list_agents`; it can be an A2A or anonymous asker.
+server instructions and the bundled skill say so. `from` need not be in `a2a://agents`; it can be an A2A or anonymous asker.
 *(proposed)* It becomes: the tool goes, and the inbox is the `a2a://inbox` resources (MCP-19,
 MCP-32, MCP-34), read with the same member headers.
 
@@ -147,10 +147,9 @@ The session's MCP connection answers as the member when its config carries the m
 
 **MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
-value of at most 256 characters. They are shown in `GET /agents`, `list_agents` and as `labels` in
-the card's Mail extension `params` (A2A-19), and they are never credentials. *(proposed)* In place
-of `list_agents`: `a2a://agents`' rows (`_meta`). They are not A2A
-`tags`, which belong to skills. `GET /agents` filters on them
+value of at most 256 characters. They are shown in `GET /agents`, in `a2a://agents`' rows
+(`_meta`) and as `labels` in the card's Mail extension `params` (A2A-19), and they are never
+credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2), and a selection's `label:` items match them (MCP-23).
 
 **MBR-19.** `hotline member` and `hotline hook` reach Hotline at

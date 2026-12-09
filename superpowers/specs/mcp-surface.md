@@ -67,31 +67,28 @@ is open (MBR-8).
 
 ## Tools and visibility
 
-**MCP-3.** Four tools are registered: `list_agents`, `send_message`, `get_task` and `check_inbox`
-(MBR-7), which is listed in the `directory` and `agents` modes only on a connection with the member
-key header. `kubed-mcp`'s `list_resources` and `read_resource` are registered with them and listed
-in the `directory` mode only. In the `agents` mode one more tool per selected agent is listed
-(MCP-25 to MCP-28); those are made per request, never registered. *(proposed)* It becomes:
-`send_message` is the one tool Hotline registers, and `list_agents`, `get_task` and `check_inbox`
-go; the agent list, a task and the inbox are the `a2a://` resources (MCP-19). A client that can't
-read resources gets `kubed-mcp`'s `list_resources` and `read_resource`, listed in the `directory`
-and `agents` modes alike, under DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's
-`delivery` and the known-clients table decide.
+**MCP-3.** Hotline registers two tools, `send_message` and `check_inbox` (MBR-7), which is listed in
+the `directory` and `agents` modes only on a connection with the member key header. The agent list
+and a task are the `a2a://` resources (MCP-19). A client that can't read resources gets
+`kubed-mcp`'s `list_resources` and `read_resource`, listed in the `directory` and `agents` modes
+alike, under DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the
+known-clients table decide. In the `agents` mode one more tool per selected agent is listed
+(MCP-25 to MCP-28); those are made per request, never registered. *(proposed)* `check_inbox` goes
+too, and the inbox is the `a2a://inbox` resources (MCP-32), so `send_message` is the one tool
+Hotline registers.
 
 **MCP-4.** `HotlineVisibility` decides `tools/list` from the mode, `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `list_agents`, `send_message`, `get_task`, `list_resources`, `read_resource` and `check_inbox` with the member key header; *(proposed)* `send_message`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), `get_task`, and `check_inbox` with the member key header; *(proposed)* the agent tools, each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `directory` | `send_message`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model that picks among many agents at run time |
+| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
-With no request (the wiki generator) the registered tools are listed, `check_inbox` among them. In
-every mode, a client whose `tools/list` request declares `io.modelcontextprotocol/tasks` in its
-`_meta` (SEP-2133's per-request capabilities), with `Hotline-Tasks: auto`, isn't shown `get_task`; a
-declaration on a call alone doesn't hide it. *(proposed)* With `get_task` gone, no listing depends on
-the tasks extension. Every tool, listed or not, still runs when called by
-name with `tools/call`: a mode changes what the model sees, never what can be called.
+With no request (the wiki generator) the registered tools are listed, `check_inbox` among them. A
+client that declares the tasks extension is shown the same tools as any other. Every tool, listed or
+not, still runs when called by name with `tools/call`: a mode changes what the model sees, never
+what can be called.
 
 **MCP-5.** With `Hotline-Tasks: off`, the middleware removes the client's per-request
 tasks extension settings before the tasks extension's own `on_call_tool` reads them, so the call
@@ -102,21 +99,13 @@ touches, failing when FastMCP moves it.
 
 | Tool | readOnly | destructive | idempotent | openWorld |
 |---|---|---|---|---|
-| `list_agents` | true | false | true | false |
 | `send_message` | false | false | false | true |
-| `get_task` | false | false | true | false |
 
-*(proposed)* The table keeps only `send_message`, its annotations unchanged: a read of a resource
-has no effect to annotate.
+## The directory, `a2a://agents`
 
-## `list_agents`
-
-**MCP-7.** Inputs: `status` (`online | busy | offline | all`, default `online`) and
-`kind` (a backend's kind, optional). Output: `{agents: [card, …]}` with DOM-1's fields except
-`metadata`, as text and `structuredContent`. *(proposed)* The tool goes; `a2a://agents` is the
-directory (MCP-19). It lists every agent in the request's tenant and selection, whatever its
-status, as `GET /agents` does. Each row's name is the agent's address as `display` shows it (what
-`to` takes), its description `<title> (<status>). <description>`, and its `_meta` carries
+**MCP-7.** `a2a://agents` is the directory (MCP-19). It lists every agent in the request's tenant
+and selection, whatever its status, as `GET /agents` does. Each row's name is the agent's address
+as `display` shows it (what `to` takes), its description `<title> (<status>). <description>`, and its `_meta` carries
 `io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels` and
 `io.kubed.hotline/wake`. The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
 it, or null; a member with one reads `<title> (<status>, wake <state>). <description>`. A library
@@ -129,24 +118,23 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 | Input | Type | Meaning |
 |---|---|---|
 | `to` | string, required | The agent's address; a bare name is in `default` (MAIL-2) |
-| `message` | string | The text; required unless `decision` is given. With `decision`, the reason given to the agent |
+| `message` | string | The text; required unless `decision` is given. With `approve` or `reject`, the reason given to the agent |
 | `context_id` | string | Continue that conversation |
-| `task_id` | string | The task being answered |
-| `decision` | `approve \| reject` | An approval answer; *(proposed)* or `cancel`, which cancels the task |
+| `task_id` | string | The task being answered or cancelled |
+| `decision` | `approve \| reject \| cancel` | An approval answer, or `cancel`, which cancels the task |
 | `input_id` | string | Which pending input `decision` answers; optional when there is one |
 | `wait_seconds` | number `>= 0` | Path B only: how long to wait before returning a working handle |
 
-*(proposed)* `decision="cancel"` cancels the task as STA-13 does; it is the one way to cancel when
-`get_task` goes (MCP-18), and an agent tool takes it too (`reviewer(task_id=…,
-decision="cancel")`). The task must be the caller's and `to`'s, or it is `Task 'tsk_…' not found.`
-(MCP-9). It needs `task_id` (`decision='cancel' requires task_id.`), takes no `message`, `input_id`
-or `context_id` (`decision='cancel' takes no message, input_id or context_id.`), and ignores
-`wait_seconds`. A controller ruling of 2026-12-09, which Dr K may overturn.
+`decision="cancel"` cancels the task as STA-13 does, and an agent tool takes it too
+(`reviewer(task_id=…, decision="cancel")`). It is how a caller cancels a task; MCP `tasks/cancel`
+also cancels a path A task (MCP-17). The task must be the caller's and `to`'s, or it is
+`Task 'tsk_…' not found.` (MCP-9). It needs `task_id` (`decision='cancel' requires task_id.`), takes
+no `message`, `input_id` or `context_id` (`decision='cancel' takes no message, input_id or
+context_id.`), and ignores `wait_seconds`.
 
 **MCP-9.** Validation, each failure a `ToolError` with the text given or one as plain:
-- `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Call list_agents to
-  inspect.`) that is enabled (`Agent 'foo' is currently offline.`). *(proposed)* The refusal ends
-  `Read a2a://agents to inspect.` (MCP-24).
+- `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Read a2a://agents to
+  inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
 - `message` or `decision` is given.
 - `decision` needs `task_id` (`decision requires task_id for an input_required approval task.`).
 - A `task_id` must exist, belong to the caller and have `agent == to`; otherwise
@@ -169,11 +157,10 @@ state, message, artifacts, pending_inputs, status_message}`, with `message` per 
 `Waiting for approval: call send_message(to='a', task_id='tsk_…', decision='approve'|'reject').`, or
 from an agent tool `Waiting for approval: call reviewer(task_id='tsk_…',
 decision='approve'|'reject').` In the `agents` mode `via` is the agent's tool even for
-`send_message` called by name; for an agent with no tool it is `send_message`. `get_task` and the
-message of a call say the same: the prompt is derived on every call from the caller's mode and
-selection, never stored. *(proposed)* `get_task` becomes a read of `a2a://tasks/{task_id}`, which
-returns this output: the read and the message of a call say the same, and the prompt names
-`decision` (`approve`, `reject`) as it does today.
+`send_message` called by name; for an agent with no tool it is `send_message`. A read of
+`a2a://tasks/{task_id}` (MCP-18) returns this output, and the read and the message of a call say
+the same: the prompt is derived on every read and call from the caller's mode and selection, never
+stored.
 
 ## The selection and agent tools
 
@@ -188,9 +175,8 @@ both.
 ignored. Each item is `[<alias>=]<selector>`, where the selector is an address
 (`selenium-flow/code-245`), a bare name (`default/<name>`, MAIL-2), a glob or a label test.
 Without it the selection is every configured agent in the request's tenant (TNT-4); any item,
-`*/*` included, reaches the members as well. With no selection `list_agents` and `GET /agents` still list
-the members (*(proposed)* `a2a://agents` in place of `list_agents`), but the `agents` mode lists
-tools for the configured agents only. The members are
+`*/*` included, reaches the members as well. With no selection `a2a://agents` and `GET /agents`
+still list the members, but the `agents` mode lists tools for the configured agents only. The members are
 read from the store on every call; there is no cache. It is matched on every `tools/list` and `tools/call`
 against the configured agents, whatever their `enabled` flag, and against the members, whatever
 their presence. An exact item is matched against every name with a box (MAIL-4) too: mail to an
@@ -221,14 +207,11 @@ are refused. An agent an exact item gives keeps its tool name, so a member joini
 it; when a glob or a label gives an agent a name that another selected agent or an alias also has,
 that agent is named `<namespace>__<name>` instead.
 
-The selection is checked whole (`Directory.select`) on every `tools/list`, `tools/call` and
-`task://` read whenever one is given, in every mode, and by `GET /agents`. `card://` reads one
-card by its address, which involves no tool name, so it does not check a clash. *(proposed)* It
-becomes: on every `tools/list` and `tools/call`, and on every `a2a://` read, a card's too. A
-folder read and a completion run none of the server's read middleware in `kubed-mcp`, so the
-library's hooks apply the tenant and the selection themselves, and refuse a bad one as a miss
-carrying its text. A refusal is invalid params (-32602) naming
-the item, never a tool error:
+The selection is checked whole (`Directory.select`) whenever one is given, in every mode: on every
+`tools/list` and `tools/call`, on every `a2a://` read, a card's too, and by `GET /agents`. A folder
+read and a completion run none of the server's read middleware in `kubed-mcp`, so the library's
+hooks apply the tenant and the selection themselves, and refuse a bad one as a miss carrying its
+text. A refusal is invalid params (-32602) naming the item, never a tool error:
 - `Hotline-Agents names no agent.`
 - `Hotline-Agents item N '…' must be [alias=]name, [alias=]namespace/name, a glob or
   label:KEY[=VALUE], joined with ';'.`
@@ -238,14 +221,13 @@ the item, never a tool error:
 
 A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 
-**MCP-24.** The selection is the caller's view in every mode: `list_agents` lists only selected
+**MCP-24.** The selection is the caller's view in every mode: `a2a://agents` lists only selected
 agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
-b. Call list_agents to inspect.` The list is less any agent whose accepts leave the caller out
+b. Read a2a://agents to inspect.` The list is less any agent whose accepts leave the caller out
 (TNT-13). A stale agent-tool name is that text in the `agents` mode and
 FastMCP's unknown-tool error otherwise. It is scope, not security: the caller sets the header, and
-keeping callers apart is the gateway's (MCP-2). *(proposed)* With the `a2a://` resources (MCP-19),
-`a2a://agents` lists only selected agents, and the refusal ends `Read a2a://agents to inspect.`
+keeping callers apart is the gateway's (MCP-2).
 
 **MCP-25.** An agent tool's name is its alias, else its agent's `name`. Both are slugs
 (`[a-z0-9-]`, at most 64 characters, CFG-8), which fit MCP's tool-name characters and OpenAI's
@@ -254,9 +236,8 @@ When two selected agents share a name and neither has an alias, each that a glob
 gives is named `<namespace>__<name>`, a selected member as much as a configured agent; an agent
 an exact item gives keeps its name, so two exact items sharing one are refused (MCP-23). One that
 would pass 64 characters is left out of the listing and logged, naming the agent and asking for an
-alias. Under a selection that leaves an agent out, it is unknown to `card` and `send_message`
-too: an agent is in scope only when the selection lists it as a tool. *(proposed)* It is unknown
-to `a2a://agents` and `send_message`.
+alias. Under a selection that leaves an agent out, it is unknown to `a2a://agents` and
+`send_message` too: an agent is in scope only when the selection lists it as a tool.
 
 **MCP-26.** An agent tool is `send_message` with `to` bound to its agent's address. Its input schema
 is MCP-8's without `to` (and without `required` when nothing is left in it); its validation is
@@ -281,11 +262,10 @@ or one is configured or removed. It is best effort: a client that doesn't list a
 set, and MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it
 outside a request is unproven.
 
-**MCP-29.** Every tool and resource acts within the request's tenant (TNT-4):
-`list_agents`, `send_message`, `get_task`, `check_inbox`, `task://` and `card://`. A task or agent
-of another tenant is unknown. *(proposed)* With the `a2a://` resources (MCP-19) these become
-`send_message` and the `a2a://` resources, `a2a://agents`, `a2a://agents/{namespace}/{name}`,
-`a2a://tasks/{task_id}` and `a2a://inbox`.
+**MCP-29.** Every tool and resource acts within the request's tenant (TNT-4): `send_message`,
+`check_inbox` and the `a2a://` resources, `a2a://agents`, `a2a://agents/{namespace}/{name}` and
+`a2a://tasks/{task_id}`. A task or agent of another tenant is unknown. *(proposed)* `a2a://inbox`
+too, in place of `check_inbox`.
 
 **MCP-30.** A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails as MCP-24's
 unknown agent. Discovery is unchanged: the refusing agent is still listed to the caller.
@@ -319,9 +299,8 @@ MCP-11's output when the task is terminal or `input_required`.
 to `wait_seconds`. A task that reaches `completed`, `failed` or `input_required` in time is
 returned whole; `send` waits until the task settles (terminal or `input_required`) or the clamped
 wait runs out. One still `submitted` or `working` is returned with
-`status_message: "Still working; call get_task(task_id=…) to poll for completion."`, never an error.
-*(proposed)* It becomes `Still working; read a2a://tasks/{task_id}?wait=30 for completion.`
-*(proposed)* The same address comes as a `resource_link` too (MCP-33).
+`status_message: "Still working; read a2a://tasks/<task_id>?wait=30 for completion."`, never an
+error. *(proposed)* The same address comes as a `resource_link` too (MCP-33).
 
 **MCP-14.** Both paths report progress every 5 seconds with `kubed-mcp`'s
 `heartbeat(ctx, every=5, message=…)` (TSK-10 to TSK-12), message `<agent> (<task_id>) working...`.
@@ -340,65 +319,58 @@ a worker it is the carried agent, and a live request ignores `hotline-carried-*`
 
 **MCP-17.** MCP `tasks/cancel` on a path A task cancels the turn as STA-13 does.
 
-## `get_task`
+## A task, `a2a://tasks/{task_id}`
 
-**MCP-18.** Inputs: `task_id` (required), `wait_seconds` (clamped as MCP-10, default
-`0`), `cancel` (boolean, default `false`). It returns MCP-11's output; with `wait_seconds` it waits
-for a change (STA-5) first; with `cancel` it cancels (STA-13) and returns the result. A task that
-doesn't exist or belongs to another caller is `Task 'tsk_…' not found.` *(proposed)* The tool
-goes. *(proposed)* Reading `a2a://tasks/{task_id}` (MCP-19) returns the task now, as MCP-11's
-output. `?wait=` takes `kubed-mcp`'s durations (RES-17): `30`, `30s`, `1500ms`, `2m`. It takes no
-fraction, so one is written in `ms`; a bad value reads at once (RES-20). The read then waits for
+**MCP-18.** Reading `a2a://tasks/{task_id}` (MCP-19) returns the task now, as MCP-11's output.
+`?wait=` takes `kubed-mcp`'s durations (RES-17): `30`, `30s`, `1500ms`, `2m`. It takes no fraction,
+so one is written in `ms`; a bad value reads at once (RES-20). The read then waits for
 the task's next change: any new version of its record (STA-5), its state, progress text or pending
 inputs. It waits at most `hub.max_wait`, and with `hub.max_wait: 0` it reads at once. A settled
-task (terminal or interrupted) answers at once. The scope is `get_task`'s: the request's tenant
-and the caller; the selection is checked whole but does not hide the caller's own task. Cancelling
-is an action, so it stays on the one tool: `send_message(to=…, task_id=…, decision="cancel")`
-(MCP-8).
+task (terminal or interrupted) answers at once. Its scope is the request's tenant and the caller;
+the selection is checked whole but does not hide the caller's own task. Cancelling is an action, so
+it is the tool's: `send_message(to=…, task_id=…, decision="cancel")` (MCP-8).
 
 ## Resources, instructions, skill
 
-**MCP-19.** Resources: `card://{namespace}/{name}` is the agent's A2A card (A2A-5), and
-replaces `agent://`, which kubed-mcp's PLUG-72 reserves for plugins. Its URLs are relative while
-`a2a.public_url` is unset, and it is served only with `a2a.enabled`. `task://<task_id>` is the
-caller's task record without `backend_state`, and not found for any other caller. *(proposed)* It
-becomes: every resource is an `a2a://` address, registered as a resource library (`kubed-mcp`'s
-RES) beside the `hotline` plugin, in the request's tenant (TNT-4) and selection (MCP-23), and
-`task://` and `card://` go:
+**MCP-19.** Resources: every resource is an `a2a://` address, registered as a resource library
+(`kubed-mcp`'s RES) beside the `hotline` plugin, in the request's tenant (TNT-4) and selection
+(MCP-23). Hotline serves no `agent://`, which `kubed-mcp`'s PLUG-72 reserves for plugins.
 
 | Address | Is |
 |---|---|
 | `a2a://agents` | a folder: the directory, with `_index.md` and `_index.json` |
 | `a2a://agents/{namespace}/{name}` | the Agent Card, as served in the tenant (A2A-5) |
-| `a2a://tasks/{task_id}` | one of the caller's tasks, as `task://` was; with `?wait=` it waits for a change (MCP-18) |
-| `a2a://inbox` | a folder: the caller's mail, read-only, with `_index.md` and `_index.json` |
-| `a2a://inbox/{message_id}` | one message, read-only |
-| `a2a://inbox/_next` | the cursor (MCP-32) |
+| `a2a://tasks/{task_id}` | one of the caller's tasks, as MCP-11's output; with `?wait=` it waits for a change (MCP-18) |
+| `a2a://inbox` | *(proposed)* a folder: the caller's mail, read-only, with `_index.md` and `_index.json` |
+| `a2a://inbox/{message_id}` | *(proposed)* one message, read-only |
+| `a2a://inbox/_next` | *(proposed)* the cursor (MCP-32) |
 
 A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
 every address (GW, RES-14).
 
-*(proposed)* A miss names nothing: an agent that is absent, in another tenant or outside the
-selection, and a task that is absent, in another tenant or another caller's, is the plain
-`Resource not found: '<uri>'`, the same whichever it is. Only a refusal in scope says why: a disabled agent's card (`Agent 'x' is currently offline.`),
-or the card with A2A off. The card is served only with `a2a.enabled`; with it off,
-`a2a://agents/{namespace}/{name}` misses with a reason that says A2A is not served here, and the
-folder still lists. Its interface URLs are relative while `a2a.public_url` is unset.
+A miss names nothing: an agent that is absent, in another tenant or outside the selection, and a
+task that is absent, in another tenant or another caller's, is the plain
+`Resource not found: '<uri>'`, the same whichever it is. Only a refusal in scope says why: a
+disabled agent's card (`Agent 'x' is currently offline.`), or the card with A2A off. The card is
+served only with `a2a.enabled`; with it off, `a2a://agents/{namespace}/{name}` misses with a reason
+that says A2A is not served here, and the folder still lists. Its interface URLs are relative while
+`a2a.public_url` is unset.
 
 **MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
 caller's mode, and name the caller's identity (from `request_values()`, shown with `display`) and
-its mode's tools: `list_agents` and `send_message` in the `directory` mode. A connection with member
-headers gets no "You are …" sentence, because a tool call resolves the member and the handshake
-can't. In the `off` mode they say only that Hotline is driven by a plugin. In the `agents` mode they
-say that each tool except `get_task` sends to one agent, and name none. *(proposed)* The
-instructions, the tool descriptions and the `hotline` skill name addresses (`a2a://agents`,
-`a2a://inbox/_next`) in place of the tools that go (MCP-3), and in the `agents` mode say that each
-tool sends to one agent. Behind a gateway each address carries the request's prefix (GW, RES-14).
+its mode's tools: `send_message` in the `directory` mode, with `a2a://agents` to see who it can
+reach. A connection with member headers gets no "You are …" sentence, because a tool call resolves
+the member and the handshake can't. In the `off` mode they say only that Hotline is driven by a
+plugin. In the `agents` mode they say that each tool sends to one agent, and name none. The
+instructions, the tool descriptions and the `hotline` skill name `a2a://agents` and
+`a2a://tasks/<task_id>?wait=30` for the directory and a task still working, and `decision='cancel'`
+to cancel one. *(proposed)* They name `a2a://inbox/_next` in place of `check_inbox` (MCP-3), and
+behind a gateway each address carries the request's prefix (GW, RES-14).
 
-**MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering
-approvals and polling etiquette. *(proposed)* It teaches reading `a2a://tasks/{task_id}?wait=…`
-in place of polling, and cancelling with `decision="cancel"`.
+**MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
+`a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
+`decision="cancel"`.
 
 ## Errors
 
@@ -409,10 +381,7 @@ traceback, redacted with the agent's secrets; the task says only `the agent's ba
 (<Type>)`. A store or queue failure is a fixed text with no host or key. Before a task exists it
 reads `Hotline's store is busy; try again.`, `Hotline's store can't be reached; try again.` or
 `Hotline couldn't take the call (<Type>); try again.`. Once `send_message` has accepted the task
-it names it: `Hotline's store is busy; poll get_task(task_id='<id>').`, `Hotline's store can't
-be reached; poll get_task(task_id='<id>').` or `Hotline couldn't finish the call (<Type>); poll
-get_task(task_id='<id>').` *(proposed)* Each becomes `read a2a://tasks/<id>` in place of
-`poll get_task(task_id='<id>')`: `Hotline's store is busy; read a2a://tasks/<id>.`, `Hotline's
-store can't be reached; read a2a://tasks/<id>.` or `Hotline couldn't finish the call (<Type>);
-read a2a://tasks/<id>.` A read of an `a2a://` address that meets a store failure is a miss with a
+it names it: `Hotline's store is busy; read a2a://tasks/<id>.`, `Hotline's store can't be
+reached; read a2a://tasks/<id>.` or `Hotline couldn't finish the call (<Type>); read
+a2a://tasks/<id>.` A read of an `a2a://` address that meets a store failure is a miss with a
 fixed text too, never the failure's own.

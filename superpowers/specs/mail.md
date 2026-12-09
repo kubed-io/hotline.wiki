@@ -41,7 +41,7 @@ entry says otherwise), the system a backend fronts (the agents of a `kagent` con
 a boundary: agents of many namespaces share a tenant, and one namespace can appear in many tenants.
 
 *Note:* because a namespace is a slug, a path or URI with more segments (`/agents/a/b/c/a2a`,
-`card://a/b/c`, *(proposed)* `a2a://agents/a/b/c` in place of `card://a/b/c`) names no agent.
+`a2a://agents/a/b/c`) names no agent.
 
 **MAIL-2.** Wherever an agent is named (a route, `send_message`, A2A, config, `/health`), a bare
 name means `default/<name>`; any other namespace needs `<namespace>/<name>`.
