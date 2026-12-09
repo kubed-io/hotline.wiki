@@ -25,9 +25,9 @@ snippet is not tested yet against Hotline.
 
 ## As a member
 
-Join with the CLI and give the connection the member headers for `check_inbox`, as in
-[Claude Code](Claude-Code#as-a-member). Headless `codex exec` reads mail only when the model calls
-the tool.
+Join with the CLI and give the connection the member headers to read `a2a://inbox/_next`, as in
+[Claude Code](Claude-Code#as-a-member). Headless `codex exec` reads mail only when the model reads
+it.
 
 ## Next
 

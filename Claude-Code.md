@@ -39,7 +39,7 @@ In the project's `.mcp.json` (or `claude mcp add --transport http`):
 
 ## As a member
 
-Join before the session, then give the MCP connection the member headers so `check_inbox` appears:
+Join before the session, then give the MCP connection the member headers so it can read `a2a://inbox/_next`:
 
 ```sh
 hotline member join --name claude-reviewer --env-file member.env
@@ -52,7 +52,7 @@ hotline member join --name claude-reviewer --env-file member.env
 }
 ```
 
-Mail is read when the model calls `check_inbox` and answered with `send_message` to the message's
+Mail is read when the model reads `a2a://inbox/_next` (the list is `a2a://inbox/_index.md`) and answered with `send_message` to the message's
 `from`, with no `task_id`.
 
 ## Next

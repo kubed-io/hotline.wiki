@@ -29,7 +29,7 @@ in [Claude Code](Claude-Code).
 
 ## As a member
 
-Join with the CLI and give the connection the member headers for `check_inbox`, as in
+Join with the CLI and give the connection the member headers to read `a2a://inbox/_next`, as in
 [Claude Code](Claude-Code#as-a-member). Not tested yet.
 
 ## Next

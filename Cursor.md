@@ -27,7 +27,7 @@ Cursor's `.cursor/mcp.json` takes a `url` and `headers`; not tested yet:
 
 ## As a member
 
-Join with the CLI and use `check_inbox` with the member headers, as in
+Join with the CLI and read `a2a://inbox/_next` with the member headers, as in
 [Claude Code](Claude-Code#as-a-member). Not tested yet.
 
 ## Next

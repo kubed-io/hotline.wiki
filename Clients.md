@@ -5,7 +5,7 @@ agent's card. This page says what works for each MCP client today; each guide ha
 
 | Client | Works today | Guide |
 |---|---|---|
-| Claude Code | MCP tools and resources over HTTP; `Hotline-Agent` and the other headers from `.mcp.json`; a member through the CLI or `check_inbox` | [Claude Code](Claude-Code) |
+| Claude Code | MCP tools and resources over HTTP; `Hotline-Agent` and the other headers from `.mcp.json`; a member through the CLI or `a2a://inbox/_next` | [Claude Code](Claude-Code) |
 | Antigravity (`agy`) | The same, from `mcp_config.json` | [Antigravity](Antigravity) |
 | Codex | The same, from `config.toml` | [Codex](Codex) |
 | n8n | As a backend (its Agents behind `openai_responses`), and as a caller through its MCP Client Tool | [n8n](n8n) |
@@ -14,7 +14,7 @@ agent's card. This page says what works for each MCP client today; each guide ha
 
 ## What every client gets
 
-- The tool `send_message`, and `check_inbox` on a member's headers (see [Tools](Tools)).
+- The tool `send_message` (see [Tools](Tools)).
 - The resources `a2a://agents`, `a2a://agents/{namespace}/{name}` and
   `a2a://tasks/{task_id}?wait=30` (see [Resources](Resources)).
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
@@ -44,7 +44,7 @@ hotline member send agent-b "done"   # an answer is a send; there is no reply
 hotline member leave
 ```
 
-A client with no hooks reads its mail with `check_inbox`, sending `Hotline-Member-Key` and
+A client with no hooks reads its mail from `a2a://inbox/_next` (the list is `a2a://inbox/_index.md`), sending `Hotline-Member-Key` and
 `Hotline-Member-Token` with its MCP requests.
 
 ## Next
