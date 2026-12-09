@@ -111,8 +111,10 @@ connection with the key header, and acknowledges what it returns. A message come
 the bare name in `default`, `namespace/name` elsewhere. To answer it, call
 `send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the tool's description, the
 server instructions and the bundled skill say so. `from` need not be in `a2a://agents`; it can be an A2A or anonymous asker.
-*(proposed)* It becomes: the tool goes, and the inbox is the `a2a://inbox` resources (MCP-19,
-MCP-32, MCP-34), read with the same member headers.
+*(proposed)* It becomes: the tool goes. A client with no hooks reads `a2a://inbox` (its
+`_index.md`), `a2a://inbox/{message_id}` and `a2a://inbox/_next` with the same member headers
+(MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id, text}`. To answer it, call
+`send_message(to=<its from>, message=…)` with no `task_id` (MBR-5).
 
 ## Joining before the harness
 

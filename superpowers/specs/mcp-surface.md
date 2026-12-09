@@ -54,7 +54,8 @@ caller and `cluster/cluster-15` is its own. It is self-asserted, and every calle
 that resolve to a member has that member's address as its caller instead, whatever `Hotline-Agent`
 says; a raw `Hotline-Carried-Member` never does. The address comes only from the key and token. A
 self-asserted address that names a member is the same caller as that member's own address, but it
-never takes the member's mail (`check_inbox` reads the key and token only). The member routes
+never takes the member's mail (`check_inbox` reads the key and token only). *(proposed)* It never
+reads the member's mail (`a2a://inbox` reads the key and token only, MCP-34). The member routes
 (`/members/...`) never read `Hotline-Agent` or `?agent=`: the member is its key and token, and a
 header sent there is ignored, not refused. A deployment that needs callers kept apart has its
 gateway set it on every request from a verified token claim and drop the client's: a request with no
@@ -73,19 +74,20 @@ and a task are the `a2a://` resources (MCP-19). A client that can't read resourc
 `kubed-mcp`'s `list_resources` and `read_resource`, listed in the `directory` and `agents` modes
 alike, under DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the
 known-clients table decide. In the `agents` mode one more tool per selected agent is listed
-(MCP-25 to MCP-28); those are made per request, never registered. *(proposed)* `check_inbox` goes
-too, and the inbox is the `a2a://inbox` resources (MCP-32), so `send_message` is the one tool
-Hotline registers.
+(MCP-25 to MCP-28); those are made per request, never registered. *(proposed)* `check_inbox` goes,
+with no alias: `send_message` is the one tool Hotline registers. The inbox is the `a2a://inbox`
+resources (MCP-19, MCP-32, MCP-34).
 
 **MCP-4.** `HotlineVisibility` decides `tools/list` from the mode, `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `send_message`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `directory` | `send_message`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header; *(proposed)* the same without `check_inbox` | a model that picks among many agents at run time |
+| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them, and `check_inbox` with the member key header; *(proposed)* the same without `check_inbox` | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
-With no request (the wiki generator) the registered tools are listed, `check_inbox` among them. A
+With no request (the wiki generator) the registered tools are listed, `check_inbox` among them;
+*(proposed)* `send_message` alone. A
 client that declares the tasks extension is shown the same tools as any other. Every tool, listed or
 not, still runs when called by name with `tools/call`: a mode changes what the model sees, never
 what can be called.
@@ -265,29 +267,47 @@ outside a request is unproven.
 
 **MCP-29.** Every tool and resource acts within the request's tenant (TNT-4): `send_message`,
 `check_inbox` and the `a2a://` resources, `a2a://agents`, `a2a://agents/{namespace}/{name}` and
-`a2a://tasks/{task_id}`. A task or agent of another tenant is unknown. *(proposed)* `a2a://inbox`
-too, in place of `check_inbox`.
+`a2a://tasks/{task_id}`. A task or agent of another tenant is unknown. *(proposed)* The list is
+`send_message`, `a2a://agents`, `a2a://agents/{namespace}/{name}`, `a2a://tasks/{task_id}` and
+`a2a://inbox` with every address under it: `a2a://inbox` in place of `check_inbox`. A member key of
+another tenant is not found (MCP-34).
 
 **MCP-30.** A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails as MCP-24's
 unknown agent. Discovery is unchanged: the refusing agent is still listed to the caller.
 
-**MCP-32.** *(proposed)* A read of `a2a://inbox/_next` moves along the caller's box. It first
-acknowledges the messages it last gave this member (`Inbox.pending`, QUE-14), then takes the next
-one: a message idle past the retake window first, then a new one (MBR-4's order). It returns that
-message, its own address `a2a://inbox/{message_id}` and how many remain. When the box has nothing it
-acknowledges and returns an empty result that names `a2a://inbox`. Delivery is at least once: a
-lost result leaves the message unacknowledged, and it comes back once idle. `_next` is never listed
-(RES-10), so a client that reads what it lists consumes nothing. `a2a://inbox` and
-`a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13). `_next` is the only resource with
-an effect.
+**MCP-32.** *(proposed)* A read of `a2a://inbox/_next` moves along the caller's box, as its own
+reader, `<key>:next`, apart from the hooks' and the member routes' reader (MBR-4). It first
+acknowledges what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QUE-14),
+and only that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is
+never acknowledged here. Then it takes the next message: one idle past the retake window
+(`RETAKE_IDLE`) first, then a new one (MBR-4's order), and the message's task moves from
+`submitted` to `working`, as a take moves it. It answers JSON
+`{message, uri, remaining, inbox}`: `message` is `{id, from, task_id, context_id, text}`, `uri` its
+own address `a2a://inbox/{message_id}`, `remaining` how many messages the box still holds besides
+it, taken or not, and `inbox` is `a2a://inbox/_index.md`. When the box has nothing to give,
+`message` and `uri` are null and the answer still names `a2a://inbox/_index.md`, because the
+folder's own address is a miss (RES-9). It answers at once and takes no `?wait=`: a library
+address takes no query (RES-25), and a special cannot wait (RES-16). A lost answer leaves its
+message unacknowledged until the next `_next` read, which acknowledges it; a take by a hook or
+`POST …/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next`
+again after a lost answer, a retry included, loses that message, as two concurrent reads by one
+member can. `_next` is never listed (RES-10), so a client that reads what it lists consumes
+nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13): they
+take, acknowledge and start nothing. `_next` is the only resource with an effect.
 
 **MCP-33.** *(proposed)* A `send_message` result names what to read next, as a line of text and as
 a `resource_link` with annotations (RES-11): `a2a://inbox/_next` to a member with mail waiting
 ("2 more in your inbox"), and `a2a://tasks/{task_id}` for a task still working. Behind a gateway
 each address carries the request's prefix (RES-14).
 
-**MCP-34.** *(proposed)* The inbox is for a caller that is a member (member headers, MBR-7). For any
-other caller `a2a://inbox` and every address under it are not found.
+**MCP-34.** *(proposed)* The inbox is for a caller that is a member (MBR-7). The member is proven
+by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a tool call on the
+same request already proved (the `read_resource` tool, whose call strips the headers). A missing,
+partial or wrong proof, a member that has left, or another tenant's key is not found, with no
+reason: `a2a://inbox` and every address under it are the plain `Resource not found: '<uri>'`, a
+folder read is `Directory not found` and a completion is empty. A bad `Hotline-Tenant` or
+`Hotline-Agents` is refused as on every `a2a://` read (MCP-23). The selection is validated, not
+applied: mail from a sender outside it is still the member's.
 
 ## How a turn reaches the caller
 
@@ -342,9 +362,9 @@ it is the tool's: `send_message(to=…, task_id=…, decision="cancel")` (MCP-8)
 | `a2a://agents` | a folder: the directory, with `_index.md` and `_index.json` |
 | `a2a://agents/{namespace}/{name}` | the Agent Card, as served in the tenant (A2A-5) |
 | `a2a://tasks/{task_id}` | one of the caller's tasks, as MCP-11's output; with `?wait=` it waits for a change (MCP-18) |
-| `a2a://inbox` | *(proposed)* a folder: the caller's mail, read-only, with `_index.md` and `_index.json` |
-| `a2a://inbox/{message_id}` | *(proposed)* one message, read-only |
-| `a2a://inbox/_next` | *(proposed)* the cursor (MCP-32) |
+| `a2a://inbox` | *(proposed)* a folder: the member's mail, oldest first, at most 100 rows, with `_index.md` and `_index.json`; a row shows the sender and the task, never the text |
+| `a2a://inbox/{message_id}` | *(proposed)* one message, `{id, from, task_id, context_id, text}`; reading it acknowledges nothing and starts no task |
+| `a2a://inbox/_next` | *(proposed)* the cursor (MCP-32), never listed |
 
 A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
@@ -356,7 +376,8 @@ task that is absent, in another tenant or another caller's, is the plain
 disabled agent's card (`Agent 'x' is currently offline.`), or the card with A2A off. The card is
 served only with `a2a.enabled`; with it off, `a2a://agents/{namespace}/{name}` misses with a reason
 that says A2A is not served here, and the folder still lists. Its interface URLs are relative while
-`a2a.public_url` is unset.
+`a2a.public_url` is unset. *(proposed)* An inbox address read by a non-member (MCP-34), or one
+naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`.
 
 **MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
 caller's mode, and name the caller's identity (from `request_values()`, shown with `display`) and
@@ -367,8 +388,13 @@ by a plugin. In the `agents` mode they say that each tool sends to one agent, an
 instructions, the tool descriptions, the unknown-agent refusal and the `hotline` skill name
 `a2a://agents/_index.md`, never the folder's own address, which misses (RES-9), and
 `a2a://tasks/<task_id>?wait=30` for the directory and a task still working, and `decision='cancel'`
-to cancel one. *(proposed)* They name `a2a://inbox/_next` in place of `check_inbox` (MCP-3), and
-behind a gateway each address carries the request's prefix (GW, RES-14).
+to cancel one. *(proposed)* On a connection with the member key header, the instructions' Mail
+line names `a2a://inbox/_next` (each read acknowledges the one before; answer with
+`send_message(to=<its from>, message=…)`, no `task_id`), the same in both sending modes. Without
+the header the `directory` mode keeps its Mail line and the `agents` mode has none.
+`send_message`'s `to` and the skill name `a2a://inbox` in place of `check_inbox` (MCP-3).
+*(proposed)* Behind a gateway each address carries the request's prefix (GW, RES-14), with MCP-33's
+`resource_link`s.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
 `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
