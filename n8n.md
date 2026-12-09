@@ -28,7 +28,7 @@ agents:
 - An approval an Agent asks for comes back to the caller as an input to answer with
   `send_message` and `decision`; Hotline posts the answer to n8n's approval URL.
 
-The agent then appears in `list_agents`, `GET /agents` and as an A2A Agent Card. Details are in
+The agent then appears in `a2a://agents`, `GET /agents` and as an A2A Agent Card. Details are in
 [Architecture](Architecture) and the Specification's backends page.
 
 ## n8n calling Hotline

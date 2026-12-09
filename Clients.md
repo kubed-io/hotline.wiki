@@ -14,9 +14,9 @@ agent's card. This page says what works for each MCP client today; each guide ha
 
 ## What every client gets
 
-- The tools `list_agents`, `send_message` and `get_task`, and `check_inbox` on a member's headers
-  (see [Tools](Tools)).
-- The resources `task://{task_id}` and `card://{namespace}/{name}`.
+- The tool `send_message`, and `check_inbox` on a member's headers (see [Tools](Tools)).
+- The resources `a2a://agents`, `a2a://agents/{namespace}/{name}` and
+  `a2a://tasks/{task_id}?wait=30` (see [Resources](Resources)).
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
   `Hotline-Agents`, each also a query parameter (`tools`, `agents`).
   A selection takes names, globs and labels, for example

@@ -34,8 +34,8 @@ In the project's `.mcp.json` (or `claude mcp add --transport http`):
 
 - Identifies itself as `claude-code` (title "Claude Code").
 - Sends custom headers on every request and speaks MCP tasks, so a long `send_message` turn arrives
-  as a task and `get_task` is not shown to it.
-- Reads resources, so `task://{task_id}` and `card://{namespace}/{name}` work.
+  as a task.
+- Reads resources, so `a2a://agents` and `a2a://tasks/{task_id}` work without the resource tools.
 
 ## As a member
 
