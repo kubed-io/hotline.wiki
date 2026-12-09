@@ -76,7 +76,8 @@ a member bound by its key and token on that request; a self-asserted `Hotline-Ag
 none, though its address still matches a name or glob item. An alias in `accepts` is refused, and
 its length is capped at 4096 characters. An agent with none accepts every caller in its tenant.
 Discovery is the selection's: an agent that refuses a caller is still listed to it, in
-`list_agents`, the agents mode, `GET /agents`, `card://` and the A2A card.
+`list_agents`, the agents mode, `GET /agents`, `card://` and the A2A card. *(proposed)* In place of
+`list_agents` and `card://`: `a2a://agents` and `a2a://agents/{namespace}/{name}`.
 
 **TNT-13.** A send from a caller outside the recipient's `accepts` is refused as an unknown agent,
 the answer an agent outside the caller's own selection gets (MCP-24, MCP-30), so the refusal reveals

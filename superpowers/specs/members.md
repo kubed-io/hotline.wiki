@@ -148,7 +148,8 @@ The session's MCP connection answers as the member when its config carries the m
 **MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
 value of at most 256 characters. They are shown in `GET /agents`, `list_agents` and as `labels` in
-the card's Mail extension `params` (A2A-19), and they are never credentials. They are not A2A
+the card's Mail extension `params` (A2A-19), and they are never credentials. *(proposed)* In place
+of `list_agents`: `a2a://agents`' rows (`_meta`). They are not A2A
 `tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2), and a selection's `label:` items match them (MCP-23).
 
