@@ -52,8 +52,8 @@ name means `default/<name>`; any other namespace needs `<namespace>/<name>`.
 records the box (the member's `member_key`) on the task, and puts the message in the member's box
 (`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP, A2A
 and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer only for a bounded
-time. *(proposed)* An MCP send's result names `a2a://tasks/{task_id}` as where the answer appears
-(MCP-33). The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send` with
+time. *(proposed)* An MCP send's result links `a2a://tasks/{task_id}` while the task waits for
+its answer (MCP-33). The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send` with
 `members.message_ttl`. A crash at any point ends by `members.answer_timeout`. The task moves to
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
 answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
