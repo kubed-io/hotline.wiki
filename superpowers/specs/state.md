@@ -19,29 +19,42 @@ members, `Inbox` (QUE-4 to QUE-9). Everything rides one store: the `store` secti
 
 ## Records and keys
 
-**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix:
+**STA-1.** Records are JSON values in the `Store` (STO-5), under the store's prefix, each key
+carrying its tenant as `t:<tenant>:` (TNT-4):
 
 | Key | Value | Expiry |
 |---|---|---|
-| `task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
-| `ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
-| `pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
-| `ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
-| `idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
-| `idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
-| `member:<member_key>` | the member's record (MBR-2) | `max(members.ttl, members.join_ttl) + members.message_ttl` |
-| `presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
-| `name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl` |
-| `mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
-| `idx:members` | the roster, the keys of the members | as the record |
+| `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
+| `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
+| `t:<tenant>:pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
+| `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
+| `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
+| `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
+| `t:<tenant>:member:<member_key>` | the member's record (MBR-2) | `max(members.ttl, members.join_ttl) + members.message_ttl` |
+| `t:<tenant>:presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
+| `t:<tenant>:name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl` |
+| `t:<tenant>:mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
+| `t:<tenant>:idx:members` | the tenant's roster, the keys of its members | as the record |
+| box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` after its latest message |
+| `t:<tenant>:wake:<member_key>` | the box's wake (MAIL-8) | `members.message_ttl`, reset on every write |
+| `t:<tenant>:idx:wakes` | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl`, reset on every write |
+| Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
+| Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
+| topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
+| topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
 
-A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key (MAIL-6), and lives
+`<caller>` is the caller's address, `<namespace>/<name>` (MCP-2): the bare name in a header
+is read as `default/<name>`.
+
+A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
+lives
 `members.message_ttl` after its latest message (MAIL-5).
 
-*(proposed)* Every key carries its tenant: `t:<tenant>:` follows the store's prefix, so
-`task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default` tenant's keys
-carry `t:default:` the same way (TNT-4). No lookup reads across tenants. Keys written before
-tenants are not read: there is no migration.
+Every key, box, Docket key and bus topic carries its tenant: `t:<tenant>:` follows the store's
+prefix, so `task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default`
+tenant's keys carry `t:default:` the same way (TNT-4). One function formats the segment and it
+refuses a tenant that is not a slug. No lookup reads across tenants. Keys written before tenants
+are not read: there is no migration.
 
 **STA-2.** Every change to a record is a `Store.update` (STO-6), so two writers never lose each
 other's change; `version` is raised inside the mutator. Creation is `Store.update(create=True)`: it
@@ -73,8 +86,8 @@ task group.
 **STA-7.** Where a turn runs:
 - an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
   execution, and never enqueues a second task to wait on (QUE-10);
-- every other front door enqueues `turn(task_id, turn)` with key `turn:<task_id>:<turn>` and waits
-  on the bus in the request.
+- every other front door enqueues `work.turn(tenant, task_id, n)` with key
+  `t:<tenant>:turn:<task_id>:<n>` and waits on the bus in the request.
 
 **STA-8.** The turn function is registered with `TasksComponent(work=[turn])`
 (TSK-9), so every replica's worker can run it.
@@ -82,7 +95,7 @@ task group.
 **STA-9.** A turn claims the task before it sends: one `Store.update` sets
 `runner_key` to the runner's key and `turn` to its number, only when no other runner holds
 the task. It sets `backend_state.sent_turn` just before the POST, and clears `runner_key` when the
-turn ends. The runner's key is path B's Docket key `turn:<task_id>:<turn>`, or path A's
+turn ends. The runner's key is path B's Docket key `t:<tenant>:turn:<task_id>:<n>`, or path A's
 `mcp:<request id>`; a runner clears its own key on every exit through its cleanup, and a
 caller's cancel recovers the rest.
 
@@ -103,13 +116,15 @@ turn.
 
 **STA-13.** A cancel, from any replica, sets `state = "cancelled"` through `Store.update`
 unless the task is already terminal, then stops the runner. Path B calls
-`docket.cancel(runner_key)`; path A publishes the bus topic `cancel:task:<id>`, which the
+`docket.cancel(runner_key)`; path A publishes the bus topic `t:<tenant>:cancel:task:<id>`, which the
 runner's replica hears. Of a cancel racing a completion, whichever writes first wins, and the
 other sees its state. A cancel writes `status_message` `cancelled by the caller`. A path A
 execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel landing during
 accept, the listen setup or the claim's write) ends its task `cancelled` the same way, through a
 shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
-cleanup. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
+cleanup. A send on either path cancelled after it claimed its conversation and before its task
+was written writes the task ended the same way, shielded, so the conversation takes the next
+message at once; only a sender that dies there holds it, until the claim lapses (10 seconds). A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
 

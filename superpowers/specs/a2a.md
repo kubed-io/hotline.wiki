@@ -34,9 +34,10 @@ where the gateway doesn't rewrite them.
 
 **A2A-5.** `GET /agents/{namespace}/{name}/.well-known/agent-card.json` is the agent's card, and
 `GET /agents/{name}/.well-known/agent-card.json` the `default` namespace's (MAIL-2); `404` for an
-unknown or disabled agent. *(proposed)* The card is the agent's in one tenant, named by
+unknown or disabled agent. The card is the agent's in one tenant, named by
 `Hotline-Tenant` or `?tenant=` (the default tenant when neither is given), and an agent not in that
-tenant is `404`. A card of any other tenant than `default` carries it as
+tenant is `404`; a tenant that is not a slug is `400`. A card of any other tenant than `default`
+carries it as
 `supportedInterfaces[].tenant`, and a `default` card has no `tenant` (TNT-3, TNT-10). The card has
 every field A2A requires: `name`, `description`, `version` (Hotline's package version),
 `supportedInterfaces: [{url: "<base>/agents/<namespace>/<name>/a2a", protocolBinding: "JSONRPC",
@@ -54,15 +55,19 @@ aggregates agents.
 
 **A2A-7.** `POST /agents/{namespace}/{name}/a2a` serves JSON-RPC 2.0 for that agent, and
 `POST /agents/{name}/a2a` for `default/{name}`. `POST /a2a` serves the default agent under A2A-6's
-rule. *(proposed)* The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
-routes nothing. An unknown agent is `404`; a disabled agent's endpoint still reads its tasks.
+rule. The request's `params.tenant` routes it to that tenant (A2A-8); `params.metadata`
+routes nothing. An unknown agent is `404`, and so is a send its agent's accepts refuse
+(TNT-13); a disabled agent's endpoint still reads its tasks.
 
-**A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a`, under MCP-2's
-caveat. All unnamed A2A clients are the one caller `a2a`; a client that wants its own tasks and
-mail pair sets `Hotline-Agent`. *(proposed)* The tenant is `params.tenant`, which an A2A client
-copies from its card (TNT-10); an absent one is the `default` tenant. If the same request also gives
-`Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`, TNT-11). No other
-Hotline header is read on A2A: a request is routed by its URL and its tenant.
+**A2A-8.** The caller is `Hotline-Agent`, then `?agent=`, then `a2a` (`default/a2a`), read as MCP-1
+reads it, under MCP-2's caveat. All unnamed A2A clients are the one caller `a2a`; a client that
+wants its own tasks and mail pair sets `Hotline-Agent`. The tenant is `params.tenant`, which an A2A
+client copies from its card (TNT-10); an absent one is the `default` tenant. If the same request
+also gives `Hotline-Tenant` or `?tenant=` and the two differ, it is invalid params (`-32602`,
+TNT-11). No other Hotline header is read on A2A: a request is routed by its URL and its tenant. The
+agent is looked up in the tenant the request names (`params.tenant`, else `Hotline-Tenant`, else
+`?tenant=`, else `default`), so the `404` of an unknown agent is that tenant's; a bad or conflicting
+tenant is `-32602`, answered after the checks of the version and of the method.
 
 ## Methods
 
@@ -136,7 +141,7 @@ live presence it returns as soon as the mail is stored (MAIL-3), with the task i
 `capabilities.extensions`, its `params` being
 `{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
 "wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
-wake state, MAIL-8). Built: `labels` and `presence`; `waiting` and `wake` are *(proposed)*. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
+wake state, MAIL-8). Built: `labels`, `presence` and `waiting`, which is the mail in the box now (the wake state's own `waiting`, MAIL-8, counts the mail since the wake went out, and an ack does not lower it). `wake` is *(proposed)*: an offline member's card is `404` (A2A-5) and a present member has no wake, so a card has nowhere to carry it, and `GET /agents` shows it (HTTP-2). `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
 extension is on the card only. The
 card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
 and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no
@@ -163,3 +168,23 @@ listing, cancel and errors.
 **A2A-23.** *(proposed)* On this binding an `input_required` turn is `status: completed` with
 `mcp_approval_request` items, and is answered by `mcp_approval_response` items in a follow-up
 (RSB-7).
+
+## Sources
+
+A2A 1.0 (v1.0.1). The proto is normative; the JSON Schema is generated from it.
+
+- Specification: https://a2a-protocol.org/v1.0.0/specification/
+- AgentCard (4.4.1, then 4.4.2 to 4.4.7):
+  https://a2a-protocol.org/latest/specification/#441-agentcard
+- Sample card: https://a2a-protocol.org/latest/specification/#85-sample-agent-card
+- Proto: https://github.com/a2aproject/A2A/blob/main/specification/a2a.proto
+- JSON Schema (`$defs.AgentCard`): https://a2a-protocol.org/latest/spec/a2a.json
+- JSON field naming (camelCase):
+  https://a2a-protocol.org/latest/specification/#55-json-field-naming-convention
+- Tenant echo rule: https://a2a-protocol.org/latest/specification/#832-client-protocol-selection
+- Multi-tenancy: https://a2a-protocol.org/latest/topics/multi-tenancy/
+- Update delivery (polling, streaming, push):
+  https://a2a-protocol.org/latest/specification/#35-task-update-delivery-mechanisms
+- SubscribeToTask: https://a2a-protocol.org/latest/specification/#316-subscribe-to-task
+- Streaming and async: https://a2a-protocol.org/latest/topics/streaming-and-async/
+- Extensions: https://a2a-protocol.org/latest/specification/#46-extensions

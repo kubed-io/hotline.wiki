@@ -33,8 +33,9 @@ in the process and end with it.
   with `?agent=` when it sends no header, and Hotline believes it. Deploy behind auth, with the
   gateway setting `Hotline-Agent` on every request from a verified identity (a header it sets beats
   the query), or stripping `agent` from the query. A caller that names none is `anonymous` on MCP
-  and
-  `a2a` on A2A, and anonymous callers share their tasks and their mail.
+  and `a2a` on A2A, and anonymous callers share their tasks and their mail. A self-asserted address
+  that names a member reads, lists and cancels that member's tasks and answers mail sent to it; only
+  the member's box, its mail, is protected. Real identity is the auth epic's.
 - Through a gateway that puts several servers on one connection, addresses take the gateway's
   form: see [`kubed-mcp`'s gateway page](https://github.com/kubed-io/quick-mcp/wiki/gateway).
 

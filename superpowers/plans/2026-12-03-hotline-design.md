@@ -964,3 +964,11 @@ What the 2026-12-03 review changed, and why. Everything below was checked agains
 - **An unknown or expired `context_id` is an error.** *My call.*
 - **The context index includes the agent.**
 - **No resend on redelivery:** the task id is minted in `carry=` before the work is deferred, and a turn is claimed by `runner_key` before it is sent.
+
+## Open questions for Dr K
+
+- **Cancel without `get_task` (Epic 7, MCP-8, MCP-18).** With one tool, a cancel has nowhere to
+  go. Ruled for now, *(proposed)*, and marked Open in MCP-8 and MCP-18 on #63's branch:
+  `send_message(task_id=…, decision="cancel")`, beside approve and reject; waiting is
+  `a2a://tasks/{id}?wait=<seconds>`. `get_task` still cancels today (its `cancel` flag). Confirm,
+  or pick another shape.

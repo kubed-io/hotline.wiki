@@ -13,6 +13,7 @@ curl -X GET "$URL/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | The default agent's A2A Agent Card. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No default agent. | [Error](#error) |
 
 ## POST /a2a
@@ -34,11 +35,19 @@ curl -X POST "$URL/a2a" --json '{"jsonrpc":"string","method":"string"}'
 
 ## GET /agents
 
-Every agent's card, filtered by namespace, status and label.
+Every agent's card, filtered by selection, namespace, status and label.
 
 Whatever its status, unless `status` says otherwise: what `list_agents`
 returns. Members follow the configured agents; `label` keeps the members with
-every pair.
+every pair. A selection (`Hotline-Agents`, else `agents`) lists the agents it
+names, members included; `label`, `namespace` and `status` filter them
+further. Each member carries its `wake` state, or null. `wake` keeps only the
+boxes in that state, and then also lists the open names nobody holds that
+have one (offline, no labels): their `wake.member_key` is what a waker
+claims and redrives with. The query is decoded once, so in a URL a literal
+comma in a label value is `%252C` and a literal space `%2520` (`%20` and `+`
+decode to a raw space, which is refused); in the header they are `%2C` and
+`%20`.
 
 ```sh
 curl -X GET "$URL/agents"
@@ -46,8 +55,8 @@ curl -X GET "$URL/agents"
 
 | Code | Description | Schema |
 | --- | --- | --- |
-| 200 | Every agent's card, filtered by namespace, status and label. | [AgentList](#agentlist) |
-| 400 | A filter's value isn't one this route takes. | [Error](#error) |
+| 200 | Every agent's card, filtered by selection, namespace, status and label. | [AgentList](#agentlist) |
+| 400 | A filter's value, the selection or the tenant isn't one this route takes. | [Error](#error) |
 
 ## GET /agents/{namespace}/{name}/.well-known/agent-card.json
 
@@ -60,6 +69,7 @@ curl -X GET "$URL/agents/{namespace}/{name}/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | An agent's A2A Agent Card, by namespace and name. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No such agent, or it is disabled. | [Error](#error) |
 
 ## POST /agents/{namespace}/{name}/a2a
@@ -90,6 +100,7 @@ curl -X GET "$URL/agents/{name}/.well-known/agent-card.json"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | An agent's A2A Agent Card, in the default namespace. | [AgentCard](#agentcard) |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 404 | No such agent, or it is disabled. | [Error](#error) |
 
 ## POST /agents/{name}/a2a
@@ -149,7 +160,7 @@ curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Joins a name, or registers a session with its `member_id`. | [Joined](#joined) |
-| 400 | The body isn't a join or a registration. | [Error](#error) |
+| 400 | The body isn't a join or a registration, or the tenant isn't a slug. | [Error](#error) |
 | 409 | The name is taken, or the member_id is a joined member's. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
@@ -164,6 +175,7 @@ curl -X DELETE "$URL/members/{member_key}"
 | Code | Description | Schema |
 | --- | --- | --- |
 | 204 | The member has left; a second leave is the same. |  |
+| 400 | The tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -173,6 +185,7 @@ curl -X DELETE "$URL/members/{member_key}"
 Refreshes a member's presence, and may change its title, status or binding.
 
 The body may be empty. A lapsed presence is revived while the record lives.
+The token is checked before the body.
 
 ```sh
 curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
@@ -181,7 +194,7 @@ curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 204 | The presence is refreshed. |  |
-| 400 | The body isn't a heartbeat. | [Error](#error) |
+| 400 | The body isn't a heartbeat, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 409 | That member_id is bound to another member. | [Error](#error) |
@@ -200,7 +213,7 @@ curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Acknowledges messages a take returned, removing them from the member's box. | [Acked](#acked) |
-| 400 | The body isn't valid for this call. | [Error](#error) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -222,7 +235,7 @@ curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
 | --- | --- | --- |
 | 200 | The messages taken. | [Taken](#taken) |
 | 204 | There is no mail. |  |
-| 400 | The body isn't valid for this call. | [Error](#error) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, or its record expired. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
@@ -242,11 +255,51 @@ curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"str
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Sends a message as the member, whose address is the sender. | [Sent](#sent) |
-| 400 | The body isn't a send, or its text is blank. | [Error](#error) |
+| 400 | The body isn't a send, its text is blank, or the tenant is no slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, agent or conversation. | [Error](#error) |
 | 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
+
+## POST /members/{member_key}/wake
+
+Sends a box's wake again, past `max_attempts`, from any state.
+
+The wake is attempt `n + 1` (the first with none), `pending`, and a `wake`
+event goes out. Takes no body and no member token.
+
+```sh
+curl -X POST "$URL/members/{member_key}/wake"
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Sends a box's wake again, past `max_attempts`, from any state. | [WakeView](#wakeview) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
+| 404 | The box has no wake, or no such box. | [Error](#error) |
+| 409 | The agent is present, or the box is empty. | [Error](#error) |
+| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
+
+## POST /members/{member_key}/wake/claim
+
+Answers a box's wake: the waker says it took it, or could not.
+
+A claim marks the wake `claimed` with `by`, `ref` and `note`; a second claim
+replaces the first's. With `failed` the wake becomes `stuck` and `note` says
+why. With `attempt`, a claim for an attempt that has since been sent again is
+refused. Takes no member token: the key names the box.
+
+```sh
+curl -X POST "$URL/members/{member_key}/wake/claim" --json '{"by":"string"}'
+```
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Answers a box's wake: the waker says it took it, or could not. | [WakeView](#wakeview) |
+| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
+| 404 | The box has no wake, or no such box. | [Error](#error) |
+| 409 | The wake is stuck, or has moved on from `attempt`. | [Error](#error) |
+| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
 
 ## GET /openapi.json
 
@@ -345,6 +398,7 @@ How many messages an ack removed.
 | `url` | string | yes |  |
 | `protocolBinding` | string | no |  |
 | `protocolVersion` | string | no |  |
+| `tenant` | string or null | no |  |
 
 ### AgentList
 
@@ -367,6 +421,7 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `skills` | list of `kubed__hotline__domain__cards__AgentSkill` | yes |  |
 | `capabilities` | `kubed__hotline__domain__cards__AgentCapabilities` | yes |  |
 | `labels` | map of string | yes | A member's labels: shown, never a credential. Empty for a configured agent. |
+| `wake` | `WakeView` or null | yes | The box's wake state (MAIL-8), with the member_key a waker claims and redrives with; null when it has none. Always null for a configured agent. |
 
 ### ComponentFailed
 
@@ -519,6 +574,7 @@ Every refusal's text is fixed: it quotes nothing the client sent.
 | `title` | string | no |  |
 | `status` | string | no |  |
 | `labels` | map of string | no |  |
+| `accepts` | string or null | no | Who may send to this member: a selection of senders (TNT-12). |
 
 ### Sent
 
@@ -573,6 +629,35 @@ The signals that are on.
 | --- | --- | --- | --- |
 | `signals` | list of string | yes |  |
 
+### WakeClaim
+
+A waker's answer to a wake (MAIL-17): who took it, and with what. `failed`
+says it could not start the agent, which marks the wake `stuck`. `attempt`
+refuses a claim for a wake that has since been sent again.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `by` | string | yes | Who claims it. |
+| `ref` | string or null | no | What it started: a job, a run. |
+| `note` | string or null | no |  |
+| `failed` | boolean | no | It could not start the agent. |
+| `attempt` | integer or null | no | The attempt the waker heard; a later one refuses. |
+
+### WakeView
+
+What a box shows of its wake.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `member_key` | string | yes |  |
+| `state` | string | yes |  |
+| `since` | string | yes |  |
+| `attempt` | integer | yes |  |
+| `waiting` | integer | yes | The most mail the box has held during this wake: an ack does not lower it. Not the card's top-level `waiting`, which is the mail in the box now. |
+| `by` | string or null | no |  |
+| `ref` | string or null | no |  |
+| `note` | string or null | no |  |
+
 ### kubed__hotline__a2a__wire__AgentCapabilities
 
 | Field | Type | Required | Description |
@@ -620,11 +705,23 @@ Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Versio
 `1.0` (or `1.0.x`), or the query parameter `?A2A-Version=1.0`. Without one the server answers
 `-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example above that posts to an A2A route.
 
-`GET /agents` takes three query filters:
+`GET /agents` takes four query filters:
 
 - `namespace`: only that namespace's agents.
 - `status`: `online`, `busy`, `offline` or `all`; every agent by default.
 - `label`: `KEY=VALUE`, repeatable; only agents with every label.
+- `wake`: `pending`, `claimed` or `stuck`; only boxes whose wake is in that state, and then the open names
+  nobody holds that have one too (MAIL-18). Any other value is `400`.
+
+A wake is answered and redriven by member key, with no member token: `POST /members/{member_key}/wake/claim`
+(`{by, ref?, note?, failed?, attempt?}`) says a waker took it, and `POST /members/{member_key}/wake` sends it
+again. Both are open to any caller the gateway admits (MAIL-17).
+
+A tenant is named by the `Hotline-Tenant` header or the `?tenant=` query parameter (the header wins),
+on `/agents`, on every `/members/*` route and on the card routes. With neither, the request is in
+the `default` tenant, and a tenant that is not a slug is `400`. On an A2A request the tenant is
+`params.tenant` (a card says which to send in its `supportedInterfaces[].tenant`); a request that also
+names it by header or query and differs is `-32602`.
 
 The path parameters `{namespace}` and `{name}` are in the paths. The full list is in `/openapi.yaml`,
 or in the repo's

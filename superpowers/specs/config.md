@@ -23,7 +23,7 @@ variable's content is logged.
 **CFG-3.** Every URL field of a backend entry (`url`, `approvals_url`, `conversations_url`,
 `card_url`) is an `http://` or `https://` URL with a host, checked after its placeholders are
 filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
-credentials go in `auth`. *(proposed)* A wake webhook's `url` is checked the same way.
+credentials go in `auth`. A wake webhook's `url` is checked the same way.
 
 ## Sections
 
@@ -62,7 +62,9 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 configured agent fails the load.
 
 **CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
-`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*:
+`message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*,
+except `bus_ingress`, which is *(not planned)*: outside apps send through A2A over HTTP, never
+the bus (MAIL-11):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -70,7 +72,7 @@ configured agent fails the load.
 | `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
 | `answer_timeout` | `int`, seconds, `> 0`, `< hub.task_ttl` | `3600` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` |
 | `message_ttl` | `int`, seconds, `> 0` | `43200` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
-| `bus_ingress` *(proposed)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
+| `bus_ingress` *(not planned)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
@@ -78,9 +80,9 @@ or below it does not load. The two are independent: the sender waits `answer_tim
 answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours
 (*(proposed)* a per-message age, kubed-mcp's `max_age`). Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
-*(proposed)* The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
-max_attempts: int > 0 = 5, webhook: {url, auth, timeout} | None = None}}`; `webhook.url` and `auth`
-follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
+The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
+max_attempts: int > 0 = 5, webhook: {url, auth, timeout = 10} | None = None}}`; `webhook.url` and
+`auth` follow CFG-2 and CFG-3. A namespace not listed has the defaults. Two entries with one name fail the
 load.
 
 **CFG-14.** *(proposed)* `a2a` also has `push_hosts`, a list of host names (default `[]`, env
@@ -171,8 +173,8 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `backend` | a `backends` entry's name | required | Which connection carries this agent |
 | `params` | map of `str` to `str` or `{env: NAME}` | `{}` | Values for the backend's placeholders (CFG-16) |
 | `skills` | list of `{id, name, description, tags}` | `[]` | A2A skills (DOM-2) |
-| `tenants` | list of slugs | every tenant | *(proposed)* The tenants the agent is in (TNT-5) |
-| `accepts` | selection (MCP-23) | every caller | *(proposed)* Who may send to the agent (TNT-12) |
+| `tenants` | list of slugs, at least one | every tenant | The tenants the agent is in (TNT-5); `[]` fails the load |
+| `accepts` | string, a selection (MCP-23) | every caller | Who may send to the agent (TNT-12); at most 4096 characters, no alias |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
 same `name`, fail the load, naming the name.

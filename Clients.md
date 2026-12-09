@@ -19,8 +19,10 @@ agent's card. This page says what works for each MCP client today; each guide ha
 - The resources `task://{task_id}` and `card://{namespace}/{name}`.
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
   `Hotline-Agents`, each also a query parameter (`tools`, `agents`).
-- A name: `Hotline-Agent` (or `?agent=`) says who is calling. It is self-declared, so a deployment
-  that needs callers kept apart has its gateway set it.
+  A selection takes names, globs and labels, for example
+  `Hotline-Agents: */cluster-*;label:team=party`.
+- A name: `Hotline-Agent` (or `?agent=`) says who is calling, as `name` or `namespace/name`. It is
+  self-declared, so a deployment that needs callers kept apart has its gateway set it.
 
 `list_resources`, `read_resource`, the `Hotline-Resources` switch, the gateway's prefixed tool
 names, and config from a file, the environment or flags are `kubed-mcp`'s, described in the
@@ -36,7 +38,7 @@ writes `HOTLINE_MEMBER`, `HOTLINE_MEMBER_KEY` and `HOTLINE_MEMBER_TOKEN`:
 
 ```sh
 export HOTLINE_URL=https://hotline.example.com
-hotline member join --name reviewer --label team=docs --env-file member.env
+hotline member join --name reviewer --label team=docs --accepts '*/cluster-*' --env-file member.env
 hotline member take          # print waiting mail as JSON lines, then ack it
 hotline member send agent-b "done"   # an answer is a send; there is no reply
 hotline member leave

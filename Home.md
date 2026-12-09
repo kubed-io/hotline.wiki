@@ -11,6 +11,7 @@ Hotline is an **A2A and MCP hub** built on [`kubed-mcp`](https://github.com/kube
 - **[Design, 2026-12-04](2026-12-04-mail-and-wake-design)** — The reasoning behind members, mail and wake. Its reply and `undelivered_ttl` are overtaken by the repo's `docs/superpowers/plans/2026-12-08-messages-not-replies.md`.
 - **[Design, 2026-12-08, tenants](2026-12-08-tenants-and-mesh-design)** — The reasoning behind tenants, accept lists and the selection grammar.
 - **[Design, 2026-12-08, resources first](2026-12-08-resources-first-design)** — The reasoning behind `send_message` as the one tool and the `a2a://` resources.
+- **[Design, 2026-12-09, agent cards](2026-12-09-agent-cards-design)** — Proposed: config entries shaped like A2A Agent Cards, and tenants derived from them.
 - **[The skeleton](2026-12-03-skeleton)** — History: the code map and test count as of the first build, with every blank since filled.
 - **[Architecture](Architecture)** — The core model, guiding principles and current milestone.
 - **[Clients](Clients)** — What works today for each MCP client, with a setup guide each: [Claude Code](Claude-Code), [Antigravity](Antigravity), [Codex](Codex), [n8n](n8n), [VS Code / Copilot](VS-Code-Copilot) and [Cursor](Cursor).

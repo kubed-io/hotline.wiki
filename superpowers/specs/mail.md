@@ -1,9 +1,10 @@
 # Mail
 
 How a message reaches an agent that may not be running: addresses, boxes that keep mail for an
-absent member, the wake events that ask something else to start it, and mail in and out over the bus
-for deployments without HTTP. A2A 1.0 says nothing about agents that aren't reachable; this area
-is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A-19).
+absent member, the wake events that ask something else to start it. Outside apps send through A2A
+over HTTP, never through Hotline's store or bus (MAIL-11). A2A 1.0 says nothing about agents that
+aren't reachable; this area is Hotline's answer, carried so that a stock A2A client still works
+(A2A-18, A2A-19).
 
 ## Use cases
 
@@ -16,22 +17,22 @@ is Hotline's answer, carried so that a stock A2A client still works (A2A-18, A2A
   reference, so the poller can see what went wrong before redriving.
 - A Hotline over stdio and one over HTTP share a Redis store, and a message sent to either reaches
   the same member.
-- A sender with no HTTP client publishes a message on the bus and reads its result from another
-  topic.
+- *(not planned)* A sender with no HTTP client publishes a message on the bus and reads its result
+  from another topic. Every sender uses A2A over HTTP (MAIL-11).
 
 ## Addresses
 
 Ids are never renumbered, so the file is not in numeric order. Read it by area: addresses (MAIL-1,
 MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18, MAIL-16,
-MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-11, MAIL-12, MAIL-19, MAIL-20, MAIL-13), transports
-(MAIL-14).
+MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-19, MAIL-20; MAIL-11 to MAIL-13 are not planned),
+transports (MAIL-14).
 
 **MAIL-1.** Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
 rule). A configured agent's namespace is its entry's `namespace`, `default` when absent; a member's
 is the one it joined or registered with (MBR-15, MBR-20). A session that registers itself takes
 `HOTLINE_NAMESPACE` when set, else the repository's name (the last path segment of the git
 remote's repository, else of the working directory), made a slug (`default` when none is left).
-The remote is `origin`, else the first. A name is unique within its namespace *(proposed)* in its
+The remote is `origin`, else the first. A name is unique within its namespace in its
 tenant (TNT-4).
 
 *(proposed)* A namespace says who defines an agent's name: Hotline's own config (`default` unless an
@@ -43,8 +44,7 @@ a boundary: agents of many namespaces share a tenant, and one namespace can appe
 `card://a/b/c`) names no agent.
 
 **MAIL-2.** Wherever an agent is named (a route, `send_message`, A2A, config, `/health`), a bare
-name means `default/<name>`; any other namespace needs `<namespace>/<name>`. *(proposed)* A bus
-message (MAIL-11) names its agent the same way.
+name means `default/<name>`; any other namespace needs `<namespace>/<name>`.
 
 ## Boxes
 
@@ -58,7 +58,7 @@ time. *(proposed)* An MCP send's result names `a2a://tasks/{task_id}` as where t
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
 answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
 completes that task with `B`'s message and posts nothing. There is at most one open mail task per
-ordered pair, found by `pair:<caller>:<agent>`, *(proposed)* kept per tenant (STA-1). A new send
+ordered pair, found by `pair:<caller>:<agent>`, kept per tenant (STA-1). A new send
 from `A` to `B` ends the old task `CANCELED` with `superseded by a newer message`; its message stays
 in the box. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two
 such sends, even from two clients, are two sends from one caller, and the second supersedes the
@@ -69,7 +69,7 @@ first. A client that wants its own pair names itself with `Hotline-Agent` (or `?
 (address and labels) for `members.message_ttl` after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
-unknown agent. *(proposed)* Boxes are per tenant: a name has a box in a tenant, never across
+unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
 tenants (TNT-4).
 
 **MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
@@ -87,7 +87,7 @@ expiry that finds no task record does nothing.
 `member_key` (MBR-21), never by its address: mail sent before the member joins, after its session is
 bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
 that nobody holds gets a key when its first mail is sent, never when a card is read, and a later
-join adopts that key. *(proposed)* A member's key, record, presence and box belong to its tenant
+join adopts that key. A member's key, record, presence and box belong to its tenant
 (TNT-7). A join that adopts a key and then fails keeps the box and the key, so mail
 already in it is not stranded. An offline member's box still takes mail.
 
@@ -97,26 +97,31 @@ name.
 
 ## Waking
 
-**MAIL-7.** *(proposed)* An agent has live presence from its join or registration until its TTL
+**MAIL-7.** An agent has live presence from its join or registration until its TTL
 lapses or it leaves; the join itself starts the TTL. When mail lands in a box whose agent has no
 live presence and no wake state (MAIL-8), Hotline at once publishes a wake event on the bus topic
-`wake` and, when the namespace configures one, POSTs it to `wake.webhook`. The same happens when a
+`wake` (internal, MAIL-19) and, when the namespace configures one,
+POSTs it to `wake.webhook`. The same happens when a
 member's presence ends, by `leave` or by its TTL lapsing, while mail waits in its box. A lapse is
 noticed by a one-shot timer `lapse:<member_key>` that each join and heartbeat schedules again for
-the new expiry (MAIL-16). The event:
+1 second after the new expiry (MAIL-16). The event:
 
 ```json
-{"agent": "selenium-flow/code-245", "namespace": "selenium-flow", "name": "code-245",
+{"tenant": "default", "member_key": "mbr_…", "agent": "selenium-flow/code-245",
+ "namespace": "selenium-flow", "name": "code-245",
  "labels": {"role": "code", "number": "245"}, "task_id": "tsk_…", "message_id": "…",
  "waiting": 1, "attempt": 1}
 ```
 
-`labels` are the last known (MBR-18), empty for a name that never joined. MAIL-18 says what
-later mail does. *(proposed)* A wake event belongs to the tenant of the box, on that tenant's topic
-(TNT-4).
+`labels` are the last known (MBR-18), empty for a name that never joined. `member_key` is what a
+waker claims and redrives with (MAIL-17, MAIL-18); it is an identifier, and the member's token
+never leaves the member. A wake sent because a presence ended has a null `task_id` and
+`message_id`: no mail caused it, the box held some; a redrive repeats the latest mail's. MAIL-18
+says what later mail does. A wake event belongs to the tenant of the box, named in `tenant`, and
+is published on that tenant's topic (TNT-4).
 
-**MAIL-8.** *(proposed)* A wake is sent once. The box then records its wake state, shown in
-`GET /agents` and as `wake` in the card's Mail extension `params` (A2A-19):
+**MAIL-8.** A wake is sent once. The box then records its wake state, shown in
+`GET /agents` as `wake` (the card's `params.wake` is A2A-19's, and still proposed):
 
 | State | Means |
 |---|---|
@@ -124,20 +129,27 @@ later mail does. *(proposed)* A wake event belongs to the tenant of the box, on 
 | `claimed` | a waker answered (MAIL-17): `by`, `ref` and `note` say who and what it did |
 | `stuck` | `wake.stuck_after` passed in `pending` or `claimed` without the agent joining |
 
-The state clears when the agent becomes present, or when the box empties. Hotline never repeats a
+The state also holds `member_key`, `waiting` and, once answered, `by`, `ref` and `note`. Its
+`waiting` is the most mail the box has held during this wake: an ack does not lower it, and it is
+not the card's top-level `waiting`, which is the mail in the box now. The state
+clears when the agent becomes present, or when the box empties. Hotline never repeats a
 wake on its own. `wake.stuck_after` defaults to 15 minutes: a runner job is queued, scheduled and
 joined within a few minutes, so three times that is a real stall.
 
-**MAIL-17.** *(proposed)* A waker claims a wake with `POST /members/{member_key}/wake/claim {by,
+**MAIL-17.** A waker claims a wake with `POST /members/{member_key}/wake/claim {by,
 ref?, note?}` (`ref` is, for example, the run it dispatched), or a `failed: true` claim with a
 `note` when it couldn't. A claim moves `pending` to `claimed` and keeps `since`; a failed claim
-moves the box to `stuck` at once. Claims and redrives (MAIL-18) are open to any caller the
+moves the box to `stuck` at once, and a failed claim needs a `note`. A second claim replaces the
+first's `by`, `ref` and `note`. A claim on a `stuck` box is `409` (redrive it instead), as is one
+whose optional `attempt` is not the wake's current one, so a late claim for an earlier wake is
+refused; a box with no wake is `404`. Claims and redrives (MAIL-18) are open to any caller the
 deployment's gateway admits, as caller identity is (MCP-2); they take no member token.
 
-**MAIL-18.** *(proposed)* A wake is redriven, as a new wake with `attempt` `n + 1` and the state
+**MAIL-18.** A wake is redriven, as a new wake with `attempt` `n + 1` and the state
 back to `pending`, by `POST /members/{member_key}/wake`, or by new mail landing in a `stuck` box
 while the box has had fewer than `wake.max_attempts` wakes (default `5`); a redrive by the route is
-allowed past the cap. Mail landing in a `pending` or `claimed` box sends nothing: it raises
+allowed past the cap, from any state. It is `409` when the agent is present or the box is
+empty, and `404` for a box with no wake and no member. Mail landing in a `pending` or `claimed` box sends nothing: it raises
 `waiting` in the box's state. Finding stuck boxes is `GET /agents?wake=stuck`; whatever redrives
 them, a poller or a person, runs outside Hotline.
 
@@ -147,26 +159,42 @@ same key is a no-op while it is scheduled or running), and `docket.cancel(key)` 
 answered or superseded. One replica runs it, and it survives a restart. Nothing in Hotline runs on
 a schedule of its own. It needs at least one serving Hotline on the store: a deployment with none
 expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes
-a taken message (MAIL-5). *(proposed)* Its key carries its tenant, as every key does (STA-1).
+a taken message (MAIL-5). Its key carries its tenant, as every key does (STA-1).
 
-**MAIL-21.** *(proposed)* Two more one-shot timers, each scheduled when its cause happens:
+**MAIL-21.** Three more one-shot timers, each scheduled when its cause happens:
 `lapse:<member_key>` at a presence's expiry (MAIL-7), replaced by every join and heartbeat with
 `docket.replace(fn, when, key)` and cancelled when the member leaves; and
-`stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, added with `docket.add`,
+`stuck:<member_key>:<attempt>` at a wake's `since + wake.stuck_after`, set with `docket.replace`
+(attempts restart at 1 after a presence, and an earlier absence's timer must not end the new one;
+a timer that fires before its wake is that old is armed again for then),
 which marks the box `stuck` if it is still `pending` or `claimed` on that attempt and publishes
-`wake.stuck` once. A deployment with no serving Hotline sends no wake events. Each timer's key
-carries its tenant, as every key does (STA-1).
+`wake.stuck` once (every move into `stuck`, a failed claim included, publishes it once); and
+`hook:<member_key>:<attempt>` (MAIL-10), added with each wake when the namespace has a webhook.
+The `stuck:` timer is armed before the wake record is written, so a crash between the two is
+still ended by it. A deployment with no serving Hotline sends no wake events. A presence held
+through `hotline member` on the store sets no `lapse:` timer, and its end sends no wake: the next
+mail to the box, or a redrive, does. Each timer's key carries its tenant, as every key does
+(STA-1).
 
-**MAIL-9.** *(proposed)* Hotline never starts an agent. A wake event is a request to whatever
+**MAIL-9.** Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.
 
-**MAIL-10.** *(proposed)* A wake webhook is called with the namespace's `auth` and `timeout`. A
-`2xx` answer with a JSON body `{by, ref?, note?}` is a claim (MAIL-17); any other failure is
-logged with the status and counted, and the box stays `pending`.
+**MAIL-10.** A wake webhook is called, as a one-shot Docket timer `hook:<member_key>:<attempt>`,
+with the namespace's `auth` and `timeout` (10 seconds by default). A `2xx` answer with a JSON body
+`{by, ref?, note?}` is a claim (MAIL-17); any other failure is logged with the status or the error's
+type, and the box stays `pending`. A `2xx` whose body is not a claim leaves the box `pending`,
+unlogged: the waker may claim through the route. Nothing logged holds the URL or a token.
+
+**Later.** A wake sent because a presence ended has no `task_id` or `message_id` (MAIL-7):
+`Inbox.peek`, in kubed-mcp's unreleased queue, can read the box's latest mail to fill them. A
+failed webhook is a log line today; a metric for it waits for kubed-mcp's telemetry.
 
 ## The bus
 
-**MAIL-11.** *(proposed)* Hotline takes mail from the bus topic `send`:
+**MAIL-11.** *(not planned)* Dr K ruled on 2026-12-09 that nothing outside Hotline writes into its
+store or bus, "like adding to a DB and bypassing the API". Outside apps send through A2A over HTTP
+(A2A-9) and watch with SSE (A2A-10, A2A-11), where Hotline handles the edge cases. What follows is
+the design that was dropped. Hotline takes mail from the bus topic `send`:
 `{to, from, message_id, text, context_id?, task_id?, metadata?}`. Every serving replica
 subscribes. The task's id is `tsk_` and the first 32 hex digits of SHA-256 of `<from>`, a newline
 and `<message_id>`, so the sender can compute it and read the task with `GetTask` or
@@ -179,20 +207,24 @@ existing task, as A2A-9 does.
 the reason. A `to` with no box, or a disabled agent, still gets the task, created `failed` with the
 reason, so reading the task explains; a message that doesn't validate is logged and dropped.
 
-**MAIL-12.** *(proposed)* Every state change of a task is published on `task.<caller>` as
+**MAIL-12.** *(not planned)* Outside apps watch a task with A2A SSE (A2A-10, A2A-11), not a
+topic. Every state change of a task is published on `task.<caller>` as
 `{task_id, agent, state, message?}`, `message` being the agent's latest message when there is one.
 
-**MAIL-19.** *(proposed)* A topic `T` is the Redis channel `<store prefix>:bus:T` (`kubed-mcp`'s
-`Bus`), and the store's prefix defaults to the server's name, so with defaults the channels are
-`hotline:bus:wake`, `hotline:bus:wake.stuck`, `hotline:bus:send` and `hotline:bus:task.<caller>`.
-That is what a subscriber outside Hotline, such as n8n's Redis Trigger, names. *(proposed)* With
-tenants every topic carries its tenant (TNT-4), and the channel names above change with it.
+**MAIL-19.** A topic `T` of a tenant is the Redis channel `<store prefix>:bus:t:<tenant>:T`
+(`kubed-mcp`'s `Bus`), and the store's prefix defaults to the server's name, so with defaults the
+wake channels are `hotline:bus:t:<tenant>:wake` and `hotline:bus:t:<tenant>:wake.stuck`. That is
+the form of Hotline's own channels. The wake topics are internal: an external waker uses the
+namespace webhook (MAIL-10) and finds stuck boxes with `GET /agents?wake=stuck`, and subscribes to
+nothing. *(not planned)* The topics `send` and `task.<caller>` (MAIL-11, MAIL-12) would have been
+channels of the same form.
 
-**MAIL-20.** *(proposed)* A send to a configured agent publishes no wake: such an agent is always
-reachable through its backend. Its task's changes are published on `task.<caller>` like any
-other's, for whoever watches.
+**MAIL-20.** A send to a configured agent publishes no wake: such an agent is always
+reachable through its backend. *(not planned)* Its task's changes are not published on
+`task.<caller>` (MAIL-12); a watcher uses A2A SSE (A2A-10, A2A-11).
 
-**MAIL-13.** *(proposed)* Both topics are best effort: pub/sub keeps nothing, so a message published
+**MAIL-13.** *(not planned)* With MAIL-11 and MAIL-12 not planned, nothing relies on this. Both
+topics are best effort: pub/sub keeps nothing, so a message published
 while no Hotline listens is lost. The HTTP routes and the A2A methods are the reliable doors.
 
 ## Transports
