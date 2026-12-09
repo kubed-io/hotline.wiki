@@ -4,22 +4,9 @@
 
 | Tool | Description |
 | --- | --- |
-| [`check_inbox`](#check_inbox) | Take the messages waiting in your inbox, and acknowledge them in the same call: |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
 | [`send_message`](#send_message) | Send a message to an agent and get its message, or answer an approval it asked |
-
-## check_inbox
-
-Take the messages waiting in your inbox, and acknowledge them in the same call:
-a second call returns only newer mail. Answer a message with
-send_message(to=<its from>, message=...); don't pass task_id. Your member key and
-token come from the connection's headers, never from arguments.
-
-| Argument | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `count` | integer | no | `10` | At most this many messages. |
-| `wait_seconds` | number | no | `0` | Wait up to this long when the inbox is empty; capped by the server. |
 
 ## list_resources
 
@@ -45,7 +32,7 @@ decision; decision='cancel' with task_id cancels a task.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `to` | string | yes |  | The agent's address, <namespace>/<name> from a2a://agents/_index.md (a bare name means default/<name>), or the `from` of a message you took with check_inbox. |
+| `to` | string | yes |  | The agent's address, <namespace>/<name> from a2a://agents/_index.md (a bare name means default/<name>), or the `from` of a message in a2a://inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
 | `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |
