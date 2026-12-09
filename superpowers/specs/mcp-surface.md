@@ -296,9 +296,9 @@ unacknowledged until the next `_next` read, which acknowledges it; a take by a h
 …/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next` again
 after a lost answer, a retry included, loses that message, as two concurrent reads by one member
 can. Until that read, the message is still a row of `a2a://inbox` and reads at
-`a2a://inbox/{message_id}`, so a client that lost an answer finds it there; `_next` never gives
-it again. An entry that is no message (MCP-19's miss) is the plain miss once, and the next
-`_next` read acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads what it lists
+`a2a://inbox/{message_id}`, so a client that lost an answer finds it there; `_next` never gives it
+again. An entry that is no message (MCP-19's miss) is the plain miss once, and the next `_next` read
+acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads what it lists
 consumes nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13):
 they take, acknowledge and start nothing. `_next` is the only resource with an effect. A reader
 reads `_next` until `message` is null: that read acknowledges the last message given, which
