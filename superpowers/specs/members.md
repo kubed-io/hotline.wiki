@@ -104,17 +104,13 @@ finds Hotline away (unreachable over HTTP, a store that is down, or the 8 second
 session's hooks call nothing for the next 60 seconds. Over HTTP a hook imports neither FastMCP nor
 the hub's HTTP app, as it runs on every tool batch.
 
-**MBR-7.** A `check_inbox` MCP tool serves clients with no hooks. It reads the headers
-`Hotline-Member-Key` and `Hotline-Member-Token` only, never an argument, is listed only on a
-connection with the key header, and acknowledges what it returns. A message comes back as
-`{id, from, task_id, context_id, text}`, where `from` is the sender's address as `display` shows it:
-the bare name in `default`, `namespace/name` elsewhere. To answer it, call
-`send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the tool's description, the
-server instructions and the bundled skill say so. `from` need not be in `a2a://agents`; it can be an A2A or anonymous asker.
-*(proposed)* It becomes: the tool goes. A client with no hooks reads `a2a://inbox` (its
-`_index.md`), `a2a://inbox/{message_id}` and `a2a://inbox/_next` with the same member headers
-(MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id, text}`. To answer it, call
-`send_message(to=<its from>, message=…)` with no `task_id` (MBR-5).
+**MBR-7.** A client with no hooks reads `a2a://inbox` (its `_index.md`), `a2a://inbox/{message_id}`
+and `a2a://inbox/_next` with the member headers `Hotline-Member-Key` and `Hotline-Member-Token`
+(MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id, text}`, where `from` is the
+sender's address as `display` shows it: the bare name in `default`, `namespace/name` elsewhere. To
+answer it, call `send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the server
+instructions and the bundled skill say so. `from` need not be in `a2a://agents`; it can be an A2A
+or anonymous asker.
 
 ## Joining before the harness
 
