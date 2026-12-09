@@ -5,7 +5,6 @@
 | Tool | Description |
 | --- | --- |
 | [`check_inbox`](#check_inbox) | Take the messages waiting in your inbox, and acknowledge them in the same call: |
-| [`list_agents`](#list_agents) | List the agents you can send a message to, each with its name, what it is for |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
 | [`send_message`](#send_message) | Send a message to an agent and get its message, or answer an approval it asked |
@@ -21,17 +20,6 @@ token come from the connection's headers, never from arguments.
 | --- | --- | --- | --- | --- |
 | `count` | integer | no | `10` | At most this many messages. |
 | `wait_seconds` | number | no | `0` | Wait up to this long when the inbox is empty; capped by the server. |
-
-## list_agents
-
-List the agents you can send a message to, each with its name, what it is for
-and whether it is online. Pass `<namespace>/<name>` as `to` in send_message; a bare
-name means `default/<name>`.
-
-| Argument | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `status` | string | no | `"online"` | Which agents to list, by status. |
-| `kind` | string or null | no | `null` | Only agents of this kind, such as openai_responses. |
 
 ## list_resources
 
@@ -51,15 +39,16 @@ Read one resource by its URI, as resources/read does.
 
 Send a message to an agent and get its message, or answer an approval it asked
 for. A send that takes longer than the wait comes back as a task still working:
-poll it with get_task. A state of input_required lists pending_inputs to answer
-with another send_message carrying task_id and decision.
+read a2a://tasks/<task_id>?wait=30. A state of input_required lists
+pending_inputs to answer with another send_message carrying task_id and
+decision; decision='cancel' with task_id cancels a task.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `to` | string | yes |  | The agent's address, <namespace>/<name> from list_agents (a bare name means default/<name>), or the `from` of a message you took with check_inbox. |
+| `to` | string | yes |  | The agent's address, <namespace>/<name> from a2a://agents (a bare name means default/<name>), or the `from` of a message you took with check_inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
 | `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |
-| `decision` | string or null | no | `null` | Answer a task that is waiting for approval. |
+| `decision` | string or null | no | `null` | approve or reject a task waiting for approval, or cancel a task. |
 | `input_id` | string or null | no | `null` | Which pending input the decision answers. Needed only when the task has more than one. |
 | `wait_seconds` | number or null | no | `null` | How long to wait for the agent's message before returning a task that is still working. Defaults to the server's. |
