@@ -25,14 +25,16 @@ Read one resource by its URI, as resources/read does.
 ## send_message
 
 Send a message to an agent and get its message, or answer an approval it asked
-for. A send that takes longer than the wait comes back as a task still working:
-read a2a://tasks/<task_id>?wait=30. A state of input_required lists
-pending_inputs to answer with another send_message carrying task_id and
-decision; decision='cancel' with task_id cancels a task.
+for. The agents you can reach are in a2a://agents/_index.md. A send that takes
+longer than the wait comes back as a task still working: read
+a2a://tasks/<task_id>?wait=30. A state of input_required lists pending_inputs to
+answer with another send_message carrying task_id and decision;
+decision='cancel' with task_id cancels a task. The result ends with links to
+what to read next.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `to` | string | yes |  | The agent's address, <namespace>/<name> from a2a://agents/_index.md (a bare name means default/<name>), or the `from` of a message in a2a://inbox. |
+| `to` | string | yes |  | The agent's address, <namespace>/<name> as the directory lists it (a bare name means default/<name>), or the `from` of a message in your inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
 | `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |
