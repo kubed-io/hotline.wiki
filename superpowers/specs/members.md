@@ -105,12 +105,12 @@ session's hooks call nothing for the next 60 seconds. Over HTTP a hook imports n
 the hub's HTTP app, as it runs on every tool batch.
 
 **MBR-7.** A client with no hooks reads `a2a://inbox` (its `_index.md`), `a2a://inbox/{message_id}`
-and `a2a://inbox/_next` with the member headers `Hotline-Member-Key` and `Hotline-Member-Token`
-(MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id, text}`, where `from` is the
-sender's address as `display` shows it: the bare name in `default`, `namespace/name` elsewhere. To
-answer it, call `send_message(to=<its from>, message=…)` with no `task_id` (MBR-5): the server
-instructions and the bundled skill say so. `from` need not be in `a2a://agents`; it can be an A2A
-or anonymous asker.
+and `a2a://inbox/_next`, until its `message` is null, with the member headers `Hotline-Member-Key`
+and `Hotline-Member-Token` (MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id,
+text}`, where `from` is the sender's address as `display` shows it: the bare name in `default`,
+`namespace/name` elsewhere. To answer it, call `send_message(to=<its from>, message=…)` with no
+`task_id` (MBR-5): the server instructions and the bundled skill say so. `from` need not be in
+`a2a://agents`; it can be an A2A or anonymous asker.
 
 ## Joining before the harness
 

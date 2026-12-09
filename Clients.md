@@ -15,8 +15,8 @@ agent's card. This page says what works for each MCP client today; each guide ha
 ## What every client gets
 
 - The tool `send_message` (see [Tools](Tools)).
-- The resources `a2a://agents`, `a2a://agents/{namespace}/{name}` and
-  `a2a://tasks/{task_id}?wait=30` (see [Resources](Resources)).
+- The resources `a2a://agents`, `a2a://agents/{namespace}/{name}`,
+  `a2a://tasks/{task_id}?wait=30` and, for a member, `a2a://inbox` (see [Resources](Resources)).
 - A mode and a selection per connection: `Hotline-Tools` (`directory`, `agents`, `off`) and
   `Hotline-Agents`, each also a query parameter (`tools`, `agents`).
   A selection takes names, globs and labels, for example
@@ -44,8 +44,9 @@ hotline member send agent-b "done"   # an answer is a send; there is no reply
 hotline member leave
 ```
 
-A client with no hooks reads its mail from `a2a://inbox/_next` (the list is `a2a://inbox/_index.md`), sending `Hotline-Member-Key` and
-`Hotline-Member-Token` with its MCP requests.
+A client with no hooks reads its mail from `a2a://inbox/_next` until its `message` is null (the list
+is `a2a://inbox/_index.md`), sending `Hotline-Member-Key` and `Hotline-Member-Token` with its MCP
+requests.
 
 ## Next
 

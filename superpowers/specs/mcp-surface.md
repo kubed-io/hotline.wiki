@@ -67,13 +67,13 @@ is open (MBR-8).
 
 ## Tools and visibility
 
-**MCP-3.** Hotline registers one tool, `send_message`. The agent list,
-a task and a member's mail are the `a2a://` resources (MCP-19). A client that can't read resources gets
-`kubed-mcp`'s `list_resources` and `read_resource`, listed in the `directory` and `agents` modes
-alike, under DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the
-known-clients table decide. In the `agents` mode one more tool per selected agent is listed
-(MCP-25 to MCP-28); those are made per request, never registered. The
-inbox is the `a2a://inbox` resources (MCP-19, MCP-32, MCP-34).
+**MCP-3.** Hotline registers one tool, `send_message`. The agent list, a task and a member's mail
+are the `a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
+`list_resources` and `read_resource`, listed in the `directory` and `agents` modes alike, under
+DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the known-clients
+table decide. In the `agents` mode one more tool per selected agent is listed (MCP-25 to MCP-28);
+those are made per request, never registered. The inbox is the `a2a://inbox` resources (MCP-19,
+MCP-32, MCP-34).
 
 **MCP-4.** `HotlineVisibility` decides `tools/list` from the mode, `Hotline-Tools`:
 
@@ -269,27 +269,32 @@ tenant is unknown; a member key of another tenant is not found (MCP-34).
 **MCP-30.** A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails as MCP-24's
 unknown agent. Discovery is unchanged: the refusing agent is still listed to the caller.
 
-**MCP-32.** A read of `a2a://inbox/_next` moves along the caller's box, as its own
-reader, `<key>:next`, apart from the hooks' and the member routes' reader (MBR-4). It first
-acknowledges what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QUE-14),
-and only that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is
-never acknowledged here. Then it takes the next message: one idle past the retake window
-(`RETAKE_IDLE`) first, then a new one (MBR-4's order), and the message's task moves from
-`submitted` to `working`, as a take moves it. It answers JSON
-`{message, uri, remaining, inbox}`: `message` is `{id, from, task_id, context_id, text}`, `uri` its
-own address `a2a://inbox/{message_id}`, `remaining` how many messages the box still holds besides
-it, taken or not, and `inbox` is `a2a://inbox/_index.md`. When the box has nothing to give,
+**MCP-32.** A read of `a2a://inbox/_next` moves along the caller's box, as its own reader,
+`<key>:next`, apart from the hooks' and the member routes' reader (MBR-4). It first acknowledges
+what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QUE-14), and only
+that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is never
+acknowledged here. Then it takes the next message: one idle past the retake window (`RETAKE_IDLE`)
+first, then a new one (MBR-4's order), and the message's task moves from `submitted` to `working`,
+as a take moves it. It answers JSON `{message, uri, remaining, inbox}`: `message` is `{id, from,
+task_id, context_id, text}`, `uri` its own address `a2a://inbox/{message_id}`, `remaining` how many
+messages the box still holds besides it, taken or not (a hook's take included, so it can stay above
+0 when `message` is null), and `inbox` is `a2a://inbox/_index.md`. When the box has nothing to give,
 `message` and `uri` are null and the answer still names `a2a://inbox/_index.md`, because the
-folder's own address is a miss (RES-9). It answers at once and takes no `?wait=`: a library
-address takes no query (RES-25), and a special cannot wait (RES-16). A lost answer leaves its
-message unacknowledged until the next `_next` read, which acknowledges it; a take by a hook or
-`POST …/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next`
-again after a lost answer, a retry included, loses that message, as two concurrent reads by one
-member can. An entry that is no message (MCP-19's miss) is the plain miss once, and the next
-`_next` read acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads
-what it lists consumes nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume
-(`Inbox.peek`, QUE-13): they take, acknowledge and start nothing. `_next` is the only resource with
-an effect.
+folder's own address is a miss (RES-9). It answers at once and takes no `?wait=`: a library address
+takes no query (RES-25), and a special cannot wait (RES-16). A lost answer leaves its message
+unacknowledged until the next `_next` read, which acknowledges it; a take by a hook or `POST
+…/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next` again
+after a lost answer, a retry included, loses that message, as two concurrent reads by one member
+can. An entry that is no message (MCP-19's miss) is the plain miss once, and the next `_next` read
+acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads what it lists
+consumes nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13):
+they take, acknowledge and start nothing. `_next` is the only resource with an effect. A reader
+reads `_next` until `message` is null: that read acknowledges the last message given, which
+otherwise stays in the box: its wake holds (MAIL-8), and a hook retakes it. The instructions' Mail
+line (MCP-20), the read's description and the `hotline` skill say so. A failure after the take never
+fails the read: the box's size is read before the take, and a task that doesn't move to `working`
+(its record's compare-and-set failed) is logged as one warning naming the failure's type, and the
+message is given all the same, as a take gives it.
 
 **MCP-33.** *(proposed)* A `send_message` result names what to read next, as a line of text and as
 a `resource_link` with annotations (RES-11): `a2a://inbox/_next` to a member with mail waiting
@@ -387,16 +392,16 @@ caller's mode, and name the caller's identity (from `request_values()`, shown wi
 its mode's tools: `send_message` in the `directory` mode, with `a2a://agents/_index.md` to see who
 it can reach. A connection with member headers gets no "You are …" sentence, because a tool call
 resolves the member and the handshake can't. In the `off` mode they say only that Hotline is driven
-by a plugin. In the `agents` mode they say that each tool sends to one agent, and name none. The
-instructions, the tool descriptions, the unknown-agent refusal and the `hotline` skill name
-`a2a://agents/_index.md`, never the folder's own address, which misses (RES-9), and
-`a2a://tasks/<task_id>?wait=30` for the directory and a task still working, and `decision='cancel'`
-to cancel one. On a connection with the member key header, the instructions' Mail
-line names `a2a://inbox/_next` (each read acknowledges the one before; answer with
-`send_message(to=<its from>, message=…)`, no `task_id`), the same in both sending modes. Without
-the header the `directory` mode keeps its Mail line and the `agents` mode has none.
-*(proposed)* Behind a gateway each address carries the request's prefix (GW, RES-14), with MCP-33's
-`resource_link`s.
+by a plugin. In the `agents` mode they say that each tool sends to one agent, and name none, but a
+member's Mail line (below). The instructions, the tool descriptions, the unknown-agent refusal and
+the `hotline` skill name `a2a://agents/_index.md`, never the folder's own address, which misses
+(RES-9), and `a2a://tasks/<task_id>?wait=30` for the directory and a task still working, and
+`decision='cancel'` to cancel one. On a connection with the member key header, the instructions'
+Mail line names `a2a://inbox/_next`, to be read until its message is null (each read acknowledges
+the one before; answer with `send_message(to=<its from>, message=…)`, no `task_id`), the same in
+both sending modes. Without the header the `directory` mode keeps its Mail line and the `agents`
+mode has none. *(proposed)* Behind a gateway each address carries the request's prefix (GW, RES-14),
+with MCP-33's `resource_link`s.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
 `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
