@@ -291,9 +291,11 @@ address takes no query (RES-25), and a special cannot wait (RES-16). A lost answ
 message unacknowledged until the next `_next` read, which acknowledges it; a take by a hook or
 `POST …/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next`
 again after a lost answer, a retry included, loses that message, as two concurrent reads by one
-member can. `_next` is never listed (RES-10), so a client that reads what it lists consumes
-nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13): they
-take, acknowledge and start nothing. `_next` is the only resource with an effect.
+member can. An entry that is no message (MCP-19's miss) is the plain miss once, and the next
+`_next` read acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads
+what it lists consumes nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume
+(`Inbox.peek`, QUE-13): they take, acknowledge and start nothing. `_next` is the only resource with
+an effect.
 
 **MCP-33.** *(proposed)* A `send_message` result names what to read next, as a line of text and as
 a `resource_link` with annotations (RES-11): `a2a://inbox/_next` to a member with mail waiting
@@ -305,9 +307,14 @@ by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a 
 same request already proved (the `read_resource` tool, whose call strips the headers). A missing,
 partial or wrong proof, a member that has left, or another tenant's key is not found, with no
 reason: `a2a://inbox` and every address under it are the plain `Resource not found: '<uri>'`, a
-folder read is `Directory not found` and a completion is empty. A bad `Hotline-Tenant` or
-`Hotline-Agents` is refused as on every `a2a://` read (MCP-23). The selection is validated, not
-applied: mail from a sender outside it is still the member's.
+folder read is `Directory not found` and a completion is empty. That is a read's answer. The
+`read_resource` tool is a tool call, so there a proof that fails (a wrong or missing token, a member
+that has left, another tenant's key) is refused with its own text before the nested read runs, as
+on every tool call (MCP-2): `the member token is missing, wrong or superseded`,
+`the member has left` or `no such member`. A call with no member headers is no member, and its
+read is the plain miss. A bad `Hotline-Tenant` or `Hotline-Agents` is refused as on every `a2a://`
+read (MCP-23). The selection is validated, not applied: mail from a sender outside it is still the
+member's.
 
 ## How a turn reaches the caller
 
@@ -377,7 +384,9 @@ disabled agent's card (`Agent 'x' is currently offline.`), or the card with A2A 
 served only with `a2a.enabled`; with it off, `a2a://agents/{namespace}/{name}` misses with a reason
 that says A2A is not served here, and the folder still lists. Its interface URLs are relative while
 `a2a.public_url` is unset. *(proposed)* An inbox address read by a non-member (MCP-34), or one
-naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`.
+naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`. So is
+a box entry that is no message Hotline sent (one with no string `task_id`): the server logs one
+warning naming only its id, never its fields.
 
 **MCP-20.** The server instructions, under 800 characters, are written for each handshake from the
 caller's mode, and name the caller's identity (from `request_values()`, shown with `display`) and
