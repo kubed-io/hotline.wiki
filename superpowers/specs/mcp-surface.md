@@ -115,7 +115,7 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 
 | Input | Type | Meaning |
 |---|---|---|
-| `to` | string, required | The agent's address; a bare name is in `default` (MAIL-2) |
+| `to` | string, required | The agent's address, `<namespace>/<name>` as the directory lists it (a bare name means `default/<name>`, MAIL-2), or the `from` of a message in your inbox |
 | `message` | string | The text; required unless `decision` is given. With `approve` or `reject`, the reason given to the agent |
 | `context_id` | string | Continue that conversation |
 | `task_id` | string | The task being answered or cancelled |
@@ -123,9 +123,9 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 | `input_id` | string | Which pending input `decision` answers; optional when there is one |
 | `wait_seconds` | number `>= 0` | Path B only: how long to wait before returning a working handle |
 
-*(proposed)* `to`'s description names no address, because kubed-mcp writes no input-schema
-description behind a gateway; the tool's description, which it writes, names
-`a2a://agents/_index.md` (MCP-20).
+`to`'s description names no address, because kubed-mcp writes no input-schema description
+behind a gateway; the tool's description, which it writes, names `a2a://agents/_index.md`
+(MCP-20).
 
 `decision="cancel"` cancels the task as STA-13 does, and an agent tool takes it too
 (`reviewer(task_id=…, decision="cancel")`). It is how a caller cancels a task; MCP `tasks/cancel`
@@ -163,9 +163,9 @@ decision='approve'|'reject').` In the `agents` mode `via` is the agent's tool ev
 `send_message` called by name; for an agent with no tool it is `send_message`. A read of
 `a2a://tasks/{task_id}` (MCP-18) returns this output, and the read and the message of a call say
 the same: the prompt is derived on every read and call from the caller's mode and selection, never
-stored. *(proposed)* The result's content is the output's JSON, then MCP-33's links, and
+stored. The result's content is the output's JSON, then MCP-33's links, and
 `structuredContent` is the output alone. In `status_message`, the address carries the request's
-prefix (GW-11).
+prefix (GW-11), written by Hotline, so a path A result has it too.
 
 ## The selection and agent tools
 
@@ -307,17 +307,19 @@ null. A failure after the take never fails the read: the box's size is read befo
 task that doesn't move to `working` (its record's compare-and-set failed) is logged as one warning
 naming the failure's type, and the message is given all the same, as a take gives it.
 
-**MCP-33.** *(proposed)* A `send_message` result ends with what to read next, each as a
+**MCP-33.** A `send_message` result ends with what to read next, each as a
 `resource_link` (RES-11) and its line of text, `<uri>: <description>`. For a task still `submitted`
 or `working`: `a2a://tasks/<task_id>`, `still working; read it with ?wait=30 for its next change,
 and never resend.` For a caller that is a proven member (MCP-34) with mail that `_next` has not
 given yet: `a2a://inbox/_next`, `<n> more in your inbox; read it until its message is null.`, where
 `n` is the box's size less what `<key>:next` holds, so it counts a hook's take as `_next`'s
 `remaining` does. Each link is `application/json`, with `audience: ["assistant"]`; the task's comes
-first. A caller that only names a member gets no count. A count that fails is logged by type and
-leaves its link out; it never fails the send. Every result carries them: a send, an answer, an
-approval, a cancel, on either path. Behind a gateway each address carries the request's prefix,
-path A included, where kubed-mcp writes no task result (RES-14).
+first. A caller that only names a member gets no count. A hint never fails the send: a count that
+fails leaves out only its link, and any other failure building a link leaves out every link, each
+one warning naming only the exception type; the view goes out alone, and cancellation propagates.
+Any result can carry them: a send, an answer, an approval, a cancel, on either path. Behind a
+gateway each address carries the request's prefix, path A included, where kubed-mcp writes no
+task result (RES-14).
 
 **MCP-34.** The inbox is for a caller that is a member (MBR-7). The member is proven
 by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a tool call on the
@@ -345,8 +347,8 @@ to `wait_seconds`. A task that reaches `completed`, `failed` or `input_required`
 returned whole; `send` waits until the task settles (terminal or `input_required`) or the clamped
 wait runs out. One still `submitted` or `working` is returned with
 `status_message: "Still working; read a2a://tasks/<task_id>?wait=30 for completion."`, never an
-error. *(proposed)* The same address comes as a `resource_link` too (MCP-33), and behind a
-gateway both carry the request's prefix.
+error. The same address comes as a `resource_link` too (MCP-33), and behind a gateway both carry
+the request's prefix, on path A as well.
 
 **MCP-14.** Both paths report progress every 5 seconds with `kubed-mcp`'s
 `heartbeat(ctx, every=5, message=…)` (TSK-10 to TSK-12), message `<agent> (<task_id>) working...`.
@@ -404,10 +406,11 @@ that says A2A is not served here, and the folder still lists. Its interface URLs
 `a2a.public_url` is unset. An inbox address read by a non-member (MCP-34), or one
 naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`. So is
 a box entry that is no message Hotline sent (one with no string `task_id`): the server logs one
-warning naming only its id, never its fields. *(proposed)* The `A2A is not served here` reason
-carries the request's prefix. A folder's description names no absolute address, since
-`resources/list` serves it unwritten; its `_index.md` and the `list_resources` tool are written
-(RES-13, RES-14).
+warning naming only its id, never its fields. The `A2A is not served here` reason carries the
+request's prefix, which Hotline writes (`hints.written`), since kubed-mcp 0.12 leaves a miss's
+reason unwritten. A folder's description names no absolute address, since `resources/list` serves
+it unwritten (the inbox's says `_next in this folder`); its `_index.md` and the `list_resources`
+tool are written (RES-13, RES-14).
 
 **MCP-20.** The server instructions, under 800 characters as a client receives them (with the
 longest caller, a 129-character address, and a gateway prefix of up to 16 characters, which
@@ -424,12 +427,15 @@ the `hotline` skill name `a2a://agents/_index.md`, never the folder's own addres
 Mail line names `a2a://inbox/_next`, to be read until its message is null (each read acknowledges
 the one before; answer with `send_message(to=<its from>, message=…)`, no `task_id`), the same in
 both sending modes. Without the header the `directory` mode keeps its Mail line and the `agents`
-mode has none. *(proposed)* Behind a gateway each address in the instructions, the tool
-descriptions and the skill carries the request's prefix (DLV-11, RES-14, GW-5).
+mode has none. Behind a gateway each address in the instructions, the tool descriptions and the
+skill carries the request's prefix (DLV-11, RES-14, GW-5); the budget is 788 characters before it
+is written (740 for the longest caller, and three addresses of 16 characters each), and a test
+holds it. A parameter's description, which kubed-mcp writes no prefix into, names no address.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
 `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
-`decision="cancel"`. *(proposed)* It says what a `send_message` result's links are (MCP-33).
+`decision="cancel"`. It says what a `send_message` result's links are (MCP-33): the task while it
+works, and for a member `a2a://inbox/_next` with how many messages wait.
 
 ## Errors
 
@@ -443,6 +449,6 @@ reads `Hotline's store is busy; try again.`, `Hotline's store can't be reached; 
 it names it: `Hotline's store is busy; read a2a://tasks/<id>.`, `Hotline's store can't be
 reached; read a2a://tasks/<id>.` or `Hotline couldn't finish the call (<Type>); read
 a2a://tasks/<id>.` A read of an `a2a://` address that meets a store failure is a miss with a
-fixed text too, never the failure's own. *(proposed)* A refusal that names an address writes it
-in the request's prefix (GW-11), and so does a store or queue failure's text, because kubed-mcp
-0.12 writes no `ToolError` (quick-mcp#204).
+fixed text too, never the failure's own. A refusal that names an address writes it in the
+request's prefix (GW-11), and so does a store or queue failure's text: `refusals()` raises every
+text through `_refused`, because kubed-mcp 0.12 writes no `ToolError` (quick-mcp#204).

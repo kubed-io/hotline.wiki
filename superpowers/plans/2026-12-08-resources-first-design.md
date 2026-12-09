@@ -20,8 +20,7 @@
 > cancel is its `decision="cancel"` (a controller ruling of 2026-12-09, which Dr K may overturn).
 > `?wait=` is capped by `hub.max_wait` in the waits hook, and the directory takes no filters
 > (RES-25). Each `a2a://agents` row carries a member's wake, as `list_agents` did. The
-> `resource_link`s and the inbox hint (#66) and the gateway-prefix proof (#67)
-> stay *(proposed)*.
+> gateway-prefix proof (#67) stays *(proposed)*.
 >
 > **Built:** the inbox (#65, 2026-12-09): `a2a://inbox`, whose rows show a message's sender and
 > task but never its text, `a2a://inbox/{message_id}`, and the unlisted `a2a://inbox/_next`, which
@@ -32,6 +31,16 @@
 >
 > **Overtakes:** the `list_agents`, `get_task` and `check_inbox` tools; the `task://` and `card://`
 > resources.
+
+> **Built:** hints as addresses (#66, 2026-12-09): a `send_message` result ends with
+> `resource_link`s, `a2a://tasks/{task_id}` for a task still working and `a2a://inbox/_next` with how
+> many messages `_next` has not given yet, for a proven member. Neither link carries `?wait=`. A hint
+> never fails the send: a failed count drops its link, and any other failure drops every link. Hotline
+> writes the gateway prefix where kubed-mcp 0.12 writes none (a path A result, a refusal, a miss's
+> reason), and names no absolute address where nothing writes one (a parameter's description, the
+> `resources/list` descriptions). The instructions fit 800 characters as a client receives them, behind
+> a prefix of up to 16. A gateway target named `hotline` leaves the skill's address unwritten, a
+> kubed-mcp bug (quick-mcp#205); the deployment doc recommends another target name.
 
 ## 1. Intent
 
