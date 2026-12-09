@@ -39,6 +39,15 @@
 > behind a prefix of up to 16. A gateway target named `hotline` leaves the skill's address
 > unwritten, a kubed-mcp bug (quick-mcp#205); the deployment doc recommends another target name.
 >
+> **Built:** end to end (#67, 2026-12-09): on the real worker, behind `hl+`, a caller and a member
+> use only `send_message` and the `a2a://` resources, on both paths and both engines. They read
+> the directory, a card and a task. `_next` gives each message once and ends at null. Every
+> address they are handed carries the prefix once. A lost `_next` answer comes back through
+> `a2a://inbox` and its own address until the next `_next` read, which acks it; `_next` never
+> gives it again, so §2.3's "comes back once idle" holds only for a hook's retake. That stays
+> Dr K's to revisit, as an explicit ack address. A gateway target named `hotline` waits on
+> quick-mcp#205.
+>
 > **Overtakes:** the `list_agents`, `get_task` and `check_inbox` tools; the `task://` and `card://`
 > resources.
 
