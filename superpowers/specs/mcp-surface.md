@@ -295,23 +295,24 @@ takes no query (RES-25), and a special cannot wait (RES-16). A lost answer leave
 unacknowledged until the next `_next` read, which acknowledges it; a take by a hook or `POST
 …/inbox/take` retakes it once it has been idle `RETAKE_IDLE`. So a client that reads `_next` again
 after a lost answer, a retry included, loses that message, as two concurrent reads by one member
-can. Until that read, the message is still a row of `a2a://inbox` and reads at
-`a2a://inbox/{message_id}`, so a client that lost an answer finds it there; `_next` never gives it
-again. An entry that is no message (MCP-19's miss) is the plain miss once, and the next `_next` read
-acknowledges it and moves on. `_next` is never listed (RES-10), so a client that reads what it lists
-consumes nothing. `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13):
-they take, acknowledge and start nothing. `_next` is the only resource with an effect. A reader
-reads `_next` until `message` is null: that read acknowledges the last message given, which
-otherwise stays in the box until the member's presence ends: its wake holds (MAIL-8), and a hook
-retakes it. When the presence ends, by a leave or by its TTL lapsing (MAIL-7), Hotline acknowledges
-whatever `<key>:next` still holds, before it looks at the box for a wake, so a member that answers
-and stops after one read leaves its box empty: the wake clears and no second wake goes out. Only
-`<key>:next`'s holdings go: a take by a hook or the take route is left as it is. A store failure
-there is one warning naming the failure's type, and the presence ends all the same. The
-instructions' Mail line (MCP-20), the read's description and the `hotline` skill say to read until
-null. A failure after the take never fails the read: the box's size is read before the take, and a
-task that doesn't move to `working` (its record's compare-and-set failed) is logged as one warning
-naming the failure's type, and the message is given all the same, as a take gives it.
+can. Until it is acknowledged, by that read or first by a hook's retake or the end of the member's
+presence, the message is still a row of `a2a://inbox` and reads at `a2a://inbox/{message_id}`, so a
+client that lost an answer finds it there; `_next` never gives it again. An entry that is no message
+(MCP-19's miss) is the plain miss once, and the next `_next` read acknowledges it and moves on.
+`_next` is never listed (RES-10), so a client that reads what it lists consumes nothing.
+`a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13): they take,
+acknowledge and start nothing. `_next` is the only resource with an effect. A reader reads `_next`
+until `message` is null: that read acknowledges the last message given, which otherwise stays in the
+box until the member's presence ends: its wake holds (MAIL-8), and a hook retakes it. When the
+presence ends, by a leave or by its TTL lapsing (MAIL-7), Hotline acknowledges whatever `<key>:next`
+still holds, before it looks at the box for a wake, so a member that answers and stops after one
+read leaves its box empty: the wake clears and no second wake goes out. Only `<key>:next`'s holdings
+go: a take by a hook or the take route is left as it is. A store failure there is one warning naming
+the failure's type, and the presence ends all the same. The instructions' Mail line (MCP-20), the
+read's description and the `hotline` skill say to read until null. A failure after the take never
+fails the read: the box's size is read before the take, and a task that doesn't move to `working`
+(its record's compare-and-set failed) is logged as one warning naming the failure's type, and the
+message is given all the same, as a take gives it.
 
 **MCP-33.** A `send_message` result ends with what to read next, each as a
 `resource_link` (RES-11) and its line of text, `<uri>: <description>`. For a task still `submitted`
