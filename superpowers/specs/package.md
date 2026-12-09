@@ -28,8 +28,9 @@ The distribution, what it depends on, and the image it ships as.
 
 **PKG-5.** Hotline depends on `kubed-mcp[tasks,store]` as a base dependency, not an
 extra: the server can't run without the store (`kubed-mcp` STO-12), and Docket already requires
-`redis`. The range is `kubed-mcp>=0.11,<0.12`: its store, tasks component, bus and `Inbox` (its STO,
-TSK, BUS and QUE areas), which Mail and Members need.
+`redis`. The range is `kubed-mcp>=0.12.0,<0.13`: its store, tasks component, bus and `Inbox` (its STO,
+TSK, BUS and QUE areas), which Mail and Members need, and its resource libraries (RES), which
+Epic 7's `a2a://` resources build on.
 
 **PKG-6.** The `telemetry` extra is `kubed-mcp[telemetry]` in the same range as the
 base dependency; `test_packaging` holds the two ranges equal.
