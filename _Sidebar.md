@@ -15,5 +15,6 @@
   - [VS Code / Copilot](VS-Code-Copilot)
   - [Cursor](Cursor)
 - [Tools](Tools)
+- [Resources](Resources)
 - [Configuration](Configuration)
 - [Endpoints](Endpoints)
