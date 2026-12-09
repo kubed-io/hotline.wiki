@@ -428,9 +428,10 @@ Mail line names `a2a://inbox/_next`, to be read until its message is null (each 
 the one before; answer with `send_message(to=<its from>, message=…)`, no `task_id`), the same in
 both sending modes. Without the header the `directory` mode keeps its Mail line and the `agents`
 mode has none. Behind a gateway each address in the instructions, the tool descriptions and the
-skill carries the request's prefix (DLV-11, RES-14, GW-5); the budget is 788 characters before it
-is written (740 for the longest caller, and three addresses of 16 characters each), and a test
-holds it. A parameter's description, which kubed-mcp writes no prefix into, names no address.
+skill carries the request's prefix (DLV-11, RES-14, GW-5). The longest caller's instructions are
+740 characters plain and 788 once a 16-character prefix is written into their three addresses,
+and a test holds them under 800. A parameter's description, which kubed-mcp writes no prefix
+into, names no address.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
 `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
