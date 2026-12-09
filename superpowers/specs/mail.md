@@ -121,7 +121,8 @@ says what later mail does. A wake event belongs to the tenant of the box, named 
 is published on that tenant's topic (TNT-4).
 
 **MAIL-8.** A wake is sent once. The box then records its wake state, shown in
-`GET /agents` as `wake` (the card's `params.wake` is A2A-19's, and still proposed):
+`GET /agents` as `wake` and in the box's `a2a://agents` row (MCP-7) as `io.kubed.hotline/wake` and
+in its description (the card's `params.wake` is A2A-19's, and still proposed):
 
 | State | Means |
 |---|---|

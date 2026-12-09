@@ -117,8 +117,10 @@ has no effect to annotate.
 directory (MCP-19). It lists every agent in the request's tenant and selection, whatever its
 status, as `GET /agents` does. Each row's name is the agent's address as `display` shows it (what
 `to` takes), its description `<title> (<status>). <description>`, and its `_meta` carries
-`io.kubed.hotline/status`, `io.kubed.hotline/kind` and `io.kubed.hotline/labels`. A library address
-takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
+`io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels` and
+`io.kubed.hotline/wake`. The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
+it, or null; a member with one reads `<title> (<status>, wake <state>). <description>`. A library
+address takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
 
 ## `send_message`
 

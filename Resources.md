@@ -19,6 +19,6 @@ found.
 
 | Address | Kind | Media type | Description |
 | --- | --- | --- | --- |
-| `a2a://agents` | collection | `inode/directory` | The agents you can send a message to, every status: each row's name is the address send_message takes as `to`, its description '<title> (<status>). <description>'. |
+| `a2a://agents` | collection | `inode/directory` | The agents you can send a message to, every status: each row's name is the address send_message takes as `to`, its description '<title> (<status>). <description>', or '<title> (<status>, wake <state>). <description>' for a member whose box has a wake. |
 | `a2a://agents/{namespace}/{name}` | item | `application/json` | An agent's A2A Agent Card, as GET /agents/<namespace>/<name>/.well-known/agent-card.json serves it. |
 | `a2a://tasks/{task_id}{?wait}` | item | `application/json` | A task you sent, as send_message returned it. ?wait=30 waits up to 30 seconds (at most the server's hub.max_wait) for its next change; a fraction is written in ms. |

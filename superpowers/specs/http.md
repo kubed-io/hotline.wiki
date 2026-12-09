@@ -19,15 +19,16 @@ report `{<address>: {kind, status}}`, where the address is the bare name in `def
 `{engine, prefix}` (`{engine: "memory", prefix: "hotline"}` by default). The `redis` section
 never appears. *(proposed)* Backend reachability is reported through `ready()`.
 
-**HTTP-2.** `GET /agents` is the roster as JSON: the cards of `list_agents` with
-`status: all`, for callers that don't speak MCP. *(proposed)* In place of `list_agents`'s cards:
-the rows of `a2a://agents`. It filters by `namespace`, by `status` (an
+**HTTP-2.** `GET /agents` is the roster as JSON, for callers that don't speak MCP: the agents the
+rows of `a2a://agents` list (MCP-7), each as its card (DOM-1 without `metadata`), every status
+unless `status` says otherwise. It filters by `namespace`, by `status` (an
 unknown `status` is `400`) and by `label=KEY=VALUE` (repeatable, all must match, MBR-18; a repeated
 key is `400`). It is the roster of one tenant, named by `Hotline-Tenant` or
 `?tenant=` (TNT-1; a tenant that is not a slug is `400`). It takes the selection from
 `Hotline-Agents`, else from `agents=` (MCP-1's order), in MCP-23's grammar; a bad one is `400` with
 MCP-23's text. `label=KEY=VALUE` stays as shorthand for `label:KEY=VALUE` items that must all
-match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-18), and each entry carries its box's wake state as `wake`, null when it has none (MAIL-8). Only under `wake=` are the open names nobody holds that have a wake also listed (offline, no labels), so a poller finds a box a waker can claim; the plain listing is unchanged.
+match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-18), and each entry carries its box's wake state as `wake`, null when it has none (MAIL-8), as its
+`a2a://agents` row does. Only under `wake=` are the open names nobody holds that have a wake also listed (offline, no labels), so a poller finds a box a waker can claim; the plain listing is unchanged.
 
 ## The OpenAPI document
 
