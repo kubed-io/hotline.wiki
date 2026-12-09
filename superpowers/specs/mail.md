@@ -102,9 +102,11 @@ lapses or it leaves; the join itself starts the TTL. When mail lands in a box wh
 live presence and no wake state (MAIL-8), Hotline at once publishes a wake event on the bus topic
 `wake` (internal, MAIL-19) and, when the namespace configures one,
 POSTs it to `wake.webhook`. The same happens when a
-member's presence ends, by `leave` or by its TTL lapsing, while mail waits in its box. A lapse is
-noticed by a one-shot timer `lapse:<member_key>` that each join and heartbeat schedules again for
-1 second after the new expiry (MAIL-16). The event:
+member's presence ends, by `leave` or by its TTL lapsing, while mail waits in its box. Before it
+looks, the end acknowledges what the member's `a2a://inbox/_next` reads gave and it never read past
+(MCP-32), so a message already read wakes nobody. A lapse is noticed by a one-shot timer
+`lapse:<member_key>` that each join and heartbeat schedules again for 1 second after the new expiry
+(MAIL-16). The event:
 
 ```json
 {"tenant": "default", "member_key": "mbr_…", "agent": "selenium-flow/code-245",
@@ -133,7 +135,8 @@ in its description (the card's `params.wake` is A2A-19's, and still proposed):
 The state also holds `member_key`, `waiting` and, once answered, `by`, `ref` and `note`. Its
 `waiting` is the most mail the box has held during this wake: an ack does not lower it, and it is
 not the card's top-level `waiting`, which is the mail in the box now. The state
-clears when the agent becomes present, or when the box empties. Hotline never repeats a
+clears when the agent becomes present, or when the box empties, a presence's end acknowledging
+`_next`'s message included (MCP-32). Hotline never repeats a
 wake on its own. `wake.stuck_after` defaults to 15 minutes: a runner job is queued, scheduled and
 joined within a few minutes, so three times that is a real stall.
 
@@ -174,8 +177,8 @@ which marks the box `stuck` if it is still `pending` or `claimed` on that attemp
 The `stuck:` timer is armed before the wake record is written, so a crash between the two is
 still ended by it. A deployment with no serving Hotline sends no wake events. A presence held
 through `hotline member` on the store sets no `lapse:` timer, and its end sends no wake: the next
-mail to the box, or a redrive, does. Each timer's key carries its tenant, as every key does
-(STA-1).
+mail to the box, or a redrive, does. Its leave still acknowledges what `_next` gave (MCP-32); its
+lapse is noticed by nothing. Each timer's key carries its tenant, as every key does (STA-1).
 
 **MAIL-9.** Hotline never starts an agent. A wake event is a request to whatever
 listens: a workflow that dispatches a job, a scaler, another platform.

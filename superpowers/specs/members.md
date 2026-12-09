@@ -141,7 +141,7 @@ The session's MCP connection answers as the member when its config carries the m
 
 **MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
-(MAIL-5).
+(MAIL-5), but what its `a2a://inbox/_next` reads gave is acknowledged (MCP-32).
 
 **MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
@@ -190,9 +190,10 @@ key and token from the environment only, never from an argument.
 
 **MBR-22.** Taking, acknowledging, sending, heartbeating and leaving need the member's current
 `member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can no
-longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later join. A
-second `DELETE` of one that has left, with its token, is `204` (MBR-3). A `member_key` that is
-unknown, expired or malformed is `404`. A name held by a configured agent can't be joined or
+longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later join,
+except what `a2a://inbox/_next` gave, which the leave acknowledged (MCP-32). A second `DELETE` of
+one that has left, with its token, is `204` (MBR-3). A `member_key` that is unknown, expired or
+malformed is `404`. A name held by a configured agent can't be joined or
 registered (`409`, MAIL-15). A join that replaces a presence (MBR-15) mints a new token, so the
 session it replaced can no longer read the box: its next hook call gets `403`, and the hook tells
 that session once, in its context (`LOST`: it no longer holds the name, or the member left), then
