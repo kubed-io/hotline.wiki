@@ -44,6 +44,7 @@
 | `hub.poll_interval` | `HUB_POLL_INTERVAL` | `--hub-poll-interval` | number | `1.0` |  | Seconds an MCP tasks client is told to wait between polls. |
 | `hub.default_wait` | `HUB_DEFAULT_WAIT` | `--hub-default-wait` | number | `30.0` |  | Seconds send_message waits for a turn when wait_seconds isn't given. |
 | `hub.max_wait` | `HUB_MAX_WAIT` | `--hub-max-wait` | number | `90.0` |  | The most a caller's wait_seconds is honoured for. |
+| `hub.input_timeout` | `HUB_INPUT_TIMEOUT` | `--hub-input-timeout` | integer | `1800` |  | Seconds a task waits in input_required for an answer before it fails; under task_ttl. |
 | `a2a` |  |  | `A2ASettings` |  |  | The A2A front door (CFG-7). |
 | `a2a.enabled` | `A2A_ENABLED` | `--a2a-enabled` | boolean | `true` |  | Serve the Agent Cards and the A2A JSON-RPC endpoints. |
 | `a2a.public_url` | `A2A_PUBLIC_URL` | `--a2a-public-url` | string or null | `null` |  | The base URL a card advertises; the request's own when unset. |

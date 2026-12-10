@@ -70,19 +70,22 @@ tenant is `-32602`, answered after the checks of the version and of the method.
 
 ## Methods
 
-**A2A-9.** `SendMessage` reads `message.contextId`, `message.taskId`, the text parts,
-and an optional data part `{decision, inputId?, message?}`, under MCP-9's rules (an unknown context
-is `-32602`). An empty `contextId`, `taskId` or decision `message` is unset; without a decision
-`message`, the text parts are the reason. The hub mints the stored message's id, so
+**A2A-9.** `SendMessage` reads `message.contextId`, `message.taskId`, the text
+parts, and an optional data part `{"inputs": {"<inputId>": <value>}}`, under MCP-9's and MCP-35's
+rules (an unknown context is `-32602`). On a task in `TASK_STATE_INPUT_REQUIRED` the message is the
+answer: the `inputs` data part answers those inputs, and a reply with text parts and no `inputs`
+accepts every pending input, as on MCP; the text parts are the reason or the free-text answer. An
+empty `contextId` or `taskId` is unset. The hub mints the stored message's id, so
 `message.messageId` is ignored. It is blocking unless `configuration.returnImmediately` is `true`:
 it waits until the task is terminal or `TASK_STATE_INPUT_REQUIRED`, but at most `hub.max_wait`,
 then returns the task as it stands; the client goes on with `GetTask` or `SubscribeToTask`.
 `returnImmediately` returns the task as queued, which may already be settled.
 `configuration.historyLength` is honoured. The result is `{task}`. An `input_required` task's
 `status.message` carries one data part per pending input (`inputId`, `kind`, `prompt`,
-`options`). Refusals name A2A's fields and methods (`message.taskId`, `message.contextId`,
-`inputId`, `SendMessage`, `GET /agents`, `pageToken`), never MCP's; a message to a terminal task is
-`-32004` `UnsupportedOperationError`, to a submitted or working one `-32602`.
+`options`, `required`, `valueSchema`). Refusals name A2A's fields and methods (`message.taskId`,
+`message.contextId`, `an inputs data part`, `SendMessage`, `GET /agents`, `pageToken`), never
+MCP's; a message to a terminal task is `-32004` `UnsupportedOperationError`, to a submitted or
+working one `-32602`.
 
 **A2A-10.** `SendStreamingMessage` answers with SSE `StreamResponse` frames: `task`
 first, then `statusUpdate` and `artifactUpdate`, closing after a terminal or interrupted state.

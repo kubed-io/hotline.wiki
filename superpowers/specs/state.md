@@ -39,7 +39,9 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:wake:<member_key>` | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:idx:wakes` | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:grant:<sha256>` | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
+| `t:<tenant>:mcp:<mcp_task_id>` | the park index: `{task_id, caller}` of the Hotline task a path A MCP task parked on (MCP-15, STA-13); never cleared | `hub.input_timeout` plus 300 s |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
+| Docket `t:<tenant>:input:<task_id>:<turn>` | a task's input timeout (STA-16) | until it runs |
 | Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 | topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
@@ -129,6 +131,20 @@ message at once; only a sender that dies there holds it, until the claim lapses 
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
 
+A task parked at an input on path A (MCP-15) runs no code, so fastmcp-tasks' `tasks/cancel`
+reaches no `CancelledError`. Hotline's `TaskCancels` middleware hears it instead: after
+fastmcp-tasks' own handler succeeds, it looks the MCP task up in the park index
+(`t:<tenant>:mcp:<mcp_task_id>`, in the request's tenant) and acts as the caller the index
+recorded. A task still `input_required` is only dismissed: it keeps its pending inputs and its
+state, because `tasks/cancel` carries no reason and headless Claude Code cancels a task that asks
+(MCP-17); an answer, `cancel_task` or `hub.input_timeout` (STA-16) ends it. A task that has moved on
+since it parked (answered another way, and now `working`) is cancelled as above. A task that has
+already ended, or an MCP task Hotline never parked (or another tenant's), changes nothing; any
+other failure is logged by its type. The index is never cleared, so a later `tasks/cancel` of the
+same MCP task still acts. A running leg, the first or a resumed one, is cancelled by Docket as any
+path A turn is. A path A wait on mail cancelled the same way withdraws the mail task
+(`Hub.withdraw`, MAIL-3).
+
 **STA-14.** `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
 caller polls a task nobody runs. Once `stop()` has begun, a cancelled claimed turn (including
@@ -144,3 +160,13 @@ period.
 **STA-15.** With `store.engine: redis`, an unreachable Redis fails the boot (STO-10).
 Running more than one replica on the memory engine is a misconfiguration; HTTP-1 reports the
 store's engine so it shows.
+
+**STA-16.** A task waits in `input_required` at most `hub.input_timeout` (CFG-6).
+Before the hub writes an `input_required` result, it arms the Docket timer
+`t:<tenant>:input:<task_id>:<turn>` at now plus `hub.input_timeout`, best effort: a failure to arm
+is one warning naming its type. When it fires, a task still `input_required` at that `turn` is
+written `failed` with `no answer to its input in time; send again` and no pending inputs, and the
+backend is told to cancel, best effort; the backend is not sent a rejection. A timer that fires
+after the task moved on (answered, cancelled, or at a later turn) changes nothing. The MCP task's
+`execution_ttl` is `max(900, hub.input_timeout + 300)` (CFG-5), so a parked MCP task outlives its
+input timeout, and `hub.input_timeout` stays under fastmcp-tasks' fixed one-hour input TTL.

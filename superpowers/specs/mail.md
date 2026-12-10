@@ -53,7 +53,10 @@ records the box (the member's `member_key`) on the task, and puts the message in
 (`Inbox.send`, QUE-4), whether or not the member is online. The same holds from every door: MCP, A2A
 and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer only for a bounded
 time. An MCP send's result links `a2a://tasks/{task_id}` while the task waits for its answer
-(MCP-33). The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send`
+(MCP-33). A path A send cancelled while it waits (MCP `tasks/cancel`, MCP-17) cancels
+the mail task, shielded, unless the hub is stopping; the message stays in the box. After the wait
+the MCP task is done, and the mail task ends with the answer, a supersede, MAIL-5's expiry or
+`cancel_task`. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send`
 with `members.message_ttl`. A crash at any point ends by `members.answer_timeout`. The task moves to
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
 answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`

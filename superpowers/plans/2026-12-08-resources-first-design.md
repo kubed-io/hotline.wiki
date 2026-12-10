@@ -48,6 +48,17 @@
 > Dr K's to revisit, as an explicit ack address. A gateway target named `hotline` waits on
 > quick-mcp#205.
 >
+> **Built:** MCP tasks replace `decision` (#100, 2026-12-10): `send_message` answers a task with
+> `inputs`, several at once, each pending input carrying its `value_schema`, and a reply without
+> `inputs` accepts every pending input; A2A takes the same `{inputs}` data part. `cancel_task`
+> stands in for `tasks/cancel`, listed only to a client without MCP tasks, so the `decision="cancel"`
+> above is gone. On path A the MCP task parks at an input and resumes on `tasks/update`. A
+> `tasks/cancel` at a parked input only dismisses it, because headless Claude Code cancels a task
+> that asks and `tasks/cancel` gives no reason; the task ends by an answer, `cancel_task` or
+> `hub.input_timeout`. A resumed result ends with an `Answered:` line. `answer_id` hashes the turn
+> that asked, so an agent that re-asks with the same input ids at a later turn gets a new answer
+> (fixed in #100's fix wave).
+>
 > **Overtakes:** the `list_agents`, `get_task` and `check_inbox` tools; the `task://` and `card://`
 > resources.
 
