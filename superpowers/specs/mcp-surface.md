@@ -176,7 +176,8 @@ plain:
 **MCP-11.** Output, as text and `structuredContent`: `{task_id, context_id, agent,
 state, message, artifacts, pending_inputs, status_message}`, with `message` per DOM-10. Each of
 `pending_inputs` is DOM-7's `PendingInput` with its `value_schema` (`{input_id, kind, prompt,
-options, required, metadata, value_schema}`), so the caller knows what each input takes. In
+options, required, metadata, value_schema}`), so the caller knows what each input takes; its
+`prompt`, the `value_schema`'s `title`, shows a gated call's arguments redacted (BCK-15). In
 `input_required`, `status_message` says how to answer, naming the tool the call came through:
 `Waiting for input: call send_message(to='a', task_id='tsk_…', inputs={'<id>': true|false}); a reply
 without inputs accepts them all.`, or from an agent tool `Waiting for input: call
@@ -445,7 +446,7 @@ inputs; the caller answers with another `send_message` (MCP-35). On path A the M
 `input_required`: the hub writes the park index (STA-1), and the leg returns one form elicitation
 in `inputRequests`, keyed `inputs`:
 - `message`: `<agent> asks: <prompt>; <prompt>. (task tsk_…)`, the pending inputs' prompts joined
-  with `; `;
+  with `; `, redacted as stored (BCK-15);
 - `requestedSchema`: `{"type": "object", "properties": {<input_id>: <value_schema>}, "required":
   [<the required ids>]}`;
 - `request_state`: `{"task_id": "tsk_…", "turn": <the turn that asked>}`.

@@ -80,8 +80,8 @@ A2A-9). The field is not named `schema`, which shadows `BaseModel.schema`.
 | `runner_key` | `str \| None` | The Docket key running the current turn (STA-9) |
 | `status_message` | `str \| None` | Short progress or error summary, sanitized (BCK-15) |
 | `messages` | `list[Message]` | In order |
-| `artifacts` | `list[Artifact]` | |
-| `pending_inputs` | `list[PendingInput]` | Non-empty while `input_required`, and while `working` on an answer (the inputs it answers, kept for the backend); empty once the task is terminal |
+| `artifacts` | `list[Artifact]` | Sanitized (BCK-15) |
+| `pending_inputs` | `list[PendingInput]` | Non-empty while `input_required`, and while `working` on an answer (the inputs it answers, kept for the backend); empty once the task is terminal. Each `prompt` and `metadata` sanitized (BCK-15) |
 | `backend_state` | `dict` | The adapter's cursor; never returned to a caller |
 | `created_at`, `updated_at` | ISO-8601 UTC | |
 

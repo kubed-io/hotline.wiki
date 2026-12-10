@@ -143,7 +143,7 @@ becomes `input_required`. Two shapes are recognized:
 A message item in the same response is kept as the agent message.
 
 **BCK-8.** A pending input's `input_id` is the item's `id`, its `prompt` names the
-tool by `display_name` or `name` with its arguments, its `options` are empty (an approval's value
+tool by `display_name` or `name` with its arguments, redacted (BCK-15), its `options` are empty (an approval's value
 is `true` or `false`, DOM-7), it is `required`, and its `metadata` has `tool` and, for n8n,
 `session_scope`. `backend_state.approvals[input_id]` keeps
 `{kind: "openai" | "n8n", path}`.
@@ -186,8 +186,13 @@ custom `auth.header` never goes to another origin; it fails a request, a poll or
 create.
 
 **BCK-15.** Every `status_message` and error text has URL userinfo and the agent's
-token removed before it is stored. The hub does this for every backend's result, so a third-party
-backend that forgets can't leak one; `openai_responses` also does it itself.
+secrets removed before it is stored: its token, and every `params` value given as `{env: …}`
+(CFG-16). So does every pending input's `prompt` and `metadata`, where a gated tool call's
+arguments are shown (BCK-8), and every artifact's name, parts and metadata, where a tool item's
+arguments and output are. A data part's strings are redacted one by one, its keys kept. The hub does
+this for every backend's result, so a third-party backend that forgets can't leak one;
+`openai_responses` also does it itself for its `status_message`. The agent's message is stored as
+it said it, and an input's `input_id` and `options` are kept: an answer names them.
 
 **BCK-16.** A cancelled turn closes its outbound request inside a shielded cancel
 scope. When the agent's `body` sets `background: true` and a response id is known, it also makes a

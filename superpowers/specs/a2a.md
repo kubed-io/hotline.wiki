@@ -82,7 +82,7 @@ then returns the task as it stands; the client goes on with `GetTask` or `Subscr
 `returnImmediately` returns the task as queued, which may already be settled.
 `configuration.historyLength` is honoured. The result is `{task}`. An `input_required` task's
 `status.message` carries one data part per pending input (`inputId`, `kind`, `prompt`,
-`options`, `required`, `valueSchema`). Refusals name A2A's fields and methods (`message.taskId`,
+`options`, `required`, `valueSchema`), its `prompt` redacted as stored (BCK-15). Refusals name A2A's fields and methods (`message.taskId`,
 `message.contextId`, `an inputs data part`, `SendMessage`, `GET /agents`, `pageToken`), never
 MCP's; a message to a terminal task is `-32004` `UnsupportedOperationError`, to a submitted or
 working one `-32602`.
