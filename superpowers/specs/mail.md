@@ -66,7 +66,7 @@ first. A client that wants its own pair names itself with `Hotline-Agent` (or `?
 
 **MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
-(address and labels) for `members.message_ttl` after its presence ends, so mail to a turn that
+(address and labels) for `members.message_ttl` *(proposed: `record_ttl` unless `message_ttl` is set)* after its presence ends, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
 unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
@@ -74,7 +74,7 @@ tenants (TNT-4).
 
 **MAIL-5.** A mail task and its message have two lifetimes. A task not answered within
 `members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
-the timer never touches the message. The box lives `members.message_ttl` (12 hours by default) after
+the timer never touches the message. The box lives `members.message_ttl` (12 hours by default; *(proposed)* `record_ttl` unless `message_ttl` is set) after
 its latest message, a Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for hours still
 finds its mail. A message has no age of its own *(proposed)*: kubed-mcp's per-message `max_age` would give it
 one. The two are independent. A take delivers every message in the box, whatever its

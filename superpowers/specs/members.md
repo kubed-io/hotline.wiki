@@ -24,7 +24,9 @@ Hook facts are as of Claude Code 2.1.332, `agy` 1.5.22 and `codex-cli` 0.172.0.
 **MBR-1.** A member is identified by its `member_key` (MBR-21) and addressed by
 `<namespace>/<name>` (MAIL-1). A session's `member_id` is `<harness>:<session id>` (`claude:…`,
 `agy:…`, `codex:…`), from the id each harness gives its hooks: it tells sessions apart, and a joined
-member has none until its session binds (MBR-16). A member that joined (MBR-15) is addressed by the
+member has none until its session binds (MBR-16). *(proposed)* A session joins over MCP too
+(MBR-24): its `member_id` must be `<harness>:<session id>`, and it is the session's credential,
+never shown and never a label. A member that joined (MBR-15) is addressed by the
 name it joined with, and keeps it: a title never renames it. Any other member's name, its alias, is
 the one it gives; else the one it already has in that namespace; else a slug from the session's
 title; else `<harness>-<namespace>-<4 hex digits of the key>`. A derived name that is taken gets the
@@ -38,7 +40,9 @@ a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats ref
 TTL is `members.join_ttl` (an hour by default), so a runner's setup before its harness starts
 doesn't lapse it. The record (name, labels, title, token hash) is kept for
 `max(members.ttl, members.join_ttl) + members.message_ttl` (12 hours more by default), from its
-last write. A member without a presence is `offline`, and a
+last write. *(proposed)* The record is kept `members.record_ttl` (7 days) from its last write, and
+the presence is as before, renewed by every proven MCP call (MBR-26). A member without a presence
+is `offline`, and a
 heartbeat on a lapsed presence revives it while the record lives.
 
 ## The HTTP control plane
@@ -141,7 +145,9 @@ The session's MCP connection answers as the member when its config carries the m
 
 **MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
-(MAIL-5), but what its `a2a://inbox/_next` reads gave is acknowledged (MCP-32).
+(MAIL-5), but what its `a2a://inbox/_next` reads gave is acknowledged (MCP-32). *(proposed)* A
+member that has left keeps its record for `members.record_ttl`, mail is still accepted, and a join
+by its `member_id` revives it.
 
 **MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
@@ -199,7 +205,8 @@ session it replaced can no longer read the box: its next hook call gets `403`, a
 that session once, in its context (`LOST`: it no longer holds the name, or the member left), then
 makes no call again in that session. A self-registered session that gets `403` registers again instead,
 and is told only when its address changed. Who may join a namespace at all is the gateway's decision, as
-caller identity is (MCP-2).
+caller identity is (MCP-2). *(proposed)* A member that has left keeps its record for
+`members.record_ttl`, mail is still accepted, and a join by its `member_id` revives it.
 
 **MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
 or registration (`accepts` in the register body). It is kept in the member's record with its
@@ -207,6 +214,36 @@ labels; a re-join replaces it, a registration's replaces it too, and a heartbeat
 Its labels count for an accept list only when it is bound by key and token (TNT-12).
 A send to the member from a caller outside it is refused as TNT-13 says; without `accepts` the
 member accepts every caller in its tenant.
+
+**MBR-24.** *(proposed)* `join(namespace, member_id, name?, title?, labels?, accepts?)` registers
+the session as a member, in the request's tenant: `Members.register` with `harness` taken from
+`member_id`'s part before the first `:`. A `member_id` with no `:`, an empty id part, or a harness
+that isn't a lowercase slug is refused: `member_id is <harness>:<session id>, the harness a
+lowercase slug`. It is idempotent per `member_id`: the same key and name. Each join mints a new
+token, which ends every read address an earlier join gave (MCP-36). Refused, as tool errors: an
+explicit `name` held by another member (`that name is taken`), a configured agent's name, a
+`member_id` bound to a joined member, and a bad label, title or `accepts`. It answers
+`{namespace, name, address, member_key, presence, next}`: `address` is `<namespace>/<name>`, `next`
+the first read address (MCP-36), and there is no token. Annotations as MCP-6. A label whose value
+is the caller's session id is refused.
+
+**MBR-25.** *(proposed)* `leave(member_id)` ends the member's presence now and keeps its record
+(MBR-2): it is `Members.leave` found by `member_id`, with no token. An unknown `member_id` is the
+tool error `no such member`. A second leave answers the same view and changes nothing. It answers
+the join's shape with `presence: "offline"` and `next: null`. The acknowledgement of what `_next`
+gave (MCP-32), the wake rules and mail still accepted stay as MBR-17 has them. A call or read from
+a member that has left is refused, or misses, until it joins again.
+
+**MBR-26.** *(proposed)* A member is proven on every MCP request, by what the request carries:
+there is no MCP session to bind (2026-07-28 has none, and agentgateway forwards it statelessly).
+A tool call carries a `member_id` argument, taken out by `HotlineVisibility` before the tool's own
+validation and proved by `Members.prove`: when the request carries member headers they decide, and
+the argument is ignored. No tool's schema declares the argument, and no text a model reads names it.
+An inbox read is proven by its read address (MCP-36). A `member_id` that names no member, or one that
+has left, is refused as MCP-34 refuses a bad header proof: `no such member`, `the member has left`.
+Every proof that succeeds renews the presence, writing at most once every 60 seconds and never
+writing the record, so an idle chat's record lives `members.record_ttl` from its last join. A renewal
+that fails never fails the call. The HTTP routes are unchanged (MBR-8).
 
 ## Claude Code
 
@@ -259,12 +296,12 @@ files of sessions that never ended (a killed pod) are never swept.
 **MBR-9.** *(proposed)* `POST /hooks/claude` takes Claude Code's own hook input as the body (it
 can't be customised) and answers hook-output JSON or an empty `204`.
 
-**MBR-10.** *(proposed)* The `hotline` plugin adds no tool to Claude Code. Its hook module
-(`hooks/hooks.json` `"modules"`) extends Claude Code's own `ListAgents` (it also lists the session's
-Hotline agents, read from `a2a://agents`) and `SendMessage` (to a Hotline agent it is Hotline's
-`send_message`), calling Claude Code's MCP tools through the mod API (`$.tool.call` with
-`ListMcpResourcesTool` and `ReadMcpResourceTool`), and registers remote agents as subagents with
-`$.agent.register`. Which hook answers a native call is settled by the plan.
+**MBR-10.** *(proposed)* The `hotline` plugin adds one tool to Claude Code, a wrapped
+`send_message` that passes the chat's `member_id`. It registers through `join` at each prompt,
+reads its mail by following `next` (MCP-36), and calls `leave` from SessionEnd. It hides `join` and
+`leave` from the model with `tool.offer`, so its connection uses the `directory` or `agents` mode
+(MCP-4). It never runs beside `hotline hook claude` for the same session: both would register the
+session and split its mail.
 
 ## Antigravity
 

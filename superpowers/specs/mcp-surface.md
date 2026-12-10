@@ -37,7 +37,7 @@ request's values, header beating query parameter:
 
 | Header | Query | Values | Default |
 |---|---|---|---|
-| `Hotline-Agent` | `agent` | a name or `<namespace>/<name>`, each a slug (a bare name is `default/<name>`, MAIL-2), or *(proposed)* a session's `member_id` (MBR-10) | `anonymous`, which is `default/anonymous` |
+| `Hotline-Agent` | `agent` | a name or `<namespace>/<name>`, each a slug (a bare name is `default/<name>`, MAIL-2) | `anonymous`, which is `default/anonymous` |
 | `Hotline-Tenant` | `tenant` | a slug (TNT-2) | `default` |
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
@@ -64,14 +64,16 @@ header sent there is ignored, not refused. A deployment that needs callers kept 
 gateway set it on every request from a verified token claim and drop the client's: a request with no
 header names its caller with `?agent=`, so a gateway that sets the header only on some routes strips
 `agent` from the query on the rest. A client that wants its own mail pair and tasks sets
-`Hotline-Agent` (or `?agent=`). *(proposed)* A hook sends its session's name in its repository's
+`Hotline-Agent` (or `?agent=`). *(proposed)* A tool call's `member_id` argument is a proof, as the
+key and token are, and never a claim (MBR-26). *(proposed)* A hook sends its session's name in its repository's
 namespace (MCP-1). The built `hotline hook claude` (MBR-8) sends nothing on the MCP connection, so
 a self-registered session still answers as its connection's caller; how it should identify itself
 is open (MBR-8).
 
 ## Tools and visibility
 
-**MCP-3.** Hotline registers one tool, `send_message`. The agent list, a task and a member's mail
+**MCP-3.** Hotline registers one tool, `send_message`. *(proposed)* The tools are `send_message`,
+`join` and `leave` (MBR-24, MBR-25). The agent list, a task and a member's mail
 are the `a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
 `list_resources` and `read_resource`, listed in the `directory` and `agents` modes alike, under
 DLV-6: `Hotline-Resources: off`, `?resources=off`, the config's `delivery` and the known-clients
@@ -84,8 +86,8 @@ MCP-32, MCP-34).
 | Mode | Listed | For |
 |---|---|---|
 | `directory` | `send_message`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
-| `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
+| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them; *(proposed)* `join` and `leave` | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
+| `off` | nothing | a client that calls Hotline's tools without Claude Code's listing; *(proposed)* a Claude Code plugin uses `directory` or `agents`, which list `join` and `leave` (MBR-10) |
 
 With no request (the wiki generator) the registered tools are listed: `send_message` alone. A
 client that declares the tasks extension is shown the same tools as any other. Every tool, listed or
@@ -102,6 +104,8 @@ touches, failing when FastMCP moves it.
 | Tool | readOnly | destructive | idempotent | openWorld |
 |---|---|---|---|---|
 | `send_message` | false | false | false | true |
+| `join` *(proposed)* | false | false | true | false |
+| `leave` *(proposed)* | false | false | true | false |
 
 ## The directory, `a2a://agents`
 
@@ -285,7 +289,7 @@ what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QU
 that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is never
 acknowledged here. Then it takes the next message: one idle past the retake window (`RETAKE_IDLE`)
 first, then a new one (MBR-4's order), and the message's task moves from `submitted` to `working`,
-as a take moves it. It answers JSON `{message, uri, remaining, inbox}`: `message` is `{id, from,
+as a take moves it. It answers JSON `{message, uri, remaining, inbox}` *(proposed: and `next`, MCP-36)*: `message` is `{id, from,
 task_id, context_id, text}`, `uri` its own address `a2a://inbox/{message_id}`, `remaining` how many
 messages the box still holds besides it, taken or not (a hook's take included, so it can stay above
 0 when `message` is null), and `inbox` is `a2a://inbox/_index.md`. When the box has nothing to give,
@@ -330,7 +334,9 @@ task result (RES-14).
 
 **MCP-34.** The inbox is for a caller that is a member (MBR-7). The member is proven
 by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a tool call on the
-same request already proved (the `read_resource` tool, whose call strips the headers). A missing,
+same request already proved (the `read_resource` tool, whose call strips the headers). *(proposed)*
+The proofs are also a tool call's `member_id` (MBR-26) and a read address (MCP-36); each renews
+the presence (MBR-26). A missing,
 partial or wrong proof, a member that has left, or another tenant's key is not found, with no
 reason: `a2a://inbox` and every address under it are the plain `Resource not found: '<uri>'`, a
 folder read is `Directory not found` and a completion is empty. That is a read's answer. The
@@ -341,6 +347,18 @@ on every tool call (MCP-2): `the member token is missing, wrong or superseded`,
 read is the plain miss. A bad `Hotline-Tenant` or `Hotline-Agents` is refused as on every `a2a://`
 read (MCP-23). The selection is validated, not applied: mail from a sender outside it is still the
 member's.
+
+**MCP-36.** *(proposed)* An inbox read is proven by a one-use read address,
+`a2a://inbox/_next/<grant>`, where `<grant>` is `nxt_` plus 32 hex digits. `join` gives the first,
+and each read answers `_next`'s JSON with `next` set to the following one: a client follows `next`.
+The store keeps only the grant's SHA-256, with the member's key and the token's hash, for
+`members.record_ttl` (STATE). A read takes the entry with a compare-and-delete, then checks that the
+record exists, has not left, and holds the entry's token hash, so a later join ends every older
+address. It then renews the presence (MBR-26), mints the next grant, and reads as `<key>:next`
+(MCP-32). Anything else is the plain miss: a malformed, spent, unknown or stale grant, a member that
+has left, another tenant's. A failure after the take spends the grant and may lose the next one:
+the client's next read misses and it joins again. The headers' `a2a://inbox/_next` answer gains
+`next` too. A grant never appears in a log, a refusal or a view.
 
 ## How a turn reaches the caller
 
@@ -399,6 +417,7 @@ it is the tool's: `send_message(to=…, task_id=…, decision="cancel")` (MCP-8)
 | `a2a://inbox` | a folder: the member's mail, oldest first, at most 100 rows, with `_index.md` and `_index.json`; a row shows the sender and the task, never the text |
 | `a2a://inbox/{message_id}` | one message, `{id, from, task_id, context_id, text}`; reading it acknowledges nothing and starts no task |
 | `a2a://inbox/_next` | the cursor (MCP-32), never listed |
+| `a2a://inbox/_next/{grant}` *(proposed)* | the cursor, proven by a one-use read address (MCP-36), never listed |
 
 A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
@@ -438,12 +457,13 @@ mode has none. Behind a gateway each address in the instructions, the tool descr
 skill carries the request's prefix (DLV-11, RES-14, GW-5). The longest caller's instructions are
 740 characters plain and 788 once a 16-character prefix is written into their three addresses,
 and a test holds them under 800. A parameter's description, which kubed-mcp writes no prefix
-into, names no address.
+into, names no address. *(proposed)* The instructions never name `join`, `leave` or `member_id`.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering approvals, reading
 `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
 `decision="cancel"`. It says what a `send_message` result's links are (MCP-33): the task while it
-works, and for a member `a2a://inbox/_next` with how many messages wait.
+works, and for a member `a2a://inbox/_next` with how many messages wait. *(proposed)* It never
+names `join`, `leave` or `member_id`.
 
 ## Errors
 

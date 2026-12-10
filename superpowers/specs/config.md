@@ -71,7 +71,8 @@ the bus (MAIL-11):
 | `ttl` | `int`, seconds, `> 0` | `300` | `MEMBERS_TTL` | `--members-ttl` |
 | `join_ttl` | `int`, seconds, `> 0` | `3600` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` |
 | `answer_timeout` | `int`, seconds, `> 0`, `< hub.task_ttl` | `3600` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` |
-| `message_ttl` | `int`, seconds, `> 0` | `43200` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
+| `record_ttl` *(proposed)* | `int`, seconds, `>= max(ttl, join_ttl)` | `604800` | `MEMBERS_RECORD_TTL` | `--members-record-ttl` |
+| `message_ttl` | `int`, seconds, `> 0` | `43200`; *(proposed)* unset, `record_ttl`, and at most `record_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
 | `bus_ingress` *(not planned)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
 | `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
