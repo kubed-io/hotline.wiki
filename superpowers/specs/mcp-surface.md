@@ -412,7 +412,7 @@ in `inputRequests`, keyed `inputs`:
   with `; `;
 - `requestedSchema`: `{"type": "object", "properties": {<input_id>: <value_schema>}, "required":
   [<the required ids>]}`;
-- `request_state`: `{"task_id": "tsk_…"}`.
+- `request_state`: `{"task_id": "tsk_…", "turn": <the turn that asked>}`.
 
 The form's `content` is exactly the `inputs` object (MCP-35). A `tasks/update` re-runs the leg,
 which reads the task and maps the `ElicitResult`:
@@ -421,17 +421,20 @@ which reads the task and maps the `ElicitResult`:
 - `decline`: every pending approval is `false`; questions stay pending;
 - `cancel`: nothing is answered; it dismisses the question, and the leg asks again.
 
-When anything is answered, the leg accepts the answer under its own request id, derived from the
-MCP task id and the answered keys (never the carried id, which is the first message's), and runs
-the turn inline. Then a terminal task returns its view, an `input_required` one parks again with
-the inputs still pending, and one another runner holds is waited on. A leg that finds nothing
-pending (the task was answered another way) returns the task or waits for it; a redelivered leg
-finds its own answer and sends nothing new.
+When anything is answered, the leg's answer has its own request id, derived from the MCP task
+id, the turn that asked and the answered keys (never the carried id, which is the first
+message's), so an agent that asks the same input ids again at a later turn gets a new answer. A
+leg whose answer is already in (a redelivered leg) runs that answer's turn, which sends nothing
+once the turn ran. Otherwise the leg answers only a task still `input_required` at the turn that
+asked: it accepts the answer and runs the turn inline. Then a terminal task returns its view, an
+`input_required` one parks again with the inputs still pending, and one another runner holds is
+waited on. A leg that finds nothing to answer (the task was answered another way, or the leg is
+stale) returns the task or waits for it.
 
 A resumed leg's result ends with a text block after the view's JSON, `Answered: inputs={'<id>':
-true, …}.`, built from every `inputs` part of the task's replies, so the model sees what the person
-answered as well as the agent's reply. It is in `content` only: the view and `structuredContent`
-don't carry it.
+true, …}.`, built from the `inputs` part of the reply that answered the ask the leg resumed, so the
+model sees what the person answered as well as the agent's reply. It is in `content` only: the
+view and `structuredContent` don't carry it.
 
 Headless Claude Code (`-p`) and the Agent SDK cancel an MCP task that asks, and `tasks/cancel`
 carries no reason, so Hotline can't tell that from a person's cancel. It dismisses the question
