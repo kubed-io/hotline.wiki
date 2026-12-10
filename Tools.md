@@ -4,9 +4,18 @@
 
 | Tool | Description |
 | --- | --- |
+| [`cancel_task`](#cancel_task) | Cancel one of your tasks. |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
-| [`send_message`](#send_message) | Send a message to an agent and get its message, or answer an approval it asked |
+| [`send_message`](#send_message) | Send a message to an agent and get its message. The agents you can reach are |
+
+## cancel_task
+
+Cancel one of your tasks.
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `task_id` | string | yes |  | The task to cancel: a task_id a send returned. |
 
 ## list_resources
 
@@ -24,20 +33,17 @@ Read one resource by its URI, as resources/read does.
 
 ## send_message
 
-Send a message to an agent and get its message, or answer an approval it asked
-for. The agents you can reach are in a2a://agents/_index.md. A send that takes
-longer than the wait comes back as a task still working: read
-a2a://tasks/<task_id>?wait=30. A state of input_required lists pending_inputs to
-answer with another send_message carrying task_id and decision;
-decision='cancel' with task_id cancels a task. The result ends with links to
+Send a message to an agent and get its message. The agents you can reach are
+in a2a://agents/_index.md. A send that takes longer than the wait comes back as a
+task still working: read a2a://tasks/<task_id>?wait=30. A state of input_required
+lists pending_inputs: reply with task_id and inputs. The result ends with links to
 what to read next.
 
 | Argument | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `to` | string | yes |  | The agent's address, <namespace>/<name> as the directory lists it (a bare name means default/<name>), or the `from` of a message in your inbox. |
-| `message` | string or null | no | `null` | The text to send. Required unless decision is given; with a decision, the reason given to the agent. |
+| `message` | string or null | no | `null` | The text to send. Required unless task_id is given. On a task waiting on input, the reason sent with a false approval, or with no inputs the answer to every pending input. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
-| `task_id` | string or null | no | `null` | The task a decision answers. Only with decision. |
-| `decision` | string or null | no | `null` | approve or reject a task waiting for approval, or cancel a task. |
-| `input_id` | string or null | no | `null` | Which pending input the decision answers. Needed only when the task has more than one. |
+| `task_id` | string or null | no | `null` | The task waiting on input that this answers. |
+| `inputs` | map of boolean or string or null | no | `null` | Answers to a task's pending inputs, by input_id: true or false for an approval, an option or text for a question. Only with task_id. |
 | `wait_seconds` | number or null | no | `null` | How long to wait for the agent's message before returning a task that is still working. Defaults to the server's. |
