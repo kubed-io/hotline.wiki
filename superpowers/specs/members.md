@@ -203,8 +203,7 @@ session it replaced can no longer read the box: its next hook call gets `403`, a
 that session once, in its context (`LOST`: it no longer holds the name, or the member left), then
 makes no call again in that session. A self-registered session that gets `403` registers again instead,
 and is told only when its address changed. Who may join a namespace at all is the gateway's decision, as
-caller identity is (MCP-2). A member that has left keeps its record for
-`members.record_ttl`, mail is still accepted, and a join by its `member_id` revives it.
+caller identity is (MCP-2).
 
 **MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
 or registration (`accepts` in the register body). It is kept in the member's record with its
@@ -220,10 +219,12 @@ that isn't a lowercase slug is refused: `member_id is <harness>:<session id>, th
 lowercase slug`. It is idempotent per `member_id`: the same key and name. Each join mints a new
 token, which ends every read address an earlier join gave (MCP-36). Refused, as tool errors: an
 explicit `name` held by another member (`that name is taken`), a configured agent's name, a
-`member_id` bound to a joined member, and a bad label, title or `accepts`. It answers
+`member_id` bound to a joined member, the name `join` or `leave` (`that name belongs to a Hotline
+tool`, MAIL-15), and a bad label, title or `accepts`. It answers
 `{namespace, name, address, member_key, presence, next}`: `address` is `<namespace>/<name>`, `next`
 the first read address (MCP-36), and there is no token. Annotations as MCP-6. A label whose value
-is the caller's session id is refused.
+holds the caller's session id, in any case, is refused, the whole `member_id` included: `a label
+value is never the session id`.
 
 **MBR-25.** `leave(member_id)` ends the member's presence now and keeps its record
 (MBR-2): it is `Members.leave` found by `member_id`, with no token. An unknown `member_id` is the
@@ -231,7 +232,9 @@ tool error `no such member`. A second leave answers the same view and changes no
 the join's shape with `presence: "offline"` and `next: null`. The acknowledgement of what `_next`
 gave (MCP-32), the wake rules and mail still accepted stay as MBR-17 has them. A call or read from
 a member that has left is refused, or misses, until it joins again. A member a runner joined (MBR-15)
-is refused with the bound-session text, as a join of its `member_id` is: its job leaves it.
+is refused with the bound-session text, as a join of its `member_id` is: its job leaves it. A
+leave that lands while a join of the same `member_id` is under way may win: the member is then
+offline with no presence, and the join's read address misses, so the client joins again.
 
 **MBR-26.** A member is proven on every MCP request, by what the request carries:
 there is no MCP session to bind (2026-07-28 has none, and agentgateway forwards it statelessly).
@@ -240,6 +243,7 @@ validation and proved by `Members.prove`: when the request carries member header
 the argument is ignored. No tool's schema declares the argument, and no text a model reads names it.
 An inbox read is proven by its read address (MCP-36). A `member_id` that names no member, or one that
 has left, is refused as MCP-34 refuses a bad header proof: `no such member`, `the member has left`.
+A `member_id` sent as null is `no such member` too, never a call with no proof.
 Every proof that succeeds renews the presence, writing at most once every 60 seconds and never
 writing the record, so an idle chat's record lives `members.record_ttl` from its last join. The
 presence lives `members.join_ttl` for a member a runner joined (MBR-15) and `members.ttl` otherwise.
@@ -248,6 +252,13 @@ clears the box's wake as a heartbeat does (MBR-8): so a read proven by headers r
 woken member's first read clears its wake. A renewal that fails never fails the call. A member a
 runner joined is never proven by `member_id`, as a join of its `member_id` is refused (MBR-1): the
 call is refused with the bound-session text. The HTTP routes are unchanged (MBR-8).
+A member with no hooks is made present by a read or a tool listing that its headers prove, for
+`members.ttl` (`members.join_ttl` if a runner joined it): mail that lands in that window wakes
+nobody until the presence lapses, `ttl` plus a second later (MAIL-7), where before a member that
+only read stayed absent and new mail woke it at once. `member_id` guards against misdelivery, not
+against a hostile chat run by the same local user: Claude Code keeps every session id in
+`~/.claude/projects/`, so one chat's model can pass another chat's `member_id` and read or
+acknowledge its mail, as a registration by `member_id` over HTTP already allowed (MBR-1).
 
 ## Claude Code
 

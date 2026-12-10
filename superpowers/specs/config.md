@@ -178,7 +178,9 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `accepts` | string, a selection (MCP-23) | every caller | Who may send to the agent (TNT-12); at most 4096 characters, no alias |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
-same `name`, fail the load, naming the name.
+same `name`, fail the load, naming the name. An agent named `join` or `leave` fails the load too:
+`an agent is never named join or leave: those are Hotline's tools`. Both are listed beside the agent
+tools (MCP-4), so an agent of either name could never be called by its tool.
 
 ## The CLI
 

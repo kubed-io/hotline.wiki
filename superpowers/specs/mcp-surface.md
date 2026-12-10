@@ -360,18 +360,19 @@ and no message id (`<digits>-<digits>`) is one. kubed-mcp 0.12 declares no item 
 read of a grant spends it (MCP-32's exception). `join` gives the first,
 and each read answers `_next`'s JSON with `next` set to the following one: a client follows `next`.
 The store keeps only the grant's SHA-256, with the member's key and the token's hash, for
-`members.record_ttl` (STATE). A read takes the entry with a compare-and-delete, then checks that the
-record exists, has not left, and holds the entry's token hash, so a later join ends every older
-address. It then renews the presence (MBR-26), mints the next grant, and reads as `<key>:next`
+`members.join_ttl` (STATE): a client joins again long before that. A read takes the entry with a
+compare-and-delete, then checks that the record exists, has not left, and holds the entry's token
+hash, so a later join ends every older address. It then renews the presence (MBR-26), mints the next grant, and reads as `<key>:next`
 (MCP-32). Anything else is the plain miss: a malformed, spent, unknown or stale grant, a member that
 has left, another tenant's. A failure after the take spends the grant and may lose the next one:
 the client's next read misses and it joins again. The headers' `a2a://inbox/_next` answer gains
-`next` too: `a2a://inbox/_next` itself. A grant never appears in a refusal or a view, and Hotline masks
-it as `nxt_***` in the records of the loggers that can quote a read's address (FastMCP's `Error
-reading resource '<uri>'`, its DEBUG line of each read and each call's arguments, a provider's
-failed lookup, and kubed-mcp's failed library read), so a read that fails before its take leaves no
-live grant in a log. A trace keeps the read's full address (`mcp.resource.uri`): accepted, because
-that read spends it.
+`next` too: `a2a://inbox/_next` itself. A grant never appears in a log or a view, and a miss quotes
+only the address its own requester sent (`Resource not found: '<uri>'`). Hotline masks it as
+`nxt_***` in the records of the loggers that can quote a read's address (FastMCP's `Error reading
+resource '<uri>'`, its DEBUG line of each read and each call's arguments, a provider's failed
+lookup, kubed-mcp's library reads on `kubed.mcp.resources`, and Hotline's own failed `a2a://` read),
+so a read that fails before its take leaves no live grant in a log. A trace keeps the read's full
+address (`mcp.resource.uri`): accepted, because that read spends it.
 
 ## How a turn reaches the caller
 

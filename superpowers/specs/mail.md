@@ -66,7 +66,7 @@ first. A client that wants its own pair names itself with `Hotline-Agent` (or `?
 
 **MAIL-4.** A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
-(address and labels) for `members.message_ttl` (`members.record_ttl` unless it is set) after its presence ends, so mail to a turn that
+(address and labels) for `members.record_ttl` from the record's last write, so mail to a turn that
 just finished still waits and wakes; `open` gives one to every well-formed name in the namespace,
 so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
 unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
@@ -93,7 +93,9 @@ already in it is not stranded. An offline member's box still takes mail.
 
 **MAIL-15.** Configured agents have no box: a send to one goes to its backend. A name a configured
 agent holds, enabled or not, can't be joined or registered (`409`) and is never an `open` mailbox
-name.
+name. Nor can `join` or `leave`, the names of Hotline's own tools (MCP-4): `409`, `that name
+belongs to a Hotline tool`. A name derived from a title skips them, and neither is an `open`
+mailbox name.
 
 ## Waking
 

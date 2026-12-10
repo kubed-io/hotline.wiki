@@ -31,14 +31,14 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 | `t:<tenant>:member:<member_key>` | the member's record (MBR-2) | `members.record_ttl` |
-| `t:<tenant>:presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl` |
+| `t:<tenant>:presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl`; a renewal (MBR-26) writes `members.join_ttl` for a member a runner joined, `members.ttl` otherwise |
 | `t:<tenant>:name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl`, else `members.record_ttl` |
 | `t:<tenant>:mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
 | `t:<tenant>:idx:members` | the tenant's roster, the keys of its members | as the record |
 | box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message |
 | `t:<tenant>:wake:<member_key>` | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:idx:wakes` | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
-| `t:<tenant>:grant:<sha256>` | a read address (MCP-36), `{member_key, token_hash}` | `members.record_ttl`, deleted by its read |
+| `t:<tenant>:grant:<sha256>` | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |

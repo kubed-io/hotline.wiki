@@ -59,6 +59,6 @@ Mail is read when the model reads `a2a://inbox/_next` until its `message` is nul
 
 ## Next
 
-Not built yet (issue #19): Claude Code with the hotline plugin and its hooks introduces zero new
-tools. It extends the ones Claude already has: `ListAgents` shows your Hotline agents and
-`SendMessage` reaches them. Hooks will also register the session and bring mail in on their own.
+Not built yet (issue #19): the hotline plugin adds one tool to Claude Code, a wrapped
+`send_message` that sends as the chat. Its hooks join the chat at each prompt, bring its mail in by
+following each read's `next`, and leave when the session ends (MBR-10).
