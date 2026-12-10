@@ -68,11 +68,13 @@ which `kubed-mcp` injects for the group.
 
 ## The interface
 
-**BCK-1.** `Backend` has three async methods, each given the agent's resolved
+**BCK-1.** *(proposed)* `Backend` has three async methods, each given the agent's resolved
 config (BCK-27):
 `send(agent, task, text, *, progress=None) -> TurnResult` (a new turn with a user message),
-`answer(agent, task, input_id, approve, reason, *, progress=None) -> TurnResult` (one approval
-answer; a backend that never asks for input leaves the default) and `cancel(agent, task) -> None`
+`answer(agent, task, answers, reason, *, progress=None) -> TurnResult` (`answers` is a
+`Mapping[str, bool | str]`, the answers to one or more pending inputs by `input_id`, in the
+caller's order, and `reason` the caller's text or `None`; a backend that never asks for input
+leaves the default) and `cancel(agent, task) -> None`
 (best effort, BCK-16; the default does nothing). `progress` is called with the agent's text so far
 by a backend that streams. A `TurnResult` carries the state, the agent message, artifacts, pending
 inputs, status message and the updated `backend_state` and context cursor. `BackendRegistry` maps
@@ -131,7 +133,8 @@ with `400 unsupported_parameter`.)
 
 ## `openai_responses`: approvals
 
-**BCK-7.** Each approval item in `output[]` becomes one pending input, and the task
+**BCK-7.** *(proposed)* Each approval item in `output[]` becomes one pending input of kind
+`approval`, whose value is a boolean (DOM-7), and the task
 becomes `input_required`. Two shapes are recognized:
 - OpenAI `{"type": "mcp_approval_request", "id", "name", "arguments", "server_label"}`;
 - n8n `{"type": "approval_request", "id", "name", "display_name", "arguments",
@@ -139,9 +142,10 @@ becomes `input_required`. Two shapes are recognized:
 
 A message item in the same response is kept as the agent message.
 
-**BCK-8.** A pending input's `input_id` is the item's `id`, its `prompt` names the
-tool by `display_name` or `name` with its arguments, its `options` are `["approve", "reject"]`, and
-its `metadata` has `tool` and, for n8n, `session_scope`. `backend_state.approvals[input_id]` keeps
+**BCK-8.** *(proposed)* A pending input's `input_id` is the item's `id`, its `prompt` names the
+tool by `display_name` or `name` with its arguments, its `options` are empty (an approval's value
+is `true` or `false`, DOM-7), it is `required`, and its `metadata` has `tool` and, for n8n,
+`session_scope`. `backend_state.approvals[input_id]` keeps
 `{kind: "openai" | "n8n", path}`.
 
 **BCK-9.** An n8n item's `url` is never called as given. Hotline takes the part after
@@ -150,18 +154,22 @@ the configured origin. The path goes before `approvals_url`'s query, which is ke
 the item's own follows it. An `approval_request` item on an agent without `approvals_url` fails the
 turn with a message naming the setting.
 
-**BCK-10.** Answering an `openai` approval is `POST <url>` continued as the agent's
-`continuity` says (BCK-4: `previous_response_id`, or `conversation` alone), with the agent's `body`
-(its `tools` included), and
-`input: [{"type": "mcp_approval_response", "approval_request_id": input_id, "approve": …,
-"reason": …}]`, `reason` only when one was given (the item's own field).
+**BCK-10.** *(proposed)* Answering `openai` approvals is one `POST <url>` continued as the
+agent's `continuity` says (BCK-4: `previous_response_id`, or `conversation` alone), with the
+agent's `body` (its `tools` included), and an `input` holding one item per answer, in `answers`
+order: `{"type": "mcp_approval_response", "approval_request_id": input_id, "approve": …,
+"reason": …}`, `reason` only when one was given (the item's own field).
 
-**BCK-11.** Answering an `n8n` approval is `POST <approvals_url>/<path>` with the
-agent's auth and `{"approved": …}`, with `"reason"` when rejecting with a message. The response is a
-full response, mapped by BCK-6, and may carry further approvals.
+**BCK-11.** *(proposed)* Answering `n8n` approvals is one `POST <approvals_url>/<path>` per
+answer, in `answers` order, with the agent's auth and `{"approved": …}`, with `"reason"` when
+rejecting with a message. Each response is a full response, mapped by BCK-6, and may carry further
+approvals; each POST threads the previous result's state, and the answers stop at the first
+`failed` result. An `input_id` in `answers` that the task doesn't have pending raises
+`UnknownInputError` before any request is made, on either kind.
 
-**BCK-12.** While other inputs stay pending, the task stays `input_required` with the
-answered one removed, plus any new approvals the answer's response brings. A later OpenAI answer
+**BCK-12.** *(proposed)* While inputs that `answers` left out stay pending, the task stays
+`input_required` with the answered ones removed, plus any new approvals the answers' responses
+bring. A later OpenAI answer
 goes against the latest `response_id`.
 
 **BCK-13.** Approve-for-the-session (n8n's `scope: "session"`) is not offered.

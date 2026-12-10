@@ -34,13 +34,14 @@ it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memor
 the store's backend, and the `redis` section is its connection (`kubed-mcp` STO-2). Hotline restates
 neither.
 
-**CFG-5.** Hotline runs `kubed-mcp`'s tasks component with a concurrency of `20`:
+**CFG-5.** *(proposed)* Hotline runs `kubed-mcp`'s tasks component with a concurrency of `20`:
 `main.components()` includes Hotline's own `TasksComponent`, which wraps kubed-mcp's with
-`concurrency=20` inside `register` and is listed last, so `HotlineVisibility` runs before the
-header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
+`concurrency=20` and `execution_ttl=max(900, hub.input_timeout + 300)` (STA-16) inside `register`
+and is listed last, so `HotlineVisibility` runs before the header carry. `execution_ttl` is an MCP
+task's `ttlMs` (MCP-12). Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `kubed-mcp`'s tasks component has no config section of its own, so there is nothing to subclass.
 
-**CFG-6.** `hub` (`HubSettings`):
+**CFG-6.** *(proposed)* `hub` (`HubSettings`):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -49,6 +50,10 @@ header carry. Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 | `poll_interval` | `float`, seconds, `> 0` | `1.0` | `HUB_POLL_INTERVAL` | `--hub-poll-interval` |
 | `default_wait` | `float`, seconds, `>= 0` | `30.0` | `HUB_DEFAULT_WAIT` | `--hub-default-wait` |
 | `max_wait` | `float`, seconds, `>= default_wait` | `90.0` | `HUB_MAX_WAIT` | `--hub-max-wait` |
+| `input_timeout` | `int`, seconds, `> 0`, `<= 3000`, `< task_ttl` | `1800` | `HUB_INPUT_TIMEOUT` | `--hub-input-timeout` |
+
+`input_timeout` is how long a task waits in `input_required` for an answer before it fails
+(STA-16). It stays under fastmcp-tasks' fixed one-hour input TTL, and under `task_ttl`.
 
 **CFG-7.** `a2a` (`A2ASettings`):
 
