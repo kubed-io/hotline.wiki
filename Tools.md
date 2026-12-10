@@ -4,9 +4,24 @@
 
 | Tool | Description |
 | --- | --- |
+| [`join`](#join) | Register this session as a member of the directory, or find it again: the same |
 | [`list_resources`](#list_resources) | List every resource this server has, as resources/list does for this request. |
 | [`read_resource`](#read_resource) | Read one resource by its URI, as resources/read does. |
 | [`send_message`](#send_message) | Send a message to an agent and get its message, or answer an approval it asked |
+
+## join
+
+Register this session as a member of the directory, or find it again: the same
+member_id is the same member, key and name. For a client plugin's hooks.
+
+| Argument | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `namespace` | string | yes |  | The namespace to join, a slug: the workspace's. |
+| `member_id` | string | yes |  | The session's id, <harness>:<session id> (claude:<session_id>). |
+| `name` | string or null | no | `null` | The name to be addressed by. Omitted, one is derived from the title. |
+| `title` | string | no | `""` | What the session is working on. |
+| `labels` | map of string or null | no | `null` | Labels shown in the directory; public. |
+| `accepts` | list of string or null | no | `null` | Who may send to the session: selection items such as cluster/*. Omitted, anyone may. |
 
 ## list_resources
 
