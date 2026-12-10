@@ -52,7 +52,8 @@
 | `members.ttl` | `MEMBERS_TTL` | `--members-ttl` | integer | `300` |  | Seconds a member's presence lasts after its last heartbeat. |
 | `members.join_ttl` | `MEMBERS_JOIN_TTL` | `--members-join-ttl` | integer | `3600` |  | Seconds a joined member stays present after it joins, before a heartbeat. |
 | `members.answer_timeout` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` | integer | `3600` |  | Seconds a mail task waits for an answer before it fails; less than hub.task_ttl. |
-| `members.message_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` | integer | `43200` |  | Seconds a message waits in a member's inbox, whatever became of its task. |
+| `members.record_ttl` | `MEMBERS_RECORD_TTL` | `--members-record-ttl` | integer | `604800` |  | Seconds a member's record lives after its last write: an idle open chat stays addressable this long. |
+| `members.message_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` | integer or null | `null` |  | Seconds a message waits in a member's inbox, whatever became of its task; unset, record_ttl. |
 | `members.namespaces` | `MEMBERS_NAMESPACES` | `--members-namespaces` | list of `NamespaceEntry` |  |  | The listed namespaces, as a YAML list or a JSON array. |
 
 ---
