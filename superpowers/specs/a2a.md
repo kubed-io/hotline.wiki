@@ -70,7 +70,7 @@ tenant is `-32602`, answered after the checks of the version and of the method.
 
 ## Methods
 
-**A2A-9.** *(proposed)* `SendMessage` reads `message.contextId`, `message.taskId`, the text
+**A2A-9.** `SendMessage` reads `message.contextId`, `message.taskId`, the text
 parts, and an optional data part `{"inputs": {"<inputId>": <value>}}`, under MCP-9's and MCP-35's
 rules (an unknown context is `-32602`). On a task in `TASK_STATE_INPUT_REQUIRED` the message is the
 answer: the `inputs` data part answers those inputs, and a reply with text parts and no `inputs`

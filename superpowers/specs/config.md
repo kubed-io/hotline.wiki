@@ -34,14 +34,14 @@ it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memor
 the store's backend, and the `redis` section is its connection (`kubed-mcp` STO-2). Hotline restates
 neither.
 
-**CFG-5.** *(proposed)* Hotline runs `kubed-mcp`'s tasks component with a concurrency of `20`:
+**CFG-5.** Hotline runs `kubed-mcp`'s tasks component with a concurrency of `20`:
 `main.components()` includes Hotline's own `TasksComponent`, which wraps kubed-mcp's with
 `concurrency=20` and `execution_ttl=max(900, hub.input_timeout + 300)` (STA-16) inside `register`
 and is listed last, so `HotlineVisibility` runs before the header carry. `execution_ttl` is an MCP
 task's `ttlMs` (MCP-12). Work takes `Inject[Hub]`, and `Turns` resolves `Docket` per use.
 `kubed-mcp`'s tasks component has no config section of its own, so there is nothing to subclass.
 
-**CFG-6.** *(proposed)* `hub` (`HubSettings`):
+**CFG-6.** `hub` (`HubSettings`):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|

@@ -53,7 +53,7 @@ produced by any current backend.
 **DOM-6.** A `Message` is `{message_id, role: "user" | "agent", parts, created_at}`
 (A2A roles `ROLE_USER` / `ROLE_AGENT`). An `Artifact` is `{artifact_id, name, parts, metadata}`.
 
-**DOM-7.** *(proposed)* A `PendingInput` is `{input_id, kind: "approval" | "question", prompt,
+**DOM-7.** A `PendingInput` is `{input_id, kind: "approval" | "question", prompt,
 options, required, metadata}`. A task can carry several at once. `options` is a choice's values,
 and is empty for an approval or an open question; `required` defaults to `true`. Its value's schema
 is derived, never stored, by `PendingInput.value_schema()`:

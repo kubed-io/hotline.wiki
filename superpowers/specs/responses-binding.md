@@ -94,7 +94,7 @@ because Responses has no state for a pause.
 "name": <the tool's name>, "arguments": <its arguments as a JSON string>}`. The client answers in a
 follow-up `POST /responses` with the same `conversation` or with `previous_response_id`, carrying
 `{"type": "mcp_approval_response", "approval_request_id": <input_id>, "approve": true | false,
-"reason"?: str}` per answer. That is MCP-9's `decision` for that input, and several answers in one
+"reason"?: str}` per answer. That is MCP-35's `inputs` entry for that input (`approve` is its boolean), and several answers in one
 request are applied in order.
 
 ## Streaming

@@ -71,7 +71,7 @@ is open (MBR-8).
 
 ## Tools and visibility
 
-**MCP-3.** *(proposed)* Hotline registers two tools, `send_message` and `cancel_task`
+**MCP-3.** Hotline registers two tools, `send_message` and `cancel_task`
 (MCP-8). The agent list, a task and a member's mail
 are the `a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
 `list_resources` and `read_resource`, listed in the `directory` and `agents` modes alike, under
@@ -88,7 +88,7 @@ MCP-32, MCP-34).
 | `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `cancel_task` for a client without MCP tasks, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
 | `off` | nothing | a plugin mod that calls the tools itself (MBR-10) |
 
-*(proposed)* `cancel_task` stands in for MCP `tasks/cancel`, so it is listed by the standard
+`cancel_task` stands in for MCP `tasks/cancel`, so it is listed by the standard
 kubed-mcp and selenium-flow already follow: a tool that stands in for a client capability is
 listed only to a client without that capability (DLV-6's `list_resources` and `read_resource`,
 selenium-flow's `HideApps`). A request is a tasks client when `Hotline-Tasks` is `auto` and the
@@ -103,7 +103,7 @@ tasks extension settings before the tasks extension's own `on_call_tool` reads t
 runs as path B (MCP-13). It runs before that middleware, and a test pins the FastMCP field it
 touches, failing when FastMCP moves it.
 
-**MCP-6.** *(proposed)* Annotations:
+**MCP-6.** Annotations:
 
 | Tool | readOnly | destructive | idempotent | openWorld |
 |---|---|---|---|---|
@@ -122,7 +122,7 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 
 ## `send_message`
 
-**MCP-8.** *(proposed)* `send_message`'s inputs, with `additionalProperties: false`:
+**MCP-8.** `send_message`'s inputs, with `additionalProperties: false`:
 
 | Input | Type | Meaning |
 |---|---|---|
@@ -137,14 +137,14 @@ address takes no query (RES-25), so the folder has no filters; `GET /agents` kee
 behind a gateway; the tool's description, which it writes, names `a2a://agents/_index.md`
 (MCP-20).
 
-*(proposed)* `cancel_task(task_id)` takes one input, `task_id`, required, with
+`cancel_task(task_id)` takes one input, `task_id`, required, with
 `additionalProperties: false`. It cancels the task as STA-13 does, whichever agent it is with,
 and returns MCP-11's output and MCP-33's links. The task must be the caller's, or it is
 `Task 'tsk_…' not found.` A task that has already ended is refused:
 `Task 'tsk_…' is already <state>.` It is how a client without MCP tasks cancels; a tasks client
 uses MCP `tasks/cancel` (MCP-17). Its description is `Cancel one of your tasks.`
 
-**MCP-9.** *(proposed)* Validation, each failure a `ToolError` with the text given or one as
+**MCP-9.** Validation, each failure a `ToolError` with the text given or one as
 plain:
 - `to` must name an agent (`Unknown agent 'foo'. Available agents: a, b. Read
   a2a://agents/_index.md to inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
@@ -167,7 +167,7 @@ plain:
 **MCP-10.** `wait_seconds` is clamped to `[0, hub.max_wait]`, and is
 `hub.default_wait` when absent.
 
-**MCP-11.** *(proposed)* Output, as text and `structuredContent`: `{task_id, context_id, agent,
+**MCP-11.** Output, as text and `structuredContent`: `{task_id, context_id, agent,
 state, message, artifacts, pending_inputs, status_message}`, with `message` per DOM-10. Each of
 `pending_inputs` is DOM-7's `PendingInput` with its `value_schema` (`{input_id, kind, prompt,
 options, required, metadata, value_schema}`), so the caller knows what each input takes. In
@@ -184,7 +184,7 @@ and selection, never stored. The result's content is the output's JSON, then MCP
 `structuredContent` is the output alone. In `status_message`, the address carries the request's
 prefix (GW-11), written by Hotline, so a path A result has it too.
 
-**MCP-35.** *(proposed)* A reply on a task in `input_required` is its answer, as A2A answers with
+**MCP-35.** A reply on a task in `input_required` is its answer, as A2A answers with
 a message on the same `taskId`. `inputs` answers its pending inputs by `input_id`, several in one
 call: `{"<input_id>": <value>}`. Each pending input carries its value's schema (DOM-7), and the
 value must fit it:
@@ -287,7 +287,7 @@ would pass 64 characters is left out of the listing and logged, naming the agent
 alias. Under a selection that leaves an agent out, it is unknown to `a2a://agents` and
 `send_message` too: an agent is in scope only when the selection lists it as a tool.
 
-**MCP-26.** *(proposed)* An agent tool is `send_message` with `to` bound to its agent's address. Its
+**MCP-26.** An agent tool is `send_message` with `to` bound to its agent's address. Its
 input schema is MCP-8's `send_message` inputs without `to` (`message`, `context_id`, `task_id`,
 `inputs`, `wait_seconds`) (and without `required` when nothing is left in it); its validation is
 MCP-9's, its output MCP-11's, its annotations `send_message`'s (MCP-6), and it runs on both paths
@@ -384,7 +384,7 @@ member's.
 
 ## How a turn reaches the caller
 
-**MCP-12.** *(proposed)* `send_message` is declared `task=TaskConfig(mode="optional",
+**MCP-12.** `send_message` is declared `task=TaskConfig(mode="optional",
 poll_interval=hub.poll_interval)`. Path A: a client that opts into MCP tasks gets a
 `CreateTaskResult` at once; the execution runs the turn (STA-7) with no foreground cap and returns
 MCP-11's output when the task is terminal. At `input_required` the MCP task stays open and asks
@@ -404,7 +404,7 @@ the request's prefix, on path A as well.
 In a task it becomes the `tasks/get` `statusMessage`; in a call it is a progress notification when
 the client sent a progress token. On path A that message is the only status the MCP task shows.
 
-**MCP-15.** *(proposed)* On path B an `input_required` task ends the call and returns its pending
+**MCP-15.** On path B an `input_required` task ends the call and returns its pending
 inputs; the caller answers with another `send_message` (MCP-35). On path A the MCP task parks in
 `input_required`: the hub writes the park index (STA-1), and the leg returns one form elicitation
 in `inputRequests`, keyed `inputs`:
@@ -428,19 +428,29 @@ the inputs still pending, and one another runner holds is waited on. A leg that 
 pending (the task was answered another way) returns the task or waits for it; a redelivered leg
 finds its own answer and sends nothing new.
 
-Headless Claude Code (`-p`) and the Agent SDK cancel an MCP task that asks, so its approval ends
-`cancelled`. A headless caller sends `Hotline-Tasks: off`, gets path B's view at `input_required`,
-and answers with `send_message(task_id, inputs)`.
+A resumed leg's result ends with a text block after the view's JSON, `Answered: inputs={'<id>':
+true, …}.`, built from every `inputs` part of the task's replies, so the model sees what the person
+answered as well as the agent's reply. It is in `content` only: the view and `structuredContent`
+don't carry it.
+
+Headless Claude Code (`-p`) and the Agent SDK cancel an MCP task that asks, and `tasks/cancel`
+carries no reason, so Hotline can't tell that from a person's cancel. It dismisses the question
+instead (MCP-17): the Hotline task stays `input_required` with its inputs, the agent reads
+`a2a://tasks/{task_id}` and answers with `send_message(task_id, inputs)` (MCP-35), and a task nobody
+answers fails after `hub.input_timeout` (STA-16). A headless caller needs no `Hotline-Tasks: off`.
 
 **MCP-16.** A worker sees the caller through `carry=` (TSK-6): each request that may
 start a task carries `hotline-carried-agent` (any client-sent one is stripped first) and
 `hotline-carried-task` (STA-10). `send_message` reads its caller with `caller_of()` in its body: on
 a worker it is the carried agent, and a live request ignores `hotline-carried-*`.
 
-**MCP-17.** *(proposed)* MCP `tasks/cancel` cancels a path A task as STA-13 does: a working turn,
-a task parked at an input (through the park index, STA-13), and mail, whose task is cancelled while
-its message stays in the box (MAIL-3). An elicitation's `cancel` only dismisses the question: the
-task and its inputs stay (MCP-15).
+**MCP-17.** MCP `tasks/cancel` cancels a path A task as STA-13 does while it works: a working turn,
+and mail, whose task is cancelled while its message stays in the box (MAIL-3). On a task parked at
+an input (found through the park index, STA-13) it only dismisses: the MCP task is cancelled, but
+the Hotline task stays `input_required` with its pending inputs, because `tasks/cancel` carries no
+reason and a headless client cancels a task that asks (MCP-15). A parked task ends by an answer
+(MCP-35), by `cancel_task` (MCP-8) or by `hub.input_timeout` (STA-16). One answered since it parked
+is `working` and is cancelled. An elicitation's `cancel` also only dismisses the question (MCP-15).
 
 ## A task, `a2a://tasks/{task_id}`
 
@@ -450,7 +460,7 @@ so one is written in `ms`; a bad value reads at once (RES-20). The read then wai
 the task's next change: any new version of its record (STA-5), its state, progress text or pending
 inputs. It waits at most `hub.max_wait`, and with `hub.max_wait: 0` it reads at once. A settled
 task (terminal or interrupted) answers at once. Its scope is the request's tenant and the caller;
-the selection is checked whole but does not hide the caller's own task. *(proposed)* Cancelling is
+the selection is checked whole but does not hide the caller's own task. Cancelling is
 an action, so it is a tool's: `cancel_task(task_id=…)` (MCP-8), or a tasks client's
 `tasks/cancel` (MCP-17).
 
@@ -488,7 +498,7 @@ reason unwritten. A folder's description names no absolute address, since `resou
 it unwritten (the inbox's says `_next in this folder`); its `_index.md` and the `list_resources`
 tool are written (RES-13, RES-14).
 
-**MCP-20.** *(proposed)* The server instructions, under 800 characters as a client receives them
+**MCP-20.** The server instructions, under 800 characters as a client receives them
 (with the longest caller, a 129-character address, and a gateway prefix of up to 16 characters,
 which kubed-mcp writes into each address, DLV-11), are written for each handshake from the caller's
 mode, and name the caller's identity (from `request_values()`, shown with `display`) and its mode's
@@ -499,8 +509,9 @@ plugin. In the `agents` mode they say that each tool sends to one agent, and nam
 member's Mail line (below). The instructions, the tool descriptions, the unknown-agent refusal and
 the `hotline` skill name `a2a://agents/_index.md`, never the folder's own address, which misses
 (RES-9), and `a2a://tasks/<task_id>?wait=30` for the directory and a task still working. In both
-sending modes an Input line says how to answer: `- Input: a task in input_required lists
-pending_inputs; reply with task_id and inputs={<input_id>: <value>}.` The working line names
+sending modes an Input line says how to answer: `- Input: answer input_required with
+send_message(to, task_id, inputs={id: value}); a reply without inputs accepts all.` (the `agents`
+mode says `the same tool, task_id, inputs={id: value}`). The working line names
 `cancel_task(task_id)` to cancel; when the handshake declares the tasks extension and
 `Hotline-Tasks` is `auto`, it names "your client's task cancel" instead. On a connection with the
 member key header, the instructions' Mail line names `a2a://inbox/_next`, to be read until its
@@ -508,15 +519,17 @@ message is null (each read acknowledges the one before; answer with `send_messag
 message=…)`, no `task_id`), the same in both sending modes. Without the header the `directory` mode
 keeps its Mail line and the `agents` mode has none. Behind a gateway each address in the
 instructions, the tool descriptions and the skill carries the request's prefix (DLV-11, RES-14,
-GW-5). The longest caller's instructions are 740 characters plain and 788 once a 16-character prefix
+GW-5). The longest caller's instructions are 744 characters plain and 792 once a 16-character prefix
 is written into their three addresses, and a test holds them under 800. A parameter's description,
 which kubed-mcp writes no prefix into, names no address.
 
-**MCP-21.** *(proposed)* A bundled `hotline` skill teaches reusing `context_id`, answering an input
+**MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering an input
 (`pending_inputs` and their `value_schema`, `inputs`, a partial answer, a bare reply that accepts
-every input, `message` as the reason, a tasks client asked by its client, and `Hotline-Tasks: off`
-for headless Claude Code), reading `a2a://tasks/<task_id>?wait=30` for a task still working, and
-cancelling with `cancel_task` or the client's task cancel (`TaskStop`). It says what a
+every input, `message` as the reason, a tasks client asked by its client, and the `Answered:` line
+of a resumed result), what to do when a client cancelled a task because it asked a question it
+couldn't show (read `a2a://tasks/<task_id>` and answer with `send_message(to, task_id, inputs)`),
+reading `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
+`cancel_task` or the client's task cancel (`TaskStop`), which only dismisses a task at an input. It says what a
 `send_message` result's links are (MCP-33): the task while it works, and for a member
 `a2a://inbox/_next` with how many messages wait.
 

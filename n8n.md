@@ -26,7 +26,7 @@ agents:
 - `continuity: conversation`: n8n drops `previous_response_id` and continues by `conversation`.
 - n8n serves no stream, background or cancel, so those stay unset.
 - An approval an Agent asks for comes back to the caller as an input to answer with
-  `send_message` and `decision`; Hotline posts the answer to n8n's approval URL.
+  `send_message` and `inputs`; Hotline posts the answer to n8n's approval URL.
 
 The agent then appears in `a2a://agents`, `GET /agents` and as an A2A Agent Card. Details are in
 [Architecture](Architecture) and the Specification's backends page.
