@@ -11,6 +11,10 @@ aren't reachable; this area is Hotline's answer, carried so that a stock A2A cli
 - n8n sends a comment to `selenium-flow/code-245` before the runner job that will be that agent
   exists. A waker dispatches the job, the turn joins under that name, and its first hook takes the
   comment.
+- A chat joins with the `hotline` plugin and goes idle. Mail to it waits, its presence lapses,
+  the namespace's webhook tells a waker, which claims the wake. The chat's next prompt joins
+  again, reads the mail through its read address, and answers with `send_message`, which
+  completes the sender's task (MBR-5; `tests/test_member_e2e.py`, in a named tenant).
 - A wake event is lost because nothing was subscribed at that moment. The box shows `stuck`, and a
   poller, or a person, redrives the wake.
 - A waker dispatches a job that never starts; the box shows who claimed the wake and with what
