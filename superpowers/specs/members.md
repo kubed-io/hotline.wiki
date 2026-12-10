@@ -14,7 +14,8 @@ Hook facts are as of Claude Code 2.1.332, `agy` 1.5.22 and `codex-cli` 0.172.0.
 
 - A Claude Code session sends a message to an Antigravity session by its readable name, and the
   Antigravity session sees it before its next model step.
-- A session renamed mid-way keeps receiving its mail.
+- A session renamed mid-way is addressed by its new name, and mail sent to its old name before the
+  rename is still its own.
 - *(proposed)* A Claude Code session reaches remote agents as if they were its own subagents.
 - A runner job joins as `selenium-flow/code-245` before Claude Code starts, so mail already waiting
   for that name is its first prompt, and leaves when the job ends.
@@ -28,9 +29,15 @@ member has none until its session binds (MBR-16). A session joins over MCP too
 (MBR-24): its `member_id` must be `<harness>:<session id>`, and it is the session's credential,
 never shown and never a label. A member that joined (MBR-15) is addressed by the
 name it joined with, and keeps it: a title never renames it. Any other member's name, its alias, is
-the one it gives; else the one it already has in that namespace; else a slug from the session's
-title; else `<harness>-<namespace>-<4 hex digits of the key>`. A derived name that is taken gets the
-next four hex digits of the key appended. An explicit alias that is held is `409`. The name is
+the one it gives; else a slug from the session's title; else the one it already has in that
+namespace; else `<harness>-<namespace>-<4 hex digits of the key>`. A derived name that is taken gets
+the next four hex digits of the key appended, and a session already named by its title's slug or by
+one of those suffixed names keeps it. A title whose slug is empty names nothing. So a session's
+address follows its title: a registration with no alias, or a heartbeat, whose title gives another
+name renames the member and releases the old name, with no redirect from it, as if the session had
+had the new name the whole time: its mail, tasks and token are keyed by `member_key` and stay its
+own. A heartbeat's title never renames a member an alias named, nor one that finds no free name.
+An explicit alias that is held is `409`. The name is
 unique in its namespace (MAIL-1) and changeable. Two registrations of one session at once, with
 different aliases, leave the name its record ends with held: a rename releases its old name only
 while no later registration has claimed it.
@@ -51,8 +58,8 @@ register without `member_id` (`name` required); `member join` calls it and `memb
 `DELETE`; a session registering itself sends `member_id` (`alias`
 optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
 heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
-`Authorization`. A heartbeat takes `title`, `status` and an optional `member_id`, which binds a
-joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
+`Authorization`. A heartbeat takes `title`, which may rename the member (MBR-1), `status` and an
+optional `member_id`, which binds a joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
 that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
 `DELETE` is idempotent. The mail routes answer with `Cache-Control: no-store`, refusals included,
 and take the token as the other routes do. A bad body is `400` (checked before the token, except
@@ -216,7 +223,8 @@ member accepts every caller in its tenant.
 the session as a member, in the request's tenant: `Members.register` with `harness` taken from
 `member_id`'s part before the first `:`. A `member_id` with no `:`, an empty id part, or a harness
 that isn't a lowercase slug is refused: `member_id is <harness>:<session id>, the harness a
-lowercase slug`. It is idempotent per `member_id`: the same key and name. Each join mints a new
+lowercase slug`. It is idempotent per `member_id`: the same key, and the name MBR-1 gives, so a
+join with a new title and no `name` renames the member. Each join mints a new
 token, which ends every read address an earlier join gave (MCP-36). Refused, as tool errors: an
 explicit `name` held by another member (`that name is taken`), a configured agent's name, a
 `member_id` bound to a joined member, the name `join` or `leave` (`that name belongs to a Hotline
@@ -276,7 +284,8 @@ acknowledge its mail, as a registration by `member_id` over HTTP already allowed
   Hotline` and any waiting mail as `hookSpecificOutput.additionalContext`, and returns `sessionTitle`
   (the member's name) only for a joined member whose input has no title.
 - `UserPromptSubmit` and `PostToolBatch` register or bind if the session is not yet a member,
-  heartbeat when 60 seconds have passed (or the title changed: the address stays, MBR-1), take at most
+  heartbeat when 60 seconds have passed, register again at once when the title changed (the address
+  follows it, MBR-1, and a new address prints `MOVED`), take at most
   10 unread messages and print them as `additionalContext`. A take does not refresh the presence.
 - `Stop` returns at once when `stop_hook_active`. Else, for a session that already holds a member
   and has not lost it, it takes mail and, when there is some, answers `{decision: "block", reason}`

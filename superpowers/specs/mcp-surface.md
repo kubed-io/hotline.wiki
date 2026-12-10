@@ -121,8 +121,10 @@ touches, failing when FastMCP moves it.
 **MCP-7.** `a2a://agents` is the directory (MCP-19). It lists every agent in the request's tenant
 and selection, whatever its status, as `GET /agents` does. Each row's name is the agent's address
 as `display` shows it (what `to` takes), its description `<title> (<status>). <description>`, and its `_meta` carries
-`io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels` and
-`io.kubed.hotline/wake`. The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
+`io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels`,
+`io.kubed.hotline/title` and `io.kubed.hotline/wake`. The title is the one given, never the name it
+falls back to in the description: `""` for a member with none, and a configured agent's own, which
+defaults to its name (DOM-1). The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
 it, or null; a member with one reads `<title> (<status>, wake <state>). <description>`. A library
 address takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
 
