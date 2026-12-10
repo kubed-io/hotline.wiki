@@ -6,10 +6,10 @@ file.
 
 ## Backends and agents
 
-The table shows `backends` and `agents` as lists without their entries' fields. Those fields are in
-`/config.schema.json` under `$defs` (`AgentEntry`, `OpenAIResponsesConfig`), which is also in the repo as
+An entry's fields are the `backends[]` and `agents[]` rows; the table shows the `openai_responses`
+backend's. The full schema is `/config.schema.json`, also in the repo as
 [`generated/config.schema.json`](https://github.com/kubed-io/hotline/blob/main/generated/config.schema.json),
-and in
+and an example is
 [`examples/config.yaml`](https://github.com/kubed-io/hotline/blob/main/examples/config.yaml).
 
 An agent's `tenants` is a list of tenant slugs, at least one. Unset, the agent is in every tenant, and

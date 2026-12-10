@@ -10,6 +10,11 @@ The default agent's A2A Agent Card.
 curl -X GET "$URL/.well-known/agent-card.json"
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | The default agent's A2A Agent Card. | [AgentCard](#agentcard) |
@@ -26,6 +31,15 @@ event's data one JSON-RPC response whose result is a StreamResponse.
 ```sh
 curl -X POST "$URL/a2a" --json '{"jsonrpc":"string","method":"string"}'
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `A2A-Version` | header | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `A2A-Version` | query | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `Hotline-Agent` | header | string | no | The caller: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `agent` | query | string | no | The caller, where a header can't be sent: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. The request's params.tenant is the request's tenant and is used when no header is given; one that names another tenant than the header or the query is invalid params. Defaults to default. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent; params.tenant is used when it is absent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -52,6 +66,17 @@ refused); in the header they are `%2C` and `%20`.
 curl -X GET "$URL/agents"
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `Hotline-Agents` | header | string | no | A selection in MCP-23's grammar: [alias=]address, globs and label:KEY[=VALUE] items, ';' for AND, ',' or a repeat for OR. |
+| `agents` | query | string | no | The selection, where a header can't be sent; repeatable (OR). |
+| `namespace` | query | string | no | Only this namespace's agents. |
+| `status` | query | string | no | Only agents with this status. Every agent by default. |
+| `wake` | query | string | no | Only the boxes in this wake state. Open names nobody holds are listed only with it. |
+| `label` | query | string | no | KEY=VALUE, repeatable; every pair must match, a key once (else 400). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Every agent's card, filtered by selection, namespace, status and label. | [AgentList](#agentlist) |
@@ -64,6 +89,13 @@ An agent's A2A Agent Card, by namespace and name.
 ```sh
 curl -X GET "$URL/agents/{namespace}/{name}/.well-known/agent-card.json"
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `namespace` | path | string | yes |  |
+| `name` | path | string | yes |  |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -82,6 +114,17 @@ event's data one JSON-RPC response whose result is a StreamResponse.
 curl -X POST "$URL/agents/{namespace}/{name}/a2a" --json '{"jsonrpc":"string","method":"string"}'
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `namespace` | path | string | yes |  |
+| `name` | path | string | yes |  |
+| `A2A-Version` | header | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `A2A-Version` | query | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `Hotline-Agent` | header | string | no | The caller: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `agent` | query | string | no | The caller, where a header can't be sent: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. The request's params.tenant is the request's tenant and is used when no header is given; one that names another tenant than the header or the query is invalid params. Defaults to default. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent; params.tenant is used when it is absent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | A2A 1.0 over JSON-RPC 2.0. | [JsonRpcResponse](#jsonrpcresponse) |
@@ -95,6 +138,12 @@ An agent's A2A Agent Card, in the default namespace.
 ```sh
 curl -X GET "$URL/agents/{name}/.well-known/agent-card.json"
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | yes |  |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -112,6 +161,16 @@ event's data one JSON-RPC response whose result is a StreamResponse.
 ```sh
 curl -X POST "$URL/agents/{name}/a2a" --json '{"jsonrpc":"string","method":"string"}'
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | yes |  |
+| `A2A-Version` | header | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `A2A-Version` | query | string | no | 1.0 or 1.0.x; one of the header or the query is required. |
+| `Hotline-Agent` | header | string | no | The caller: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `agent` | query | string | no | The caller, where a header can't be sent: a name, or namespace/name; a bare name is in default. Defaults to a2a (A2A-8). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. The request's params.tenant is the request's tenant and is used when no header is given; one that names another tenant than the header or the query is invalid params. Defaults to default. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent; params.tenant is used when it is absent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -156,6 +215,11 @@ token. Without `member_id` it is a join and `name` is required; with one,
 curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Joins a name, or registers a session with its `member_id`. | [Joined](#joined) |
@@ -171,6 +235,13 @@ Ends a member's presence. Idempotent: leaving again is a 204.
 curl -X DELETE "$URL/members/{member_key}"
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Member-Token` | header | string | no | The member's current token (MBR-22). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 204 | The member has left; a second leave is the same. |  |
@@ -183,12 +254,19 @@ curl -X DELETE "$URL/members/{member_key}"
 
 Refreshes a member's presence, and may change its title, status or binding.
 
-The body may be empty. A lapsed presence is revived while the record lives.
-The token is checked before the body.
+A lapsed presence is revived while the record lives. The token is checked
+before the body.
 
 ```sh
 curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Member-Token` | header | string | no | The member's current token (MBR-22). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -209,6 +287,13 @@ An id already acknowledged is not counted.
 curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Member-Token` | header | string | no | The member's current token (MBR-22). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Acknowledges messages a take returned, removing them from the member's box. | [Acked](#acked) |
@@ -222,13 +307,19 @@ curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
 Takes the member's mail, waiting for some when the box is empty.
 
 Up to `count` messages come back, and the call waits up to `wait` seconds when
-the box is empty. The body may be empty. Mail taken and not acknowledged
-within 30 seconds is handed over again by a later take. Taking starts each
-message's task.
+the box is empty. Mail taken and not acknowledged within 30 seconds is handed
+over again by a later take. Taking starts each message's task.
 
 ```sh
 curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Member-Token` | header | string | no | The member's current token (MBR-22). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -251,6 +342,13 @@ sender already has one open with, replaces it.
 curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"string"}'
 ```
 
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Member-Token` | header | string | no | The member's current token (MBR-22). |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
 | Code | Description | Schema |
 | --- | --- | --- |
 | 200 | Sends a message as the member, whose address is the sender. | [Sent](#sent) |
@@ -270,6 +368,12 @@ event goes out. Takes no body and no member token.
 ```sh
 curl -X POST "$URL/members/{member_key}/wake"
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -291,6 +395,12 @@ refused. Takes no member token: the key names the box.
 ```sh
 curl -X POST "$URL/members/{member_key}/wake/claim" --json '{"by":"string"}'
 ```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `member_key` | path | string | yes |  |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
 
 | Code | Description | Schema |
 | --- | --- | --- |
@@ -698,19 +808,15 @@ What Hotline offers a caller for this agent, not what its backend does.
 
 ## Parameters
 
-The tables below list each route's responses but not its parameters. These are the ones that matter.
+Each route's table above lists its parameters. What they leave out:
 
-Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Version` header set to
-`1.0` (or `1.0.x`), or the query parameter `?A2A-Version=1.0`. Without one the server answers
-`-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example above that posts to an A2A route.
+Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Version` header or query
+parameter: without one the server answers `-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example
+above that posts to an A2A route.
 
-`GET /agents` takes four query filters:
-
-- `namespace`: only that namespace's agents.
-- `status`: `online`, `busy`, `offline` or `all`; every agent by default.
-- `label`: `KEY=VALUE`, repeatable; only agents with every label.
-- `wake`: `pending`, `claimed` or `stuck`; only boxes whose wake is in that state, and then the open names
-  nobody holds that have one too (MAIL-18). Any other value is `400`.
+`GET /agents`' `status` is `online`, `busy`, `offline` or `all`, and its `wake` is `pending`, `claimed`
+or `stuck`: then the open names nobody holds that have one are listed too (MAIL-18). Any other `wake` is
+`400`.
 
 A wake is answered and redriven by member key, with no member token: `POST /members/{member_key}/wake/claim`
 (`{by, ref?, note?, failed?, attempt?}`) says a waker took it, and `POST /members/{member_key}/wake` sends it
@@ -722,6 +828,5 @@ the `default` tenant, and a tenant that is not a slug is `400`. On an A2A reques
 `params.tenant` (a card says which to send in its `supportedInterfaces[].tenant`); a request that also
 names it by header or query and differs is `-32602`.
 
-The path parameters `{namespace}` and `{name}` are in the paths. The full list is in `/openapi.yaml`,
-or in the repo's
+The OpenAPI document is `/openapi.yaml`, also in the repo as
 [`generated/openapi.yaml`](https://github.com/kubed-io/hotline/blob/main/generated/openapi.yaml).

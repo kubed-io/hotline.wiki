@@ -1,18 +1,14 @@
 ## Parameters
 
-The tables below list each route's responses but not its parameters. These are the ones that matter.
+Each route's table above lists its parameters. What they leave out:
 
-Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Version` header set to
-`1.0` (or `1.0.x`), or the query parameter `?A2A-Version=1.0`. Without one the server answers
-`-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example above that posts to an A2A route.
+Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Version` header or query
+parameter: without one the server answers `-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example
+above that posts to an A2A route.
 
-`GET /agents` takes four query filters:
-
-- `namespace`: only that namespace's agents.
-- `status`: `online`, `busy`, `offline` or `all`; every agent by default.
-- `label`: `KEY=VALUE`, repeatable; only agents with every label.
-- `wake`: `pending`, `claimed` or `stuck`; only boxes whose wake is in that state, and then the open names
-  nobody holds that have one too (MAIL-18). Any other value is `400`.
+`GET /agents`' `status` is `online`, `busy`, `offline` or `all`, and its `wake` is `pending`, `claimed`
+or `stuck`: then the open names nobody holds that have one are listed too (MAIL-18). Any other `wake` is
+`400`.
 
 A wake is answered and redriven by member key, with no member token: `POST /members/{member_key}/wake/claim`
 (`{by, ref?, note?, failed?, attempt?}`) says a waker took it, and `POST /members/{member_key}/wake` sends it
@@ -24,6 +20,5 @@ the `default` tenant, and a tenant that is not a slug is `400`. On an A2A reques
 `params.tenant` (a card says which to send in its `supportedInterfaces[].tenant`); a request that also
 names it by header or query and differs is `-32602`.
 
-The path parameters `{namespace}` and `{name}` are in the paths. The full list is in `/openapi.yaml`,
-or in the repo's
+The OpenAPI document is `/openapi.yaml`, also in the repo as
 [`generated/openapi.yaml`](https://github.com/kubed-io/hotline/blob/main/generated/openapi.yaml).

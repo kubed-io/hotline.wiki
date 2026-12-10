@@ -35,7 +35,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl`, else `members.record_ttl` |
 | `t:<tenant>:mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
 | `t:<tenant>:idx:members` | the tenant's roster, the keys of its members | as the record |
-| box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message |
+| box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message; each message the same from its send |
 | `t:<tenant>:wake:<member_key>` | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:idx:wakes` | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:grant:<sha256>` | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
@@ -51,7 +51,8 @@ is read as `default/<name>`.
 
 A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
 lives
-`members.message_ttl` after its latest message (MAIL-5); unset, `members.record_ttl`.
+`members.message_ttl` after its latest message (MAIL-5); unset, `members.record_ttl`. A message in it is
+never taken past that age.
 
 Every key, box, Docket key and bus topic carries its tenant: `t:<tenant>:` follows the store's
 prefix, so `task:<task_id>` in the `work` tenant is `t:work:task:<task_id>`, and the `default`
