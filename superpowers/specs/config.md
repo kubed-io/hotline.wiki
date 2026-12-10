@@ -82,8 +82,8 @@ the bus (MAIL-11):
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
 or below it does not load. The two are independent: the sender waits `answer_timeout` for an
-answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours
-(*(proposed)* a per-message age, kubed-mcp's `max_age`). Built, a namespace entry is
+answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours;
+no message in it is taken once it is `message_ttl` old (kubed-mcp's `max_age`). Built, a namespace entry is
 `{name, mailbox: "registered" | "open" = "registered"}`.
 The rest of the entry is `{wake: {stuck_after: int seconds > 0 = 900,
 max_attempts: int > 0 = 5, webhook: {url, auth, timeout = 10} | None = None}}`; `webhook.url` and

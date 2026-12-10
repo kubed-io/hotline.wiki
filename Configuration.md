@@ -6,7 +6,39 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `transport` | `TRANSPORT` | `--transport` | string | `"stdio"` |  | The transport FastMCP serves on. |
 | `backends` | `HOTLINE_BACKENDS` | `--backends` | list of `OpenAIResponsesConfig` |  |  | The named connections, as a YAML list or a JSON array. An entry's kind names an installed backend, which adds its own fields. |
+| `backends[].name` |  |  | string |  |  | Unique across the backends. |
+| `backends[].kind` |  |  | string |  |  |  |
+| `backends[].url` |  |  | string |  |  | The agent's endpoint. |
+| `backends[].auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
+| `backends[].auth.type` |  |  | string | `"none"` |  |  |
+| `backends[].auth.header` |  |  | string | `"Authorization"` |  |  |
+| `backends[].auth.token` |  |  | string or `EnvRef` or null |  | yes | Required unless type is none. A SecretStr once loaded. |
+| `backends[].auth.token.env` |  |  | string |  |  | The variable's name. |
+| `backends[].timeout` |  |  | number | `300` |  | Seconds per outbound exchange. |
+| `backends[].continuity` |  |  | string | `"previous_response_id"` |  | Which cursor continues a conversation (BCK-4). n8n needs conversation. |
+| `backends[].approvals_url` |  |  | string or null | `null` |  | Where an n8n approval is answered (BCK-9). |
+| `backends[].conversations_url` |  |  | string or null | `null` |  | Where a first turn makes a conversation (BCK-4): OpenAI's /v1/conversations. n8n needs none. |
+| `backends[].model` |  |  | string or null | `null` |  | Sent when set. |
+| `backends[].body` |  |  | object |  |  | Merged into every request body (BCK-3). |
+| `backends[].stream` |  |  | boolean | `false` |  | Consume the endpoint's SSE (BCK-5). |
 | `agents` | `HOTLINE_AGENTS` | `--agents` | list of `AgentEntry` |  |  | The configured agents, as a YAML list or a JSON array. Each names a backend, and its params fill that backend's {key} placeholders. |
+| `agents[].name` |  |  | string |  |  | Unique within its namespace. |
+| `agents[].title` |  |  | string or null | `null` |  | Display name; the name when unset. |
+| `agents[].description` |  |  | string |  |  | What callers and models route by. |
+| `agents[].enabled` |  |  | boolean | `true` |  | A disabled agent is listed offline and refuses messages. |
+| `agents[].namespace` |  |  | string | `"default"` |  | The address's namespace (MAIL-1). |
+| `agents[].backend` |  |  | string |  |  | The name of the backends entry that carries it. |
+| `agents[].tenants` |  |  | list of string or null | `null` |  | The tenants the agent is in (TNT-5); in every tenant when unset. Elsewhere it is unknown. Each is its own agent there, with its own tasks and contexts. |
+| `agents[].accepts` |  |  | string or null | `null` |  | Who may send to the agent (TNT-12): a selection in Hotline-Agents' grammar, matched against the caller's address and labels. Every caller in its tenant when unset; an answer always passes. |
+| `agents[].params` |  |  | map of string or string or `EnvRef` |  | yes | Values for the backend's {key} placeholders (CFG-16). A credential goes through {env: NAME}, which Hotline keeps secret. |
+| `agents[].params.*.env` |  |  | string |  |  | The variable's name. |
+| `agents[].skills` |  |  | list of `AgentSkill` |  |  | A2A skills; one default when empty. |
+| `agents[].skills[].id` |  |  | string |  |  |  |
+| `agents[].skills[].name` |  |  | string |  |  |  |
+| `agents[].skills[].description` |  |  | string |  |  |  |
+| `agents[].skills[].tags` |  |  | list of string |  |  |  |
+| `agents[].model` |  |  | string or null | `null` |  | Sent when set. |
+| `agents[].body` |  |  | object |  |  | Merged into every request body (BCK-3). |
 | `server` |  |  | `ServerSettings` |  |  | What an HTTP transport serves with: `QuickMCP.run()` reads it off stdio. |
 | `server.host` | `HOST` | `--host` | string | `"127.0.0.1"` |  | The address an HTTP transport listens on. |
 | `server.port` | `PORT` | `--port` | integer | `8000` |  | The port an HTTP transport listens on. |
@@ -23,6 +55,7 @@
 | `delivery.listed` | `DELIVERY_LISTED` | `--delivery-listed` | string or null | `null` |  | What resources/list shows, a comma string of skills, prompts and agents. |
 | `delivery.via` | `DELIVERY_VIA` | `--delivery-via` | string or null | `null` |  | How the client takes the plugins: mcp, extension or local. |
 | `delivery.max` | `DELIVERY_MAX` | `--delivery-max` | string or integer or null | `null` |  | How many skills a listing shows, a whole number or all for no cap; it counts skills only. |
+| `delivery.show` | `DELIVERY_SHOW` | `--delivery-show` | string or null | `null` |  | Tools listed whatever the client can take, a comma string of tool names; none for none. |
 | `logging` |  |  | `LoggingSettings` |  |  | The `logging` section, registered in every server. |
 | `logging.level` | `LOG_LEVEL` | `--log-level` | string | `"INFO"` |  | The root logger's level. |
 | `logging.format` | `LOG_FORMAT` | `--log-format` | string | `"%(asctime)s %(levelname)s %(name)s: %(message)s"` |  | The %-style format of every log line. |
@@ -55,6 +88,19 @@
 | `members.answer_timeout` | `MEMBERS_ANSWER_TIMEOUT` | `--members-answer-timeout` | integer | `3600` |  | Seconds a mail task waits for an answer before it fails; less than hub.task_ttl. |
 | `members.message_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` | integer | `43200` |  | Seconds a message waits in a member's inbox, whatever became of its task. |
 | `members.namespaces` | `MEMBERS_NAMESPACES` | `--members-namespaces` | list of `NamespaceEntry` |  |  | The listed namespaces, as a YAML list or a JSON array. |
+| `members.namespaces[].name` |  |  | string |  |  | The namespace's name, a slug. |
+| `members.namespaces[].mailbox` |  |  | string | `"registered"` |  | Whose name has a mailbox: a registered member's only, or any well-formed name's (open). |
+| `members.namespaces[].wake` |  |  | `WakeSettings` |  |  | How mail to an absent member wakes it. |
+| `members.namespaces[].wake.stuck_after` |  |  | integer | `900` |  | Seconds a wake may go unclaimed before the box is stuck. |
+| `members.namespaces[].wake.max_attempts` |  |  | integer | `5` |  | Wakes sent for one box before mail stops redriving it. |
+| `members.namespaces[].wake.webhook` |  |  | `WakeWebhook` or null |  |  | A URL to POST each wake to; none means the bus alone. |
+| `members.namespaces[].wake.webhook.url` |  |  | string |  |  | The endpoint a wake is POSTed to: an http or https URL. |
+| `members.namespaces[].wake.webhook.auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
+| `members.namespaces[].wake.webhook.auth.type` |  |  | string | `"none"` |  |  |
+| `members.namespaces[].wake.webhook.auth.header` |  |  | string | `"Authorization"` |  |  |
+| `members.namespaces[].wake.webhook.auth.token` |  |  | string or `EnvRef` or null |  | yes | Required unless type is none. A SecretStr once loaded. |
+| `members.namespaces[].wake.webhook.auth.token.env` |  |  | string |  |  | The variable's name. |
+| `members.namespaces[].wake.webhook.timeout` |  |  | number | `10` |  | Seconds the POST may take. |
 
 ---
 
@@ -66,10 +112,10 @@ file.
 
 ## Backends and agents
 
-The table shows `backends` and `agents` as lists without their entries' fields. Those fields are in
-`/config.schema.json` under `$defs` (`AgentEntry`, `OpenAIResponsesConfig`), which is also in the repo as
+An entry's fields are the `backends[]` and `agents[]` rows; the table shows the `openai_responses`
+backend's. The full schema is `/config.schema.json`, also in the repo as
 [`generated/config.schema.json`](https://github.com/kubed-io/hotline/blob/main/generated/config.schema.json),
-and in
+and an example is
 [`examples/config.yaml`](https://github.com/kubed-io/hotline/blob/main/examples/config.yaml).
 
 An agent's `tenants` is a list of tenant slugs, at least one. Unset, the agent is in every tenant, and

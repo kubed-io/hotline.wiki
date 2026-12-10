@@ -79,8 +79,9 @@ tenants (TNT-4).
 `members.answer_timeout` (an hour by default), taken or not, fails with `no answer from <agent>`;
 the timer never touches the message. The box lives `members.message_ttl` (12 hours by default) after
 its latest message, a Redis TTL set through `Inbox.send(ttl=)`, so an IDE closed for hours still
-finds its mail. A message has no age of its own *(proposed)*: kubed-mcp's per-message `max_age` would give it
-one. The two are independent. A take delivers every message in the box, whatever its
+finds its mail. A message has an age of its own, the same `members.message_ttl`, set through
+`Inbox.send(max_age=)`: past it the message is never taken, retaken or peeked, however busy its box.
+The two lifetimes are independent. A take delivers every message in the box, whatever its
 task's state, and does not stop the timer: taking is not answering. A message the member has taken
 is the member's until it acknowledges it (MBR-4). `hub.task_ttl` must exceed
 `members.answer_timeout`, else the load fails naming both, so a task record outlives its timer; an
