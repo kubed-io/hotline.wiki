@@ -36,9 +36,10 @@ one of those suffixed names keeps it. A title whose slug is empty names nothing.
 address follows its title: a registration with no alias, or a heartbeat, whose title gives another
 name renames the member and releases the old name, with no redirect from it, as if the session had
 had the new name the whole time: its mail, tasks and token are keyed by `member_key` and stay its
-own. A heartbeat's title never renames a member an alias named, nor one that finds no free name.
-An explicit alias that is held is `409`. The name is
-unique in its namespace (MAIL-1) and changeable. Two registrations of one session at once, with
+own. A rename never adopts an open name's box (MAIL-6) waiting at the new name: it takes the next
+suffixed name instead. A heartbeat's title never renames a member an alias named, nor one that
+finds no free name. An explicit alias that is held is `409`. The name is unique in its namespace
+(MAIL-1) and changeable. Two registrations of one session at once, with
 different aliases, leave the name its record ends with held: a rename releases its old name only
 while no later registration has claimed it.
 
@@ -59,8 +60,9 @@ register without `member_id` (`name` required); `member join` calls it and `memb
 optional). Register answers `200` with `Cache-Control: no-store` (the answer holds a token);
 heartbeat and `DELETE` answer `204`. The token is the `Hotline-Member-Token` header, never
 `Authorization`. A heartbeat takes `title`, which may rename the member (MBR-1), `status` and an
-optional `member_id`, which binds a joined member (MBR-16): a `member_id` bound to another member is `409`, and one sent by a member
-that registered itself, other than its own, is `400`. An empty body is a bare presence refresh.
+optional `member_id`, which binds a joined member (MBR-16): a `member_id` bound to another member
+is `409`, and one sent by a member that registered itself, other than its own, is `400`. An empty
+body is a bare presence refresh.
 `DELETE` is idempotent. The mail routes answer with `Cache-Control: no-store`, refusals included,
 and take the token as the other routes do. A bad body is `400` (checked before the token, except
 on a heartbeat, which checks the token first), a wrong or superseded token or a member that left is
