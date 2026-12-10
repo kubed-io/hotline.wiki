@@ -207,7 +207,8 @@ A selector may also be:
 An item may join conditions with `;`, and all must hold (AND): `*/cluster-*;label:team=party`. An
 agent selected by any item is selected (OR). Repeating the header or the parameter adds items, so
 it is OR too. An item with an alias is one exact address and nothing else: no glob, no label, no
-`;`. A label's key and value in an item are percent-decoded, so `%2C` writes a comma and `%3B` a
+`;`. No item lists a tool named `join` or `leave` (MCP-4): an alias of either, or an exact item
+naming either, is refused as `that name belongs to a Hotline tool` (MAIL-15). A label's key and value in an item are percent-decoded, so `%2C` writes a comma and `%3B` a
 semicolon; an escape that cannot be decoded is refused as a bad item. A query is decoded once
 before that, so in a hand-written URL a literal comma in a value is `%252C` and a literal space
 `%2520`; in the header they are `%2C` and `%20`. A `%20` or a `+` in a URL decodes to a raw
