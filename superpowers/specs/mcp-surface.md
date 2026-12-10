@@ -289,10 +289,12 @@ what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QU
 that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is never
 acknowledged here. Then it takes the next message: one idle past the retake window (`RETAKE_IDLE`)
 first, then a new one (MBR-4's order), and the message's task moves from `submitted` to `working`,
-as a take moves it. It answers JSON `{message, uri, remaining, inbox}` *(proposed: and `next`, MCP-36)*: `message` is `{id, from,
+as a take moves it. It answers JSON `{message, uri, remaining, inbox, next}` *(`next` proposed, MCP-36)*: `message` is `{id, from,
 task_id, context_id, text}`, `uri` its own address `a2a://inbox/{message_id}`, `remaining` how many
 messages the box still holds besides it, taken or not (a hook's take included, so it can stay above
-0 when `message` is null), and `inbox` is `a2a://inbox/_index.md`. When the box has nothing to give,
+0 when `message` is null), `inbox` is `a2a://inbox/_index.md`, and `next` the address to read after
+it: `a2a://inbox/_next` itself for a read proven by headers, the following one-use read address for
+a read by one (MCP-36). When the box has nothing to give,
 `message` and `uri` are null and the answer still names `a2a://inbox/_index.md`, because the
 folder's own address is a miss (RES-9). It answers at once and takes no `?wait=`: a library address
 takes no query (RES-25), and a special cannot wait (RES-16). A lost answer leaves its message
@@ -305,7 +307,9 @@ client that lost an answer finds it there; `_next` never gives it again. An entr
 (MCP-19's miss) is the plain miss once, and the next `_next` read acknowledges it and moves on.
 `_next` is never listed (RES-10), so a client that reads what it lists consumes nothing.
 `a2a://inbox` and `a2a://inbox/{message_id}` never consume (`Inbox.peek`, QUE-13): they take,
-acknowledge and start nothing. `_next` is the only resource with an effect. A reader reads `_next`
+acknowledge and start nothing, except a read of `a2a://inbox/nxt_<grant>`, which is no message but
+a one-use read address (MCP-36): it spends its grant, then reads as `_next` does. `_next` and a
+read address are the only resources with an effect. A reader reads `_next`
 until `message` is null: that read acknowledges the last message given, which otherwise stays in the
 box until the member's presence ends: its wake holds (MAIL-8), and a hook retakes it. When the
 presence ends, by a leave or by its TTL lapsing (MAIL-7), Hotline acknowledges whatever `<key>:next`
@@ -336,7 +340,8 @@ task result (RES-14).
 by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a tool call on the
 same request already proved (the `read_resource` tool, whose call strips the headers). *(proposed)*
 The proofs are also a tool call's `member_id` (MBR-26) and a read address (MCP-36); each renews
-the presence (MBR-26). A missing,
+the presence (MBR-26). A read address is its own proof: a read of one spends it, whatever headers
+the request carries, and a spent, stale, malformed or other tenant's one is the plain miss. A missing,
 partial or wrong proof, a member that has left, or another tenant's key is not found, with no
 reason: `a2a://inbox` and every address under it are the plain `Resource not found: '<uri>'`, a
 folder read is `Directory not found` and a completion is empty. That is a read's answer. The
@@ -349,7 +354,11 @@ read (MCP-23). The selection is validated, not applied: mail from a sender outsi
 member's.
 
 **MCP-36.** *(proposed)* An inbox read is proven by a one-use read address,
-`a2a://inbox/_next/<grant>`, where `<grant>` is `nxt_` plus 32 hex digits. `join` gives the first,
+`a2a://inbox/<grant>`, where `<grant>` is `nxt_` plus 32 lowercase hex digits, served by the
+`a2a://inbox/{message_id}` item: its hook sends a grant to redemption before the message-id check,
+and no message id (`<digits>-<digits>`) is one. kubed-mcp 0.12 declares no item under a special's
+`_next` segment, so the address is not `a2a://inbox/_next/<grant>`. Unlike a message's read, the
+read of a grant spends it (MCP-32's exception). `join` gives the first,
 and each read answers `_next`'s JSON with `next` set to the following one: a client follows `next`.
 The store keeps only the grant's SHA-256, with the member's key and the token's hash, for
 `members.record_ttl` (STATE). A read takes the entry with a compare-and-delete, then checks that the
@@ -358,7 +367,12 @@ address. It then renews the presence (MBR-26), mints the next grant, and reads a
 (MCP-32). Anything else is the plain miss: a malformed, spent, unknown or stale grant, a member that
 has left, another tenant's. A failure after the take spends the grant and may lose the next one:
 the client's next read misses and it joins again. The headers' `a2a://inbox/_next` answer gains
-`next` too. A grant never appears in a log, a refusal or a view.
+`next` too: `a2a://inbox/_next` itself. A grant never appears in a refusal or a view, and Hotline masks
+it as `nxt_***` in the records of the loggers that can quote a read's address (FastMCP's `Error
+reading resource '<uri>'`, its DEBUG line of each read and each call's arguments, a provider's
+failed lookup, and kubed-mcp's failed library read), so a read that fails before its take leaves no
+live grant in a log. A trace keeps the read's full address (`mcp.resource.uri`): accepted, because
+that read spends it.
 
 ## How a turn reaches the caller
 
@@ -417,7 +431,7 @@ it is the tool's: `send_message(to=…, task_id=…, decision="cancel")` (MCP-8)
 | `a2a://inbox` | a folder: the member's mail, oldest first, at most 100 rows, with `_index.md` and `_index.json`; a row shows the sender and the task, never the text |
 | `a2a://inbox/{message_id}` | one message, `{id, from, task_id, context_id, text}`; reading it acknowledges nothing and starts no task |
 | `a2a://inbox/_next` | the cursor (MCP-32), never listed |
-| `a2a://inbox/_next/{grant}` *(proposed)* | the cursor, proven by a one-use read address (MCP-36), never listed |
+| `a2a://inbox/nxt_<grant>` *(proposed)* | the cursor, proven by a one-use read address (MCP-36), served by `{message_id}`'s item; no concrete address is listed |
 
 A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
