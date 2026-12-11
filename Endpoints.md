@@ -636,6 +636,8 @@ One message a take hands over.
 | `task_id` | string | yes |  |
 | `context_id` | string or null | no |  |
 | `text` | string | yes |  |
+| `state` | string or null | no | A notice of your own task (MAIL-22): the state it reached. Absent on a message to you. |
+| `pending_inputs` | list of object or null | no | A notice of a task waiting on your input: what it waits on, answered with send_message's task_id and inputs. |
 
 ### MemberSend
 

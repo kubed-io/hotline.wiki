@@ -27,7 +27,7 @@ aren't reachable; this area is Hotline's answer, carried so that a stock A2A cli
 ## Addresses
 
 Ids are never renumbered, so the file is not in numeric order. Read it by area: addresses (MAIL-1,
-MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18, MAIL-16,
+MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15, MAIL-22), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18, MAIL-16,
 MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-19, MAIL-20; MAIL-11 to MAIL-13 are not planned),
 transports (MAIL-14).
 
@@ -64,7 +64,8 @@ the MCP task is done, and the mail task ends with the answer, a supersede, MAIL-
 with `members.message_ttl`. A crash at any point ends by `members.answer_timeout`. The task moves to
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
 answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
-completes that task with `B`'s message and posts nothing. There is at most one open mail task per
+completes that task with `B`'s message and opens no task of its own; a proven member `A` gets the
+answer in its box as MAIL-22's notice. There is at most one open mail task per
 ordered pair, found by `pair:<caller>:<agent>`, kept per tenant (STA-1). A new send
 from `A` to `B` ends the old task `CANCELED` with `superseded by a newer message`; its message stays
 in the box. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two
@@ -104,6 +105,33 @@ agent holds, enabled or not, can't be joined or registered (`409`) and is never 
 name. Nor can `join` or `leave`, the names of Hotline's own tools (MCP-4): `409`, `that name
 belongs to a Hotline tool`. A name derived from a title skips them, and neither is an `open`
 mailbox name.
+
+**MAIL-22.** A member's own task reaches its inbox. A task whose sender is a member proven on the
+send (MBR-26, MCP-34, or the member routes' token, MBR-5) is told each state its sender must see
+once, inline or by mail: `completed`, `input_required`, `failed`, and `cancelled` unless the sender
+cancelled it itself (its `cancel_task`, a hang-up, or its newer message superseding it, MAIL-3).
+A send that returns such a state has told it, and it is not mailed. Any later one is put in the
+sender's box as mail, as MAIL-3 to MAIL-5 keep mail (`members.message_ttl`, acknowledged as any
+message) and waking its box as MAIL-7 does, with `from` the agent that answered (`display`), the
+`task_id`, the `context_id`, the `state` and `text`: the agent's reply when `completed`; its
+message and how to answer, as the send's `status_message` says it, with `pending_inputs` (DOM-7)
+when `input_required`; the reason otherwise. The mail is built from the stored task, redacted as
+the task is (BCK-15). The same holds for a task to a member (its answer, MBR-5, or MAIL-5's
+expiry) and to a configured agent, and on paths A and B (MCP-13).
+
+The task keeps what it told (DOM-8's `told`: its state at its turn), so each input a task waits on
+is a notice of its own. While the sender's call waits on the task, `told` is empty and nothing is
+mailed: the call returns the state, and once it has returned, with the task or by a hang-up while
+it waited, the state the task holds then is mailed unless the call returned that very state. A call
+whose replica dies while it waits leaves `told` empty, and nothing more of that task is mailed. After that, a write that settles the task in a state not yet told mails it, and
+only the write that wins the compare-and-set posts. An answer to the task's inputs (MCP-35) waits on
+it again. The box is the one the sender's address names when the mail is posted: an address that
+no longer names one, after a rename, gets none. A sender that is not a proven member (a
+`Hotline-Agent` header, anonymous, an A2A caller) gets no mail, and a call on another's task (a
+member's answer returns the task it completed, MBR-5) tells that task's sender nothing.
+
+A notice reads as a message does (MBR-7, MCP-32), with `state` and, for an input, `pending_inputs`
+added; a message to the member has neither.
 
 ## Waking
 

@@ -336,7 +336,7 @@ that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowled
 acknowledged here. Then it takes the next message: one idle past the retake window (`RETAKE_IDLE`)
 first, then a new one (MBR-4's order), and the message's task moves from `submitted` to `working`,
 as a take moves it. It answers JSON `{message, uri, remaining, inbox, next}`: `message` is `{id, from,
-task_id, context_id, text}`, `uri` its own address `a2a://inbox/{message_id}`, `remaining` how many
+task_id, context_id, text}` (a notice adds `state` and `pending_inputs`, MAIL-22), `uri` its own address `a2a://inbox/{message_id}`, `remaining` how many
 messages the box still holds besides it, taken or not (a hook's take included, so it can stay above
 0 when `message` is null), `inbox` is `a2a://inbox/_index.md`, and `next` the address to read after
 it: `a2a://inbox/_next` itself for a read proven by headers, the following one-use read address for

@@ -76,7 +76,7 @@ failure is `503` with a fixed text.
 |---|---|
 | `POST /members/register` | Upserts `{member_id?, harness, namespace, name?, alias?, title, status, labels}` (MBR-3), refreshes the TTL, returns `{member_key, member_token, address}` (MBR-21) |
 | `POST /members/{member_key}/heartbeat` | Refreshes the TTL; updates `title` and `status`; `member_id` binds (MBR-16) |
-| `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, context_id, text}]}`, or `204` when there is no mail |
+| `POST /members/{member_key}/inbox/take` | Body `{count?, wait?}` (may be empty): `{messages: [{id, from, task_id, context_id, text}]}`, a notice with `state` and `pending_inputs` (MAIL-22), or `204` when there is no mail |
 | `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
 | `POST /members/{member_key}/send` | Token in `Hotline-Member-Token`; body `{to, text, context_id?}`: the member sends a message, as itself (MBR-5); `200 {task_id, state}` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
@@ -91,7 +91,7 @@ acks them.
 
 **MBR-5.** There is no reply. A member answers by sending: a send to `T` while `T` holds an open
 mail task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
-posts nothing. A send with no such task is a new message (MAIL-3). A member's send carries
+opens no task; a proven member `T` gets the answer as mail (MAIL-22). A send with no such task is a new message (MAIL-3). A member's send carries
 `Hotline-Member-Key` and `Hotline-Member-Token`, so its caller is the member's address; a wrong
 token or a member that left is refused. Without them the caller is self-asserted (MCP-2), and its
 send answers the same way. `POST /members/{member_key}/send` and `hotline member send TO TEXT` (`-`
@@ -118,7 +118,8 @@ the hub's HTTP app, as it runs on every tool batch.
 **MBR-7.** A client with no hooks reads `a2a://inbox` (its `_index.md`), `a2a://inbox/{message_id}`
 and `a2a://inbox/_next`, until its `message` is null, with the member headers `Hotline-Member-Key`
 and `Hotline-Member-Token` (MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id,
-text}`, where `from` is the sender's address as `display` shows it: the bare name in `default`,
+text}`, and a notice of the member's own task adds `state` and, for an input, `pending_inputs`
+(MAIL-22), where `from` is the sender's address as `display` shows it: the bare name in `default`,
 `namespace/name` elsewhere. To answer it, call `send_message(to=<its from>, message=…)` with no
 `task_id` (MBR-5): the server instructions and the bundled skill say so. `from` need not be in
 `a2a://agents`; it can be an A2A or anonymous asker.
