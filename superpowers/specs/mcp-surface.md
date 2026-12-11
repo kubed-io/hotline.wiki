@@ -542,13 +542,14 @@ it unwritten (the inbox's says `_next in this folder`); its `_index.md` and the 
 tool are written (RES-13, RES-14).
 
 **MCP-20.** The server instructions, under 800 characters as a client receives them
-(with the longest caller, a 129-character address, and a gateway prefix of up to 16 characters,
-which kubed-mcp writes into each address, DLV-11), are written for each handshake from the caller's
-mode, and name the caller's identity (from `request_values()`, shown with `display`) and its mode's
-tools: `send_message` in the `directory` mode, with `a2a://agents/_index.md` to see who it can
-reach. A connection with member headers gets no "You are …" sentence, because a tool call resolves
-the member and the handshake can't. In the `off` mode they say only that Hotline is driven by a
-plugin. In the `agents` mode they say that each tool sends to one agent, and name none, but a
+(with a gateway prefix of up to 16 characters, which kubed-mcp writes into each address, DLV-11),
+are written for each handshake from the caller's mode, and name its mode's tools: `send_message`
+in the `directory` mode. They never name the caller, in any mode, whatever its headers say: a
+connection's `Hotline-Agent` is every chat's that shares it, and a member's address follows its
+title (#118). Instead the sending modes say where a session finds its own name: `Your name and who
+you can reach: a2a://agents/_index.md (Claude Code: ListAgents' first line).` in the `directory`
+mode, `Your name: …` in the `agents` mode. In the `off` mode they say only that Hotline is driven
+by a plugin. In the `agents` mode they say that each tool sends to one agent, and name none, but a
 member's Mail line (below). The instructions, the tool descriptions, the unknown-agent refusal and
 the `hotline` skill name `a2a://agents/_index.md`, never the folder's own address, which misses
 (RES-9), and `a2a://tasks/<task_id>?wait=30` for the directory and a task still working. In both
@@ -562,8 +563,9 @@ message is null (each read acknowledges the one before; answer with `send_messag
 message=…)`, no `task_id`), the same in both sending modes. Without the header the `directory` mode
 keeps its Mail line and the `agents` mode has none. Behind a gateway each address in the
 instructions, the tool descriptions and the skill carries the request's prefix (DLV-11, RES-14,
-GW-5). The longest caller's instructions are 744 characters plain and 792 once a 16-character prefix
-is written into their three addresses, and a test holds them under 800. A parameter's description,
+GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 716
+characters plain and 780 once a 16-character prefix is written into their four addresses, and a
+test holds them under 800. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,
 `leave` or `member_id`.
 
