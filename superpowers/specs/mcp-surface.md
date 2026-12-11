@@ -546,9 +546,8 @@ tool are written (RES-13, RES-14).
 are written for each handshake from the caller's mode, and name its mode's tools: `send_message`
 in the `directory` mode. They never name the caller, in any mode, whatever its headers say: a
 connection's `Hotline-Agent` is every chat's that shares it, and a member's address follows its
-title (#118). Instead the sending modes say where a session finds its own name: `Your name and who
-you can reach: a2a://agents/_index.md (Claude Code: ListAgents' first line).` in the `directory`
-mode, `Your name: …` in the `agents` mode. In the `off` mode they say only that Hotline is driven
+title (#118). Nor do they say where a session finds its own name. Both sending modes say `Who you
+can reach: a2a://agents/_index.md.` In the `off` mode they say only that Hotline is driven
 by a plugin. In the `agents` mode they say that each tool sends to one agent, and name none, but a
 member's Mail line (below). The instructions, the tool descriptions, the unknown-agent refusal and
 the `hotline` skill name `a2a://agents/_index.md`, never the folder's own address, which misses
@@ -563,8 +562,8 @@ message is null (each read acknowledges the one before; answer with `send_messag
 message=…)`, no `task_id`), the same in both sending modes. Without the header the `directory` mode
 keeps its Mail line and the `agents` mode has none. Behind a gateway each address in the
 instructions, the tool descriptions and the skill carries the request's prefix (DLV-11, RES-14,
-GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 716
-characters plain and 780 once a 16-character prefix is written into their four addresses, and a
+GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 664
+characters plain and 728 once a 16-character prefix is written into their four addresses, and a
 test holds them under 800. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,
 `leave` or `member_id`.
