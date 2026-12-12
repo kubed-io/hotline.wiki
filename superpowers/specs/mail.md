@@ -122,15 +122,21 @@ configured agent, and on paths A and B (MCP-13).
 The task keeps what it told (DOM-8's `told`: its state at its turn), so each input a task waits on
 is a notice of its own. While the sender's call waits on the task, `told` is empty and nothing is
 mailed: the call returns the state, and once it has returned, with the task or by a hang-up while it
-waited, the state the task holds then is mailed unless the call returned that very state. A call
-whose replica dies while it waits leaves `told` empty, and nothing more of that task is mailed.
-After that, a write that settles the task in a state not yet told mails it, and only the write that
-wins the compare-and-set posts. An answer to the task's inputs (MCP-35) waits on it again. The box
-is the sender's `member_key` (MAIL-6), resolved once on the send while its address is proven and
-kept on the task (DOM-8's `notice`), so the notice follows the member through a rename (MBR-1), and
-a member that takes its old name gets none of it. A sender that is not a proven member (a
-`Hotline-Agent` header, anonymous, an A2A caller) gets no mail, and a call on another's task (a
-member's answer returns the task it completed, MBR-5) tells that task's sender nothing.
+waited, the state the task holds then is mailed unless the call returned that very state. After
+that, a write that settles the task in a state not yet told mails it, and only the write that wins
+the compare-and-set posts. An answer to the task's inputs (MCP-35), by whoever its sender's address
+names, waits on it again. A path A call whose replica dies is run again from its MCP task's carry,
+and that run returns the task. A path B call whose replica dies while it waits leaves `told` empty,
+and nothing more of that task is mailed: a deadline on the record would mail only a state written
+after it, so closing this needs a timer for every send.
+
+The box is the sender's `member_key` (MAIL-6), the one that proved the send (a path A worker reads
+it from the carry, MCP-16), kept on the task (DOM-8's `notice`): the notice follows the member
+through a rename (MBR-1), and a member that takes its old name gets none of it. The box is woken
+under the member's address when the notice lands, never the one it sent from. A sender whose record
+is gone (`members.record_ttl` ran out) is sent no notice and no wake. A sender that is not a proven
+member (a `Hotline-Agent` header, anonymous, an A2A caller) gets no mail, and a call on another's
+task (a member's answer returns the task it completed, MBR-5) tells that task's sender nothing.
 
 A notice reads as a message does (MBR-7, MCP-32), with `state` and, for an input, `pending_inputs`
 added; a message to the member has neither.
