@@ -1,1 +1,1 @@
-[Repository](https://github.com/kubed-io/hotline) · [Issues](https://github.com/kubed-io/hotline/issues) · [Releases](https://github.com/kubed-io/hotline/releases)
+[Home](Home) · [Repository](https://github.com/kubed-io/hotline) · [Issues](https://github.com/kubed-io/hotline/issues) · [Releases](https://github.com/kubed-io/hotline/releases) · Siblings: [kubed-mcp](https://github.com/kubed-io/quick-mcp/wiki) · [selenium-flow](https://github.com/kubed-io/selenium-flow/wiki) · [mcp-kb](https://github.com/kubed-io/mcp-kb/wiki) · MIT

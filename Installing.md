@@ -16,13 +16,14 @@ uvx kubed-hotline
 Docker Hub
 
 ```sh
-docker run -i --rm -e HOTLINE_BACKENDS -e HOTLINE_AGENTS kubed/hotline --transport stdio
+docker run -i --rm -e HOTLINE_BACKENDS -e HOTLINE_AGENTS -e ASSISTANT_TOKEN kubed/hotline --transport stdio
 ```
 
 MCP Registry · [io.kubed/hotline](https://registry.modelcontextprotocol.io/v0.1/servers/io.kubed%2Fhotline/versions/latest)
 
-Each needs `HOTLINE_BACKENDS` and `HOTLINE_AGENTS`, the agents it fronts; [What it
-needs](#what-it-needs) has the detail.
+Each one starts an MCP server on stdio. It fronts no agent until you set `HOTLINE_BACKENDS` and
+`HOTLINE_AGENTS`, and the token their entries read: [What it needs](#what-it-needs) has a setup to
+paste.
 
 Hotline runs as a stdio MCP server on your own machine, for one client to reach the agents you
 configure. It is `io.kubed/hotline` in the [MCP Registry](https://registry.modelcontextprotocol.io).
@@ -39,12 +40,9 @@ Two settings, without which the hub fronts no agent. Each is a JSON array (or a 
 | `HOTLINE_AGENTS` | The agents the hub fronts. Each names a backend, and its `params` fill that backend's `{key}` placeholders. |
 
 ```sh
-export HOTLINE_BACKENDS='[{"name": "n8n", "kind": "openai_responses",
-  "url": "https://agents.example.com/agent-webhook/{agent_id}/responses",
-  "continuity": "conversation", "auth": {"type": "bearer", "token": {"env": "ASSISTANT_TOKEN"}}}]'
-export HOTLINE_AGENTS='[{"name": "assistant", "description": "General-purpose assistant.",
-  "backend": "n8n", "params": {"agent_id": "abc123"}}]'
-export ASSISTANT_TOKEN=...
+export ASSISTANT_TOKEN=replace-me
+export HOTLINE_BACKENDS='[{"name":"n8n","kind":"openai_responses","url":"https://agents.example.com/agent-webhook/{agent_id}/responses","continuity":"conversation","auth":{"type":"bearer","token":{"env":"ASSISTANT_TOKEN"}}}]'
+export HOTLINE_AGENTS='[{"name":"assistant","description":"General-purpose assistant.","backend":"n8n","params":{"agent_id":"abc123"}}]'
 ```
 
 A credential goes through `{env: NAME}`, so the variable it names is set too. A config file does
