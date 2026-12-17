@@ -14,6 +14,7 @@ Hotline is an **A2A and MCP hub** built on [`kubed-mcp`](https://github.com/kube
 - **[Design, 2026-12-09, agent cards](2026-12-09-agent-cards-design)** — Proposed: config entries shaped like A2A Agent Cards, and tenants derived from them.
 - **[The skeleton](2026-12-03-skeleton)** — History: the code map and test count as of the first build, with every blank since filled.
 - **[Architecture](Architecture)** — The core model, guiding principles and current milestone.
+- **[Installing](Installing)** — Run it on your machine over stdio with pip, uvx or Docker, and the two settings it needs.
 - **[Clients](Clients)** — What works today for each MCP client, with a setup guide each: [Claude Code](Claude-Code), [Antigravity](Antigravity), [Codex](Codex), [n8n](n8n), [VS Code / Copilot](VS-Code-Copilot) and [Cursor](Cursor).
 - **[Deployment](Deployment)** — Replicas and Redis, running behind a proxy, stopping, and credentials.
 - **[Tools](Tools)** — Generated reference of every MCP tool the live `hotline` server exposes.

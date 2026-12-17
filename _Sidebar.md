@@ -6,6 +6,7 @@
 - [Design, 2026-12-08, resources first](2026-12-08-resources-first-design)
 - [Design, 2026-12-09, agent cards](2026-12-09-agent-cards-design)
 - [Architecture](Architecture)
+- [Installing](Installing)
 - [Clients](Clients)
 - [Deployment](Deployment)
   - [Claude Code](Claude-Code)
