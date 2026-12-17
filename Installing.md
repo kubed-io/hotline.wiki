@@ -1,5 +1,29 @@
 # Installing
 
+PyPI
+
+```sh
+pip install kubed-hotline
+hotline
+```
+
+uvx
+
+```sh
+uvx kubed-hotline
+```
+
+Docker Hub
+
+```sh
+docker run -i --rm -e HOTLINE_BACKENDS -e HOTLINE_AGENTS kubed/hotline --transport stdio
+```
+
+MCP Registry · [io.kubed/hotline](https://registry.modelcontextprotocol.io/v0.1/servers/io.kubed%2Fhotline/versions/latest)
+
+Each needs `HOTLINE_BACKENDS` and `HOTLINE_AGENTS`, the agents it fronts; [What it
+needs](#what-it-needs) has the detail.
+
 Hotline runs as a stdio MCP server on your own machine, for one client to reach the agents you
 configure. It is `io.kubed/hotline` in the [MCP Registry](https://registry.modelcontextprotocol.io).
 A hub that several sessions share, members and mail included, runs over HTTP: see
