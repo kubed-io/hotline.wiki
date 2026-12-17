@@ -18,8 +18,8 @@ The distribution, what it depends on, and the image it ships as.
 **PKG-2.** `kubed/` is a PEP 420 namespace with no `__init__.py`. Every subpackage under
 `kubed/hotline` is listed in `[tool.setuptools].packages`. `tests/test_packaging.py` enforces both.
 
-**PKG-3.** Python 3.11 is the floor. Pull requests test 3.11 and 3.14; `main` and releases sweep
-3.11 to 3.14.
+**PKG-3.** Python 3.11 is the floor. Pull requests test 3.11 and 3.15; `main` and releases sweep
+3.11 to 3.15.
 
 **PKG-4.** FastMCP and MCP names are imported through `kubed.mcp`, never from `fastmcp` directly.
 `kubed-mcp` owns the FastMCP pin.
