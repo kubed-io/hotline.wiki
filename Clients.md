@@ -1,26 +1,31 @@
 # Clients
 
-Any [MCP](https://modelcontextprotocol.io/) client reaches Hotline at its `/mcp` address, here
-`https://hotline.example.com/mcp`, and any [A2A](https://a2a-protocol.org/) client at an agent's
-card. This page has the setup for each MCP client we know of. Replace `hotline.example.com` with
-your Hotline's address. A server your client starts on its own machine, over stdio, is in
-[Installing](Installing).
+Any [MCP][] client reaches Hotline at its `/mcp` address, and any [A2A][] client at an agent's
+Agent Card. Every example below uses `https://hotline.example.com/mcp`: replace
+`hotline.example.com` with your Hotline's address. If your client starts Hotline itself over
+stdio, see [Installing](Installing) instead.
 
-| Client | Works with Hotline | Section |
-|---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/overview) | Tools, resources and MCP tasks over HTTP, headers from `.mcp.json` | [Claude Code](#claude-code) |
-| [Codex](https://openai.com/codex/) | Its config parses with both headers; calls not tested | [Codex](#codex) |
-| [Antigravity](https://antigravity.google/) (`agy`) | Its config parses; calls not tested | [Antigravity](#antigravity) |
-| [Cursor](https://cursor.com/) | Not tested | [Cursor](#cursor) |
-| [VS Code](https://code.visualstudio.com/) and [Copilot](https://github.com/features/copilot) | Not tested | [VS Code and Copilot](#vs-code-and-copilot) |
-| [n8n](https://n8n.io/)'s MCP Client Tool | Not tested | [n8n](#n8n) |
+Every client sends the same few headers, so they are set out once, below. Each client's section
+then shows where those headers go.
+
+| Client | What is checked against Hotline |
+|---|---|
+| [Claude Code][] | Tools, resources and MCP tasks over HTTP, with headers from `.mcp.json`; the `claude mcp add` command below |
+| [Codex][] | The config parses and `codex mcp get` shows both headers; calls are not tested |
+| [Antigravity][] (`agy`) | The config and flags are read from the tool's own help; calls are not tested |
+| [Cursor][] | The JSON parses; nothing else is tested |
+| [VS Code][] with [Copilot][] | The JSON parses; nothing else is tested |
+| [n8n][]'s MCP Client Tool | Not tested |
 
 ## What every client gets
 
-- The tool `send_message` (see [Tools](Tools)). Its result ends with links to what to read next.
+A client gets one tool and a few resources, and the headers pick what it sees.
+
+- The tool `send_message` ([Tools](Tools)). Its result ends with links to what to read next.
 - The resources `a2a://agents/_index.md` (the directory), `a2a://agents/{namespace}/{name}`,
-  `a2a://tasks/{task_id}?wait=30` and, for a member, `a2a://inbox` (see [Resources](Resources)).
-- These headers, each also a query parameter for a client that can't send headers:
+  `a2a://tasks/{task_id}?wait=30` and, for a member, `a2a://inbox` ([Resources](Resources)).
+
+Each header is also a query parameter, for a client that can't send headers:
 
 | Header | Query | What it does |
 |---|---|---|
@@ -29,17 +34,28 @@ your Hotline's address. A server your client starts on its own machine, over std
 | `Hotline-Agents` | `agents` | Picks the agents the caller sees, by name, glob or label, as in `*/cluster-*;label:team=docs` ([Tenants and selections](Tenants-and-Selections)) |
 | `Hotline-Tenant` | `tenant` | The tenant the connection works in ([Tenants and selections](Tenants-and-Selections)) |
 
-`Hotline-Agent` is self-declared: Hotline believes it. A deployment that must keep callers apart
-has its gateway set it ([Deployment](Deployment#behind-a-proxy)).
+`Hotline-Agent` is self-declared, and Hotline believes it. A deployment that must keep callers
+apart has its gateway set it: see [Deployment](Deployment#behind-a-proxy).
 
-`list_resources`, `read_resource`, the `Hotline-Resources` switch and the gateway's prefixed tool
-names come from [kubed-mcp](https://github.com/kubed-io/quick-mcp/wiki): see its
-[delivery](https://github.com/kubed-io/quick-mcp/wiki/delivery) and
-[gateway](https://github.com/kubed-io/quick-mcp/wiki/gateway) pages.
+The tools `list_resources` and `read_resource`, the `Hotline-Resources` switch and a gateway's
+prefixed tool names come from [kubed-mcp][], which Hotline is built on. Its
+[delivery][quick-mcp-delivery] and [gateway][quick-mcp-gateway] pages describe them.
 
 ## Claude Code
 
-In the project's `.mcp.json`:
+Claude Code sends the headers on every request and speaks MCP tasks, so a long `send_message` turn
+arrives as a task. It reads resources, so it needs no resource tools. It identifies itself as
+`claude-code`.
+
+Add the server from the command line, with a `-H` for each header:
+
+```sh
+claude mcp add --transport http hotline https://hotline.example.com/mcp \
+  -H 'Hotline-Agent: claude-reviewer' -H 'Hotline-Tools: directory'
+```
+
+That saves it for you in this project. Add `--scope project` to write the project's `.mcp.json`,
+which you can share, or write that file yourself:
 
 ```json
 {
@@ -56,16 +72,12 @@ In the project's `.mcp.json`:
 }
 ```
 
-Header values expand `${VAR}` from the environment. `claude mcp add --transport http` does the
-same from the command line, with a `-H` for each header.
-
-Claude Code identifies itself as `claude-code`, sends the headers on every request and speaks MCP
-tasks, so a long `send_message` turn arrives as a task. It reads resources, so it needs no resource
-tools. To make a session a member with its own inbox, see [Members and mail](Members-and-Mail).
+Header values expand `${VAR}` from the environment. `claude mcp get hotline` shows the saved
+entry. To give a session its own inbox, see [Members and mail](Members-and-Mail).
 
 ## Codex
 
-In `~/.codex/config.toml` or the project's `.codex/config.toml`:
+Add this to `~/.codex/config.toml`, or to the project's `.codex/config.toml`:
 
 ```toml
 [mcp_servers.hotline]
@@ -73,8 +85,8 @@ url = "https://hotline.example.com/mcp"
 http_headers = { "Hotline-Agent" = "codex-worker", "Hotline-Tools" = "directory" }
 ```
 
-Codex identifies itself as `codex-mcp-client` and initialises at MCP 2025-06-18 only. Resources,
-MCP tasks and headers against Hotline are not tested yet.
+[Codex][] identifies itself as `codex-mcp-client` and initialises at MCP 2025-06-18 only.
+`codex mcp get hotline` shows the saved transport and headers.
 
 ## Antigravity
 
@@ -93,11 +105,11 @@ In `mcp_config.json`, an HTTP server's address is `serverUrl`:
 }
 ```
 
-`agy mcp add` does the same from the command line, with `-H` for a header; its flags go before the
-server's name. A plugin's servers are named `<plugin>_<server>`.
+`agy mcp add` does the same from the command line, with `-H` for each header. Its flags go before
+the server's name. A plugin's servers are named `<plugin>_<server>`.
 
-Antigravity identifies itself as `antigravity-client`, version `v1.0.0`, and its HTTP User-Agent is
-`Go-http-client/1.1`. Resources, MCP tasks and headers against Hotline are not tested yet.
+[Antigravity][] identifies itself as `antigravity-client`, version `v1.0.0`, and its HTTP
+User-Agent is `Go-http-client/1.1`.
 
 ## Cursor
 
@@ -114,12 +126,11 @@ In `.cursor/mcp.json`:
 }
 ```
 
-Where headers don't arrive, use `?agent=` on the URL. Nothing about Cursor is tested against
-Hotline yet.
+Where the headers don't arrive, put `?agent=cursor` on the URL.
 
 ## VS Code and Copilot
 
-VS Code's MCP support, which Copilot's agent mode uses, takes this in `.vscode/mcp.json`:
+[VS Code][]'s MCP support, which [Copilot][]'s agent mode uses, reads `.vscode/mcp.json`:
 
 ```json
 {
@@ -133,14 +144,13 @@ VS Code's MCP support, which Copilot's agent mode uses, takes this in `.vscode/m
 }
 ```
 
-VS Code identifies itself as `Visual Studio Code`. Resources, MCP tasks and headers against Hotline
-are not tested yet.
+VS Code identifies itself as `Visual Studio Code`.
 
 ## n8n
 
-n8n's MCP Client Tool node, on an AI Agent, takes the endpoint `https://hotline.example.com/mcp`
-with the Streamable HTTP transport and a header credential. Set `Hotline-Agent` to name the
-workflow's agent.
+To call Hotline from an [n8n][] workflow, give an AI Agent node the MCP Client Tool. Point it at
+`https://hotline.example.com/mcp` with the Streamable HTTP transport and a header credential, and
+set `Hotline-Agent` to name the workflow's agent.
 
 The node calls tools and never reads resources, so also set `Hotline-Resources: off`, or add
 `?resources=off` to the URL. The node then gets `list_resources` and `read_resource` beside
@@ -151,5 +161,19 @@ To put an n8n Agent behind Hotline, the other direction, see [Fronting agents](F
 
 ---
 
-See also: [Members and mail](Members-and-Mail) · [Installing](Installing) · [Tools](Tools) ·
-[Resources](Resources)
+See also: [Members and mail](Members-and-Mail) (give a session an inbox) ·
+[Tenants and selections](Tenants-and-Selections) (the `Hotline-Agents` and `Hotline-Tenant` values) ·
+[Tools](Tools) · [Resources](Resources)
+
+[A2A]: https://a2a-protocol.org/
+[Antigravity]: https://antigravity.google/
+[Claude Code]: https://code.claude.com/docs/en/overview
+[Codex]: https://openai.com/codex/
+[Copilot]: https://github.com/features/copilot
+[Cursor]: https://cursor.com/
+[kubed-mcp]: https://github.com/kubed-io/quick-mcp/wiki
+[MCP]: https://modelcontextprotocol.io/
+[n8n]: https://n8n.io/
+[quick-mcp-delivery]: https://github.com/kubed-io/quick-mcp/wiki/delivery
+[quick-mcp-gateway]: https://github.com/kubed-io/quick-mcp/wiki/gateway
+[VS Code]: https://code.visualstudio.com/
