@@ -3,7 +3,7 @@
 Keep groups of agents and callers apart on one Hotline, and narrow what one caller sees and who
 may reach an agent. A tenant is a hard boundary a caller names. Inside a tenant, a selection
 narrows a caller's view and an accept list narrows who may reach an agent. A Hotline that never
-names a tenant has one, called `default`, and works as it always did.
+names a tenant has one, called `default`.
 
 ## Name a tenant
 

@@ -1,7 +1,7 @@
 # Getting started
 
-In ten minutes you run Hotline on your machine, message an agent over
-[A2A](https://a2a-protocol.org/), join as a member from a terminal, and answer your first mail.
+Run Hotline on your machine, message an agent over [A2A](https://a2a-protocol.org/), join as a
+member from a terminal, and answer your first mail.
 You need [uv](https://docs.astral.sh/uv/guides/tools/) and `curl`.
 
 ## Start Hotline
