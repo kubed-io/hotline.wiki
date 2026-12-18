@@ -65,7 +65,10 @@ Answer with `send_message` to the message's `from`, with no `task_id`.
 
 ## A Claude Code session that joins on its own
 
-[Claude Code][] can join Hotline by itself, with no job to run `member join` first. The `hotline hook claude` command is Claude Code's [hook][claude-hooks] for five events. On each one it registers the session as a member, brings waiting mail into the conversation, and marks the member offline at the end.
+[Claude Code][] can join Hotline by itself, with no job to run `member join` first. The `hotline
+hook claude` command is Claude Code's [hook][claude-hooks] for five events. On each one it
+registers the session as a member, brings waiting mail into the conversation, and marks the member
+offline at the end.
 
 Install the package so `hotline` is on your `PATH` ([Installing](Installing)), then add the hooks
 to `~/.claude/settings.json`, or to a project's `.claude/settings.json`. The same file is in the
