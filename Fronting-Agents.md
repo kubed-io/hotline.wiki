@@ -129,7 +129,7 @@ my_agent = "my_package.backend:MyAgentBackend"
 Install your package beside Hotline, and a backend entry can then say `kind: my_agent`. The entry
 name must equal the class's `kind`. Hotline refuses to start, naming the entry, when a class is
 not a `Backend`, the names differ, or two packages register one name. A backend keeps no state of
-its own: the hub stores the task and the conversation cursor, and hands both to each call.
+its own: the hub stores the task and where the conversation stands, and hands both to each call.
 
 ---
 
