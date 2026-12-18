@@ -130,3 +130,4 @@ not in.
 An HTTP request names its tenant in `Hotline-Tenant`. Over stdio there are no headers, so the server
 process's own `HOTLINE_TENANT` names it (a slug; `default` when unset or blank). It is not a setting
 in the table above: the server refuses a value that is no slug, naming the variable.
+[Tenants and selections](Tenants-and-Selections) says how a caller names a tenant.

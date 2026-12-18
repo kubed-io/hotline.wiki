@@ -810,11 +810,15 @@ What Hotline offers a caller for this agent, not what its backend does.
 
 ## Parameters
 
+The `curl` examples above show the shape of each request body, with the word `string` where a
+value goes: they are not calls that work as written. For a working A2A `SendMessage`, copy the one in
+[Getting started](Getting-Started#message-it).
+
 Each route's table above lists its parameters. What they leave out:
 
 Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Version` header or query
-parameter: without one the server answers `-32009`. Add `-H 'A2A-Version: 1.0'` to each `curl` example
-above that posts to an A2A route.
+parameter: without one the server answers `-32009`. An A2A call also needs `-H 'A2A-Version: 1.0'`, on
+every `curl` example above that posts to an A2A route.
 
 `GET /agents`' `status` is `online`, `busy`, `offline` or `all`, and its `wake` is `pending`, `claimed`
 or `stuck`: then the open names nobody holds that have one are listed too (MAIL-18). Any other `wake` is

@@ -78,7 +78,8 @@ what to read next.
 
 ## `join` and `leave` for client plugins
 
-`join` and `leave` are for a plugin's hooks, not for a model. They are never named in the
+`join` and `leave` are for a plugin's hooks, not for a model. To make a session a member without a
+plugin, see [Members and mail](Members-and-Mail). They are never named in the
 instructions or the `hotline` skill, and a plugin hides them with `tool.offer`. A plugin that
 calls them needs the `directory` or `agents` mode, since `off` lists no tool.
 
