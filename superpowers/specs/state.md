@@ -128,7 +128,13 @@ accept, the listen setup or the claim's write) ends its task `cancelled` the sam
 shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
 cleanup. A send on either path cancelled after it claimed its conversation and before its task
 was written writes the task ended the same way, shielded, so the conversation takes the next
-message at once; only a sender that dies there holds it, until the claim lapses (10 seconds). A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
+message at once; only a sender that dies there holds it, until the claim lapses (10 seconds). Every
+shielded cleanup gives up after 10 seconds, each on its own, with one warning naming the task and
+what was left undone; the cancellation, or the call's result, then goes on. A conversation claimed
+by a send whose cleanup gave up is freed when the claim lapses. The shielded write of the backend's
+cursor (or of the forgotten context) has the same 10 seconds, but running out fails it as a store
+error does: the result is never applied, and the task stays `working` under its runner until STA-11
+or a caller's cancel ends it. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
 
@@ -148,7 +154,9 @@ path A turn is. A path A wait on mail cancelled the same way withdraws the mail 
 
 **STA-14.** `TasksComponent(before_drain=[hub.stop])` (TSK-5) marks every turn this
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
-caller polls a task nobody runs. Once `stop()` has begun, a cancelled claimed turn (including
+caller polls a task nobody runs. It writes every task first, then tells their backends, within
+10 seconds in all, however many turns run. When the time runs out it logs one warning with how many
+tasks it didn't write, and the drain goes on. Once `stop()` has begun, a cancelled claimed turn (including
 one claimed after `stop()` ran), and a path A execution cancelled before its claim, ends `failed`
 with `the server stopped; send again`, not `cancelled`. A turn claimed after `stop()` ran and
 never cancelled runs to its end as usual: the drain never cancels it. A path B turn cancelled before its claim stays on Docket. Claims

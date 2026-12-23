@@ -74,7 +74,8 @@ in the process and end with it.
 - **Set the pod's termination grace period with running turns in mind.** A stopping replica fails
   its running turns at once (`the server stopped; send again`), and the other replicas read that.
   Its drain then waits for those turns' backend calls to end, so the process stays up until the
-  backend answers, bounded only by the grace period.
+  backend answers, bounded only by the grace period. If Redis is unreachable, failing the turns
+  gives up after 10 seconds, and each cleanup of a cancelled call after 10 seconds of its own.
 
 ## Credentials
 
