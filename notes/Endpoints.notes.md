@@ -1,8 +1,10 @@
 ## Parameters
 
-The `curl` examples above show the shape of each request body, with the word `string` where a
-value goes: they are not calls that work as written. For a working A2A `SendMessage`, copy the one in
-[Getting started](Getting-Started#message-it).
+Set `URL` as at the top of this page, and each `curl` example above sends a request body its route
+accepts. In a path, `string` stands for a value of yours: replace it with the agent's `{namespace}`
+and `{name}`, or the `{member_key}` that `POST /members/register` answers with. A route whose table
+lists `Hotline-Member-Token` needs that header too, with the token from the same answer.
+[Getting started](Getting-Started#message-it) walks through a first A2A call.
 
 Each route's table above lists its parameters. What they leave out:
 
