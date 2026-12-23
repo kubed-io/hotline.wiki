@@ -44,5 +44,6 @@ lint passes under `redocly.yaml`. CI runs that lint. *(proposed)* It covers the 
 `scripts/generate_wiki.py` is a thin wrapper over it, so its command and the Wiki workflow stay.
 `--check` fails when one is stale. Prose goes in `notes/<Page>.notes.md` after a rule.
 `Configuration.md` lists a list's items by type only, and its notes point to the schema for their
-fields. `Endpoints.md` lists no operation parameters, and its notes give `A2A-Version`
-and the `/agents` filters.
+fields. `Endpoints.md` lists each operation's parameters, and its notes give `A2A-Version`
+and the `/agents` filters. A request body model with a required field carries an example, which the
+operation's `curl` line sends.
