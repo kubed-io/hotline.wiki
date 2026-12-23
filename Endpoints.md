@@ -2,6 +2,10 @@
 
 # Endpoints
 
+```sh
+export URL=http://localhost:8000
+```
+
 ## GET /.well-known/agent-card.json
 
 The default agent's A2A Agent Card.
@@ -29,7 +33,7 @@ SendStreamingMessage and SubscribeToTask answer `text/event-stream`, each
 event's data one JSON-RPC response whose result is a StreamResponse.
 
 ```sh
-curl -X POST "$URL/a2a" --json '{"jsonrpc":"string","method":"string"}'
+curl -X POST "$URL/a2a" --json '{"id":1,"jsonrpc":"2.0","method":"SendMessage","params":{"message":{"messageId":"m1","parts":[{"text":"Hello"}],"role":"ROLE_USER"}}}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -87,7 +91,7 @@ curl -X GET "$URL/agents"
 An agent's A2A Agent Card, by namespace and name.
 
 ```sh
-curl -X GET "$URL/agents/{namespace}/{name}/.well-known/agent-card.json"
+curl -X GET "$URL/agents/string/string/.well-known/agent-card.json"
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -111,7 +115,7 @@ SendStreamingMessage and SubscribeToTask answer `text/event-stream`, each
 event's data one JSON-RPC response whose result is a StreamResponse.
 
 ```sh
-curl -X POST "$URL/agents/{namespace}/{name}/a2a" --json '{"jsonrpc":"string","method":"string"}'
+curl -X POST "$URL/agents/string/string/a2a" --json '{"id":1,"jsonrpc":"2.0","method":"SendMessage","params":{"message":{"messageId":"m1","parts":[{"text":"Hello"}],"role":"ROLE_USER"}}}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -136,7 +140,7 @@ curl -X POST "$URL/agents/{namespace}/{name}/a2a" --json '{"jsonrpc":"string","m
 An agent's A2A Agent Card, in the default namespace.
 
 ```sh
-curl -X GET "$URL/agents/{name}/.well-known/agent-card.json"
+curl -X GET "$URL/agents/string/.well-known/agent-card.json"
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -159,7 +163,7 @@ SendStreamingMessage and SubscribeToTask answer `text/event-stream`, each
 event's data one JSON-RPC response whose result is a StreamResponse.
 
 ```sh
-curl -X POST "$URL/agents/{name}/a2a" --json '{"jsonrpc":"string","method":"string"}'
+curl -X POST "$URL/agents/string/a2a" --json '{"id":1,"jsonrpc":"2.0","method":"SendMessage","params":{"message":{"messageId":"m1","parts":[{"text":"Hello"}],"role":"ROLE_USER"}}}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -212,7 +216,7 @@ token. Without `member_id` it is a join and `name` is required; with one,
 `harness` is required and `alias` optional.
 
 ```sh
-curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
+curl -X POST "$URL/members/register" --json '{"name":"alice","namespace":"default"}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -232,7 +236,7 @@ curl -X POST "$URL/members/register" --json '{"namespace":"string"}'
 Ends a member's presence. Idempotent: leaving again is a 204.
 
 ```sh
-curl -X DELETE "$URL/members/{member_key}"
+curl -X DELETE "$URL/members/string"
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -258,7 +262,7 @@ A lapsed presence is revived while the record lives. The token is checked
 before the body.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/heartbeat" --json '{}'
+curl -X POST "$URL/members/string/heartbeat" --json '{}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -284,7 +288,7 @@ Acknowledges messages a take returned, removing them from the member's box.
 An id already acknowledged is not counted.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/inbox/ack" --json '{"ids":[]}'
+curl -X POST "$URL/members/string/inbox/ack" --json '{"ids":["1734960000000-0"]}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -311,7 +315,7 @@ the box is empty. Mail taken and not acknowledged within 30 seconds is handed
 over again by a later take. Taking starts each message's task.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/inbox/take" --json '{}'
+curl -X POST "$URL/members/string/inbox/take" --json '{}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -339,7 +343,7 @@ back `completed`. Otherwise the message opens a task, or, to a member the
 sender already has one open with, replaces it.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/send" --json '{"to":"string","text":"string"}'
+curl -X POST "$URL/members/string/send" --json '{"text":"Hello","to":"default/assistant"}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -366,7 +370,7 @@ The wake is attempt `n + 1` (the first with none), `pending`, and a `wake`
 event goes out. Takes no body and no member token.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/wake"
+curl -X POST "$URL/members/string/wake"
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -393,7 +397,7 @@ why. With `attempt`, a claim for an attempt that has since been sent again is
 refused. Takes no member token: the key names the box.
 
 ```sh
-curl -X POST "$URL/members/{member_key}/wake/claim" --json '{"by":"string"}'
+curl -X POST "$URL/members/string/wake/claim" --json '{"by":"runner"}'
 ```
 
 | Parameter | In | Type | Required | Description |
@@ -810,9 +814,11 @@ What Hotline offers a caller for this agent, not what its backend does.
 
 ## Parameters
 
-The `curl` examples above show the shape of each request body, with the word `string` where a
-value goes: they are not calls that work as written. For a working A2A `SendMessage`, copy the one in
-[Getting started](Getting-Started#message-it).
+Set `URL` as at the top of this page, and each `curl` example above sends a request body its route
+accepts. In a path, `string` stands for a value of yours: replace it with the agent's `{namespace}`
+and `{name}`, or the `{member_key}` that `POST /members/register` answers with. A route whose table
+lists `Hotline-Member-Token` needs that header too, with the token from the same answer.
+[Getting started](Getting-Started#message-it) walks through a first A2A call.
 
 Each route's table above lists its parameters. What they leave out:
 
