@@ -2,9 +2,10 @@
 
 How Hotline reaches a remote agent. A backend is one class per kind of agent, in
 `kubed/hotline/backends/` or in another distribution: it implements the `Backend` interface and is
-registered as a Python entry point. Two ship with Hotline: `openai_responses` speaks the OpenAI
-Responses API to OpenAI itself, n8n standalone Agents (their webhook channel), gateways and LiteLLM,
-and `a2a` is a client of any A2A 1.0 server, such as kagent's. Providers
+registered as a Python entry point. One ships with Hotline: `openai_responses` speaks the OpenAI
+Responses API to OpenAI itself, n8n standalone Agents (their webhook channel), gateways and LiteLLM.
+A second, `a2a`, is *(proposed)* (BCK-24, [#24](https://github.com/kubed-io/hotline/issues/24)): a
+client of any A2A 1.0 server, such as kagent's. Providers
 differ, and every difference is a field of the backend entry (CFG-15), or of an agent where its
 kind allows (BCK-22), never a check on the URL or the brand.
 

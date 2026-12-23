@@ -125,6 +125,10 @@ agents:
   backend: kagent
 ```
 
+*(proposed)* The `kagent` backend and its agent `kagent/foo` load only once the `a2a` backend ships
+(BCK-24, [#24](https://github.com/kubed-io/hotline/issues/24)). Until then, leave both out: a config
+with them fails the load.
+
 A backend reached over HTTP (`HttpBackendConfig`) has:
 
 | Field | Type | Default | Meaning |
