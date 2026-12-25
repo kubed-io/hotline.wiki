@@ -46,6 +46,10 @@ second one.
 discovers them. Entry points exist only in an installed distribution, so a checkout is run after
 `pip install -e .`, never from a bare `PYTHONPATH`.
 
+**PKG-12.** *(proposed)* The distribution registers its notifiers, `webhook` and `redis`, in the
+entry-point group `notifiers.hotline.kubed.io` (MAIL-38), as it registers its backends. Another
+distribution adds one the same way.
+
 ## The image
 
 **PKG-9.** The image runs as a non-root user and installs the runtime requirements that

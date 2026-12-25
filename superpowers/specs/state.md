@@ -26,30 +26,36 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 |---|---|---|
 | `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
 | `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
-| `t:<tenant>:pair:<caller>:<agent>` | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
+| `t:<tenant>:pair:<caller>:<agent>` *(to go)* | the open mail task id (MAIL-3) | `members.answer_timeout` plus 60 s |
 | `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
-| `t:<tenant>:member:<member_key>` | the member's record (MBR-2) | `members.record_ttl` |
-| `t:<tenant>:presence:<member_key>` | the member's presence | `members.ttl`; a join's first is `members.join_ttl`; a renewal (MBR-26) writes `members.join_ttl` for a member a runner joined, `members.ttl` otherwise |
-| `t:<tenant>:name:<namespace>/<name>` | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl`, else `members.record_ttl` |
-| `t:<tenant>:mid:<member_id>` | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
-| `t:<tenant>:idx:members` | the tenant's roster, the keys of its members | as the record |
-| box `t:<tenant>:<member_key>` | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message; each message the same from its send |
-| `t:<tenant>:wake:<member_key>` | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
-| `t:<tenant>:idx:wakes` | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
-| `t:<tenant>:grant:<sha256>` | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
+| `t:<tenant>:member:<member_key>` *(to go)* | the member's record (MBR-2) | `members.record_ttl` |
+| `t:<tenant>:presence:<member_key>` *(to go)* | the member's presence | `members.ttl`; a join's first is `members.join_ttl`; a renewal (MBR-26) writes `members.join_ttl` for a member a runner joined, `members.ttl` otherwise |
+| `t:<tenant>:name:<namespace>/<name>` *(to go)* | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl`, else `members.record_ttl` |
+| `t:<tenant>:mid:<member_id>` *(to go)* | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
+| `t:<tenant>:idx:members` *(to go)* | the tenant's roster, the keys of its members | as the record |
+| box `t:<tenant>:<member_key>` *(to go)* | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message; each message the same from its send |
+| `t:<tenant>:wake:<member_key>` *(to go)* | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
+| `t:<tenant>:idx:wakes` *(to go)* | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
+| `t:<tenant>:grant:<sha256>` *(to go)* | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
 | `t:<tenant>:mcp:<mcp_task_id>` | the park index: `{task_id, caller}` of the Hotline task a path A MCP task parked on (MCP-15, STA-13); never cleared | `hub.input_timeout` plus 300 s |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | Docket `t:<tenant>:input:<task_id>:<turn>` | a task's input timeout (STA-16) | until it runs |
-| Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
+| Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` *(to go)* | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
-| topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
+| topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` *(to go)* | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
 
 `<caller>` is the caller's address, `<namespace>/<name>` (MCP-2): the bare name in a header
 is read as `default/<name>`.
 
-A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
+*(proposed)* An inbox (MAIL-23), its messages' states, its liveness (MAIL-30) and its notification
+series (MAIL-36) are records under the tenant too, each kept by `hub/records.py`'s builders, and a
+notification's repeat is a one-shot Docket timer under the tenant. `<caller>` becomes the caller's
+name, subject and client (AUTH-3). Keys of members, wakes, read addresses and the pair index are
+not read after the upgrade, and nothing migrates them.
+
+*(to go)* A member's box is `kubed-mcp`'s `Inbox`, keyed by the member key under its tenant (MAIL-6), and
 lives
 `members.message_ttl` after its latest message (MAIL-5); unset, `members.record_ttl`. A message in it is
 never taken past that age.

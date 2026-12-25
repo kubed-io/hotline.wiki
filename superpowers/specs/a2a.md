@@ -134,11 +134,14 @@ POSTs the `StreamResponse` to it, authenticated as the config's `authentication`
 its `token` as A2A requires; a failure is logged and not retried.
 
 **A2A-18.** A blocking `SendMessage` waits at most `hub.max_wait`, then returns the task as it
-stands; the client goes on with `SubscribeToTask` or `GetTask`. *(proposed)* To a member with no
-live presence it returns as soon as the mail is stored (MAIL-3), with the task in
-`TASK_STATE_SUBMITTED`, instead of waiting for a member that may not start for hours.
+stands; the client goes on with `SubscribeToTask` or `GetTask`. *(proposed)* To an inbox that is
+not live it returns as soon as the mail is stored (MAIL-23), with the task in
+`TASK_STATE_SUBMITTED`, instead of waiting for an agent that may not start for hours.
 
-**A2A-19.** A member's card declares the extension
+*(proposed)* An inbox's card (MAIL-25) serves the A2A routes as any agent's does, and a send to it
+from A2A is mail (MAIL-23).
+
+**A2A-19.** *(to go)* A member's card declares the extension
 `{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false, params: {…}}` under
 `capabilities.extensions`, its `params` being
 `{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,

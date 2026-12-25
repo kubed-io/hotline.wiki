@@ -23,13 +23,15 @@ variable's content is logged.
 **CFG-3.** Every URL field of a backend entry (`url`, `approvals_url`, `conversations_url`,
 `card_url`) is an `http://` or `https://` URL with a host, checked after its placeholders are
 filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
-credentials go in `auth`. A wake webhook's `url` is checked the same way.
+credentials go in `auth`. A wake webhook's `url` is checked the same way (*(to go)*; *(proposed)*:
+a `webhook` notifier's `url`, CFG-19).
 
 ## Sections
 
 **CFG-4.** The config is composed of `kubed-mcp`'s built-in sections (`server`,
 `transport`, `telemetry`, `delivery`, `logging`, `store`, `redis`) and Hotline's `hub`, `a2a`,
-`members`, `backends` and `agents`. Each of Hotline's sections is taken by the component that reads
+`members`, `backends` and `agents` (*(proposed)*: `members` goes, and `auth`, `oidc`, `mail` and
+`notifiers` join, CFG-17 to CFG-20). Each of Hotline's sections is taken by the component that reads
 it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memory` | `redis`) picks
 the store's backend, and the `redis` section is its connection (`kubed-mcp` STO-2). Hotline restates
 neither.
@@ -66,7 +68,7 @@ task's `ttlMs` (MCP-12). Work takes `Inject[Hub]`, and `Turns` resolves `Docket`
 `default_agent` is an address, a bare name being in `default` (MAIL-2); one that names no
 configured agent fails the load.
 
-**CFG-13.** `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
+**CFG-13.** *(to go)* `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
 `record_ttl`, `message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*,
 except `bus_ingress`, which is *(not planned)*: outside apps send through A2A over HTTP, never
 the bus (MAIL-11):
@@ -187,9 +189,45 @@ fails the load naming the field; the schema shows each kind's `agent_fields` on 
 | `accepts` | string, a selection (MCP-23) | every caller | Who may send to the agent (TNT-12); at most 4096 characters, no alias |
 
 **CFG-9.** Two agents with the same `namespace` and `name`, or two backends with the
-same `name`, fail the load, naming the name. An agent named `join` or `leave` fails the load too:
-`an agent is never named join or leave: those are Hotline's tools`. Both are listed beside the agent
-tools (MCP-4), so an agent of either name could never be called by its tool.
+same `name`, fail the load, naming the name.
+
+Mismatch: the code also fails the load for an agent named `join` or `leave` (`an agent is never
+named join or leave: those are Hotline's tools`). That goes with the two tools (MCP-38).
+
+**CFG-17.** *(proposed)* `auth` has `token`, the server token (a credential, CFG-2), unset by
+default. `oidc` has `issuer`, `audience`, `jwks_uri`, `roles` (a list) and `roles_claim` (a dotted
+path into the JWT's claims), all unset by default (AUTH-1). `issuer`, `audience` and `jwks_uri` are
+set together or not at all, and `oidc` needs `auth.token`, which stays the admin's login; either
+mistake fails the load, naming the fields.
+
+**CFG-18.** *(proposed)* A `label:` item in an `accepts` (CFG-8) fails the load, naming the agent:
+labels are never proven (MAIL-31).
+
+**CFG-19.** *(proposed)* `notifiers` is a list of entries, also settable as JSON. Default `[]`.
+Each entry has `kind` (a notifier's entry-point name, MAIL-38; an unknown one fails the load),
+`addresses` (a selection, MAIL-41), `listener` (the subject or user name that reads the names it
+covers, MAIL-26) and its kind's own fields: `url`, `auth` and `timeout` (10 seconds) for `webhook`,
+`channel` for `redis`. `listener` is required when `oidc.issuer` is set. Without OIDC every caller is one subject, and
+it is left out. A `url` follows CFG-2 and CFG-3.
+
+```yaml
+notifiers:
+- kind: webhook
+  addresses: web/*
+  listener: ci-runner
+  url: https://ci.example.com/hooks/agent-mail
+  auth:
+    type: bearer
+    token:
+      env: NOTIFY_TOKEN
+```
+
+Unsettled: what `redis` connects to (MAIL-40).
+
+**CFG-20.** *(proposed)* `mail` has `answer_timeout` (seconds, `> 0`, `< hub.task_ttl`, default
+`3600`, MAIL-27) and `inbox_ttl` (seconds, `> 0`, default `604800`, MAIL-27).
+
+Unsettled: whether these live in a `mail` section, as written here, or stay in `members`.
 
 ## The CLI
 

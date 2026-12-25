@@ -14,10 +14,10 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 | `name` | slug | CFG-8's rule; unique within its namespace among configured agents and members |
 | `title` | `str` | Defaults to `name` |
 | `description` | `str` | Routing description shown to callers and models |
-| `kind` | `str` | The backend's kind (BCK-20), or `member` for a live session |
-| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its presence and heartbeat (MBR-2) |
+| `kind` | `str` | The backend's kind (BCK-20), or `member` for a live session (*(proposed)*: `inbox` for an inbox, MAIL-23) |
+| `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its presence and heartbeat (MBR-2) (*(proposed)*: an inbox is `online` while it is live, MAIL-30, else `offline`) |
 | `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
-| `labels` | `dict[str, str]` | A member's labels (MBR-18); empty for a configured agent |
+| `labels` | `dict[str, str]` | A member's labels (MBR-18) (*(proposed)*: an inbox's, MAIL-31); empty for a configured agent |
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
 | `metadata` | `dict` | Display only; never a credential or an internal URL |
 
@@ -78,8 +78,8 @@ A2A-9). The field is not named `schema`, which shadows `BaseModel.schema`.
 | `version` | `int` | +1 on every write |
 | `turn` | `int` | The turn running or last run, from 1 |
 | `runner_key` | `str \| None` | The Docket key running the current turn (STA-9) |
-| `notice` | `str \| None` | The `member_key` of a sender proven on its send, whose box the states it must see reach (MAIL-22) |
-| `told` | `str \| None` | What the sender was last told, `<state>:<turn>`, inline or by mail; empty while its call waits on the task (MAIL-22) |
+| `notice` *(to go)* | `str \| None` | The `member_key` of a sender proven on its send, whose box the states it must see reach (MAIL-22) |
+| `told` *(to go)* | `str \| None` | What the sender was last told, `<state>:<turn>`, inline or by mail; empty while its call waits on the task (MAIL-22) |
 | `status_message` | `str \| None` | Short progress or error summary, sanitized (BCK-15) |
 | `messages` | `list[Message]` | In order; an agent's sanitized (BCK-15) |
 | `artifacts` | `list[Artifact]` | Sanitized (BCK-15) |

@@ -1,5 +1,9 @@
 # Members
 
+*(to go)* Every requirement in this file is *(to go)* or *(not planned)*: a connection's name is its
+inbox (MAIL-23), so nothing joins, registers, heartbeats or leaves, and no hook takes mail. The rows
+stay true of the code until the work that removes them ships, and then the file goes.
+
 Every agent is in Hotline's pool. A member is one that joins the pool itself, rather than being
 configured on a backend: a live Claude Code, Antigravity or Codex CLI session, in any pod or on any
 machine, listed with `kind: "member"` in the same directory and task model, so one session can
@@ -22,7 +26,7 @@ Hook facts are as of Claude Code 2.1.332, `agy` 1.5.22 and `codex-cli` 0.172.0.
 
 ## Identity and registration
 
-**MBR-1.** A member is identified by its `member_key` (MBR-21) and addressed by
+**MBR-1.** *(to go)* A member is identified by its `member_key` (MBR-21) and addressed by
 `<namespace>/<name>` (MAIL-1). A session's `member_id` is `<harness>:<session id>` (`claude:…`,
 `agy:…`, `codex:…`), from the id each harness gives its hooks: it tells sessions apart, and a joined
 member has none until its session binds (MBR-16). A session joins over MCP too
@@ -43,7 +47,7 @@ finds no free name. An explicit alias that is held is `409`. The name is unique 
 different aliases, leave the name its record ends with held: a rename releases its old name only
 while no later registration has claimed it.
 
-**MBR-2.** A member has two stored values: its presence and its record. The presence is kept with
+**MBR-2.** *(to go)* A member has two stored values: its presence and its record. The presence is kept with
 a TTL (`members.ttl`, 5 minutes by default) that registration and heartbeats refresh; a join's first
 TTL is `members.join_ttl` (an hour by default), so a runner's setup before its harness starts
 doesn't lapse it. The record (name, labels, title, token hash) is kept `members.record_ttl` (7 days
@@ -53,7 +57,7 @@ lives.
 
 ## The HTTP control plane
 
-**MBR-3.** Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat`, `DELETE`,
+**MBR-3.** *(to go)* Routes, in the OpenAPI document (HTTP-3). Built: `register`, `heartbeat`, `DELETE`,
 `inbox/take`, `inbox/ack` and `send`; the `/hooks/claude` row is *(proposed)* (MBR-9). A join is a
 register without `member_id` (`name` required); `member join` calls it and `member leave` calls
 `DELETE`; a session registering itself sends `member_id` (`alias`
@@ -84,12 +88,12 @@ failure is `503` with a fixed text.
 | `POST /members/{member_key}/wake` | Sends the box's wake again (MAIL-18); no member token |
 | `POST /hooks/claude` | *(proposed)* Claude Code `type: "http"` hooks (MBR-9) |
 
-**MBR-4.** A message a hook printed is acknowledged only afterwards, so a hook that dies first gets
+**MBR-4.** *(to go)* A message a hook printed is acknowledged only afterwards, so a hook that dies first gets
 it again (`retake`, QUE-5). A take first retakes the member's own mail idle for `RETAKE_IDLE` (30
 seconds), then takes new mail; `hotline member take` prints the messages as JSON lines and then
 acks them.
 
-**MBR-5.** There is no reply. A member answers by sending: a send to `T` while `T` holds an open
+**MBR-5.** *(to go)* There is no reply. A member answers by sending: a send to `T` while `T` holds an open
 mail task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
 opens no task; a proven member `T` gets the answer as mail (MAIL-22). A send with no such task is a
 new message (MAIL-3). A member's send carries `Hotline-Member-Key` and `Hotline-Member-Token`, so
@@ -97,7 +101,7 @@ its caller is the member's address; a wrong token or a member that left is refus
 caller is self-asserted (MCP-2), and its send answers the same way. `POST
 /members/{member_key}/send` and `hotline member send TO TEXT` (`-` reads the text from stdin) do it.
 
-**MBR-6.** `hotline hook <harness> <event>`, shipped in the package, is every command
+**MBR-6.** *(to go)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
 Built for `claude` (MBR-8); `agy` and `codex` are *(proposed)* (MBR-12, MBR-14). `hotline hook claude
 SessionStart|UserPromptSubmit|PostToolBatch|Stop|SessionEnd` is exit `1` for an unknown harness,
@@ -115,7 +119,7 @@ finds Hotline away (unreachable over HTTP, a store that is down, or the 8 second
 session's hooks call nothing for the next 60 seconds. Over HTTP a hook imports neither FastMCP nor
 the hub's HTTP app, as it runs on every tool batch.
 
-**MBR-7.** A client with no hooks reads `a2a://inbox` (its `_index.md`), `a2a://inbox/{message_id}`
+**MBR-7.** *(to go)* A client with no hooks reads `a2a://inbox` (its `_index.md`), `a2a://inbox/{message_id}`
 and `a2a://inbox/_next`, until its `message` is null, with the member headers `Hotline-Member-Key`
 and `Hotline-Member-Token` (MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id,
 text}`, and a notice of the member's own task adds `state` and, for an input, `pending_inputs`
@@ -126,7 +130,7 @@ text}`, and a notice of the member's own task adds `state` and, for an input, `p
 
 ## Joining before the harness
 
-**MBR-15.** `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…
+**MBR-15.** *(to go)* `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…
 [--harness H] [--tenant TENANT] [--accepts SELECTION] [--env-file PATH]` makes `NS/NAME` a present
 member before any session exists, holding the name, and refreshes its TTL. It prints
 `HOTLINE_MEMBER=NS/NAME`, and appends that line to `--env-file` when given (a CI job's env file). A
@@ -139,7 +143,7 @@ a tenant also prints `HOTLINE_TENANT=<tenant>`, and appends it to `--env-file`, 
 commands act in that tenant. `--accepts` is MBR-23's; it may repeat, and the values are joined
 with `,`.
 
-**MBR-16.** Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
+**MBR-16.** *(to go)* Binding is a heartbeat's `member_id`: it binds `<harness>:<session id>` to the joined
 member, whose name and token stay as they were, and its title never renames it. A register whose
 `member_id` is bound to a joined member is `409`, so the job's token keeps working and its `leave`
 still ends the presence. A joined member that has left binds its `member_id` no longer: the
@@ -151,20 +155,20 @@ sends that `member_id` (MBR-8); the session's hooks then heartbeat and take mail
 The session's MCP connection answers as the member when its config carries the member's headers
 (`examples/claude-code/mcp.json`).
 
-**MBR-17.** `hotline member heartbeat` refreshes a joined member's TTL, and
+**MBR-17.** *(to go)* `hotline member heartbeat` refreshes a joined member's TTL, and
 `hotline member leave` ends its presence. Mail in its box stays until it is taken or expires
 (MAIL-5), but what its `a2a://inbox/_next` reads gave is acknowledged (MCP-32). A
 member that has left keeps its record for `members.record_ttl`, mail is still accepted, and a join
 by its `member_id` revives it.
 
-**MBR-18.** Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
+**MBR-18.** *(to go)* Labels are a string map given at join or registration: at most 32 keys, a key of 1 to 63
 characters of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit, and a
 value of at most 256 characters. They are shown in `GET /agents`, in `a2a://agents`' rows
 (`_meta`) and as `labels` in the card's Mail extension `params` (A2A-19), and they are never
 credentials. They are not A2A `tags`, which belong to skills. `GET /agents` filters on them
 (HTTP-2), and a selection's `label:` items match them (MCP-23).
 
-**MBR-19.** `hotline member` and `hotline hook` reach Hotline at
+**MBR-19.** *(to go)* `hotline member` and `hotline hook` reach Hotline at
 `HOTLINE_URL`, and in the tenant `HOTLINE_TENANT` names (`default` when unset).
 `HOTLINE_TOKEN`, when set, is sent as `Authorization: Bearer …`: a credential for the gateway,
 which decides who may reach Hotline (MCP-2). A `401` says to set `HOTLINE_TOKEN`. A `403` or `404`
@@ -179,13 +183,13 @@ the same environment the server runs with): without it the CLI doesn't know the 
 the server's member TTLs. The directory never lists a member under a configured agent's address, so
 such a record can't shadow or duplicate the agent (MAIL-15).
 
-**MBR-20.** `member join` is `POST /members/register` without `member_id`, and `member leave` is
+**MBR-20.** *(to go)* `member join` is `POST /members/register` without `member_id`, and `member leave` is
 `DELETE /members/{member_key}` (MBR-3). A register whose `member_id` is bound to a joined member is
 `409` (MBR-16). A register is in the request's tenant (`Hotline-Tenant` or `?tenant=`,
 MCP-1), which `member join` takes from `--tenant` or `HOTLINE_TENANT`; the member's key, token and
 box belong to that tenant (TNT-7), and a name is unique within its namespace in its tenant.
 
-**MBR-21.** Join and registration return `{member_key, member_token, address}`. The
+**MBR-21.** *(to go)* Join and registration return `{member_key, member_token, address}`. The
 `member_key` is opaque, minted once and kept for the member's whole record; every
 `/members/{member_key}` route and every `hotline` hook uses it, so a rename never breaks a hook.
 `member join` writes `HOTLINE_MEMBER_KEY` and `HOTLINE_MEMBER_TOKEN` beside `HOTLINE_MEMBER`; a hook
@@ -202,7 +206,7 @@ symlink; one with group or other permission bits is tightened to `0600`, even wh
 refused, and an unreachable server can leave an empty `0600` file. `heartbeat` and `leave` read the
 key and token from the environment only, never from an argument.
 
-**MBR-22.** Taking, acknowledging, sending, heartbeating and leaving need the member's current
+**MBR-22.** *(to go)* Taking, acknowledging, sending, heartbeating and leaving need the member's current
 `member_token`, sent as the `Hotline-Member-Token` header, else `403`. A member that has left can no
 longer take, acknowledge, send or heartbeat: each is `403`, and its mail waits for a later join,
 except what `a2a://inbox/_next` gave, which the leave acknowledged (MCP-32). A second `DELETE` of
@@ -215,14 +219,14 @@ makes no call again in that session. A self-registered session that gets `403` r
 and is told only when its address changed. Who may join a namespace at all is the gateway's decision, as
 caller identity is (MCP-2).
 
-**MBR-23.** A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
+**MBR-23.** *(to go)* A member may declare `accepts`, a selection in MCP-23's grammar, at join (`--accepts`)
 or registration (`accepts` in the register body). It is kept in the member's record with its
 labels; a re-join replaces it, a registration's replaces it too, and a heartbeat never changes it.
 Its labels count for an accept list only when it is bound by key and token (TNT-12).
 A send to the member from a caller outside it is refused as TNT-13 says; without `accepts` the
 member accepts every caller in its tenant.
 
-**MBR-24.** `join(namespace, member_id, name?, title?, labels?, accepts?)` registers
+**MBR-24.** *(to go)* `join(namespace, member_id, name?, title?, labels?, accepts?)` registers
 the session as a member, in the request's tenant: `Members.register` with `harness` taken from
 `member_id`'s part before the first `:`. A `member_id` with no `:`, an empty id part, or a harness
 that isn't a lowercase slug is refused: `member_id is <harness>:<session id>, the harness a
@@ -237,7 +241,7 @@ the first read address (MCP-36), and there is no token. Annotations as MCP-6. A 
 holds the caller's session id, in any case, is refused, the whole `member_id` included: `a label
 value is never the session id`.
 
-**MBR-25.** `leave(member_id)` ends the member's presence now and keeps its record
+**MBR-25.** *(to go)* `leave(member_id)` ends the member's presence now and keeps its record
 (MBR-2): it is `Members.leave` found by `member_id`, with no token. An unknown `member_id` is the
 tool error `no such member`. A second leave answers the same view and changes nothing. It answers
 the join's shape with `presence: "offline"` and `next: null`. The acknowledgement of what `_next`
@@ -247,7 +251,7 @@ is refused with the bound-session text, as a join of its `member_id` is: its job
 leave that lands while a join of the same `member_id` is under way may win: the member is then
 offline with no presence, and the join's read address misses, so the client joins again.
 
-**MBR-26.** A member is proven on every MCP request, by what the request carries:
+**MBR-26.** *(to go)* A member is proven on every MCP request, by what the request carries:
 there is no MCP session to bind (2026-07-28 has none, and agentgateway forwards it statelessly).
 A tool call carries a `member_id` argument, taken out by `HotlineVisibility` before the tool's own
 validation and proved by `Members.prove`: when the request carries member headers they decide, and
@@ -273,7 +277,7 @@ acknowledge its mail, as a registration by `member_id` over HTTP already allowed
 
 ## Claude Code
 
-**MBR-8.** Hooks, built for Claude Code (2.1.332), each reading `session_id` and, on
+**MBR-8.** *(to go)* Hooks, built for Claude Code (2.1.332), each reading `session_id` and, on
 `SessionStart` and `UserPromptSubmit`, `session_title` (set only for a custom title: `--name`,
 `/rename`) from the input:
 
@@ -320,10 +324,10 @@ suffixed name, as a second session with the same title would.
 batches: the job heartbeating, or a longer `members.ttl` for joined members, would cover it. State
 files of sessions that never ended (a killed pod) are never swept.
 
-**MBR-9.** *(proposed)* `POST /hooks/claude` takes Claude Code's own hook input as the body (it
+**MBR-9.** *(not planned)* `POST /hooks/claude` takes Claude Code's own hook input as the body (it
 can't be customised) and answers hook-output JSON or an empty `204`.
 
-**MBR-10.** *(proposed)* The `hotline` plugin adds one tool to Claude Code, a wrapped
+**MBR-10.** *(not planned)* The `hotline` plugin adds one tool to Claude Code, a wrapped
 `send_message` that passes the chat's `member_id`. It registers through `join` at each prompt,
 reads its mail by following `next` (MCP-36), and calls `leave` from SessionEnd. It hides `join` and
 `leave` from the model with `tool.offer`, so its connection uses the `directory` or `agents` mode
@@ -332,11 +336,11 @@ session and split its mail.
 
 ## Antigravity
 
-**MBR-11.** *(proposed)* Plugin hooks are synchronous `type: "command"` hooks with camelCase JSON;
+**MBR-11.** *(not planned)* Plugin hooks are synchronous `type: "command"` hooks with camelCase JSON;
 `hooks.json`'s top-level keys are hook names wrapping their events; the hook process runs in the
 folder holding `hooks.json`, and the stdin `cwd` is the agent's directory.
 
-**MBR-12.** *(proposed)* `SessionStart` registers `agy:<conversationId>`, taking the title from
+**MBR-12.** *(not planned)* `SessionStart` registers `agy:<conversationId>`, taking the title from
 `product.v1.ConversationService/GetConversation` (header `x-antigravity-csrf-token`;
 `annotations.title`, else `state.summary`) when the language-server address and token are in the
 hook's environment, else the workspace name. `PreInvocation` (before every model step) takes mail,
@@ -347,11 +351,11 @@ failing open after 1 second, and injects it as
 
 ## Codex CLI
 
-**MBR-13.** *(proposed)* `~/.codex/hooks.json` holds events under a top-level `"hooks"` object;
+**MBR-13.** *(not planned)* `~/.codex/hooks.json` holds events under a top-level `"hooks"` object;
 stdin is snake_case (`session_id`, `transcript_path`, `cwd`, and `turn_id` on turn events). Plain
 stdout is context only for `SessionStart` and `UserPromptSubmit`; other events print JSON.
 
-**MBR-14.** *(proposed)* `SessionStart` registers `codex:<session_id>`; `UserPromptSubmit` prints
+**MBR-14.** *(not planned)* `SessionStart` registers `codex:<session_id>`; `UserPromptSubmit` prints
 unread mail; `PostToolUse` takes mail at most every 3 seconds and prints
 `{"hookSpecificOutput": {"additionalContext": …}}`; `Stop` may print
 `{"decision": "block", "reason": …}`, which continues the turn with the reason as the prompt;

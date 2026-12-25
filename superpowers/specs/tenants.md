@@ -33,7 +33,8 @@ without tenants.
 **TNT-4.** Everything a caller can reach is per tenant: the directory of members,
 boxes and mail, tasks and contexts, the pair index, and the bus topics (all of them keys under
 `t:<tenant>:`, STA-1); so are wake events and `wake.stuck`, whose payload names its tenant
-(MAIL-7). No operation
+(MAIL-7). *(proposed)* So are inboxes and notifications, whose payload names its tenant
+(MAIL-23, MAIL-37); the pair index and wakes go. No operation
 reads or writes across tenants. The same name in two tenants is two agents.
 
 **TNT-5.** A configured agent is in every tenant, unless its entry lists `tenants`
@@ -44,7 +45,7 @@ fails the load: an agent in no tenant is a typo.
 own tenant and no other (A2A-5), and cards are not how a client discovers tenants: the client knows
 its tenant out of band.
 
-**TNT-7.** A member joins one tenant, from `--tenant`, `HOTLINE_TENANT` or the
+**TNT-7.** *(to go)* A member joins one tenant, from `--tenant`, `HOTLINE_TENANT` or the
 request's tenant (MBR-15, MBR-20). Its key, token and box belong to that tenant.
 
 **TNT-8.** There is no operation that lists tenants, and none that administers them.
@@ -75,6 +76,8 @@ the labels of the member at that address in the tenant. Those labels count only 
 a member bound by its key and token on that request; a self-asserted `Hotline-Agent` address has
 none, though its address still matches a name or glob item. An alias in `accepts` is refused, and
 its length is capped at 4096 characters. An agent with none accepts every caller in its tenant.
+*(proposed)* Only a configured agent declares one, and it is matched against the caller's address
+alone (CFG-18): the member and label parts of this row go.
 Discovery is the selection's: an agent that refuses a caller is still listed to it, in
 `a2a://agents`, the agents mode, `GET /agents`, `a2a://agents/{namespace}/{name}` and the A2A card.
 
@@ -85,7 +88,7 @@ offline check and every refusal about the message or the task. The unknown-agent
 agents that accept the caller. On A2A the refusal is the route's `404` (`No such agent.` or
 `No default agent.`), given after the body is checked.
 
-**TNT-14.** An answer always passes (MAIL-3, MBR-5): the recipient opened the
+**TNT-14.** An answer always passes (MAIL-3, MBR-5; *(proposed)* MAIL-33): the recipient opened the
 conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
 honest agents apart, not hostile ones; with verified identities (TNT-9) it checks them.
 

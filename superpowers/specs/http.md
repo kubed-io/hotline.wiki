@@ -30,14 +30,29 @@ MCP-23's text. `label=KEY=VALUE` stays as shorthand for `label:KEY=VALUE` items 
 match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-18), and each entry carries its box's wake state as `wake`, null when it has none (MAIL-8), as its
 `a2a://agents` row does. Only under `wake=` are the open names nobody holds that have a wake also listed (offline, no labels), so a poller finds a box a waker can claim; the plain listing is unchanged.
 
+*(proposed)* The roster lists each inbox as MCP-7 does: by its plain name or full addresses
+(MAIL-24), whether it is live (MAIL-30) and its labels (MAIL-31); `label=` matches those labels.
+The `wake` filter and the `wake` entry go with wakes (MAIL-8).
+
+**HTTP-5.** *(proposed)* A program reads its inbox over HTTP, as the caller its request names
+(AUTH-3). `POST /inbox/take` lends it the oldest waiting message, `{message}` or `{message: null}`,
+and `POST /inbox/ack` with that message's id takes it (MAIL-28). A message lent and not acknowledged
+within 30 seconds waits again. An ack of a message that is not this caller's, or no longer lent to
+it, is `404`. A request with no name is `400`.
+
+**HTTP-6.** *(proposed)* `POST /inbox/refuse {task_id, reason}` refuses a message (MAIL-35). It
+needs no name: the caller is whoever may read the inbox, or the admin. Anyone else gets `404`, and a
+task that has ended `409`.
+
 ## The OpenAPI document
 
 **HTTP-3.** Every route is declared with `kubed-mcp`'s `@mcp.route(method, path,
 body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's JSON-RPC body is its
 envelope model), and `kubed-mcp` serves the document. `GET /openapi.yaml` and `GET /openapi.json`
 are an OpenAPI 3.1 document for `/health`, `/agents`, the Agent Card routes, the JSON-RPC
-endpoints and the `/members/*` routes. The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
-lint passes under `redocly.yaml`. CI runs that lint. *(proposed)* It covers the `/hooks/*` routes too.
+endpoints and the `/members/*` routes (*(to go)*; *(proposed)* the `/inbox/*` routes, HTTP-5 and
+HTTP-6). The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
+lint passes under `redocly.yaml`. CI runs that lint.
 
 **HTTP-4.** `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the live server,
 `Configuration.md` from the config schema and `Endpoints.md` from the OpenAPI document.

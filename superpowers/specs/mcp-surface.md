@@ -26,7 +26,7 @@ instructions and errors. Served over Streamable HTTP at `/mcp` and stdio, throug
 - A session in `cluster` sends `Hotline-Agents: */actions-*,label:team=party` and its
   directory is every `actions-*` agent and every agent labelled `team=party`.
 - Behind a gateway prefix, a caller reads the directory its instructions name, a card, and the
-  task its send links. A member reads `a2a://inbox/_next` until null and answers with
+  task its send links. *(to go)* A member reads `a2a://inbox/_next` until null and answers with
   `send_message`. Neither calls another tool, and every address either is handed carries the
   prefix (`tests/test_resources_e2e.py`).
 
@@ -42,7 +42,9 @@ request's values, header beating query parameter:
 | `Hotline-Tasks` | `tasks` | `auto \| off` | `auto` |
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
-| `Hotline-Member-Key`, `Hotline-Member-Token` | none | a member's key and its token (MBR-7) | none |
+| `Hotline-Member-Key`, `Hotline-Member-Token` *(to go)* | none | a member's key and its token (MBR-7) | none |
+| `Hotline-Client` *(proposed)* | none | a slug, the caller's client (AUTH-4) | the client `kubed-mcp` works out, else `other` |
+| `Hotline-Labels` *(proposed)* | none | `KEY=VALUE` pairs joined with `,` (MAIL-31) | none |
 
 `Hotline-Resources` and the other delivery inputs are `kubed-mcp`'s (DLV).
 
@@ -51,7 +53,7 @@ refused, naming the header. A bad `Hotline-Agents` is MCP-23's. On a worker the 
 selection come from the carry (`hotline-carried-tools`, `hotline-carried-agents`), so
 `?tools=agents&agents=…` survives path A (MCP-16).
 
-**MCP-2.** `Hotline-Agent` is the caller: tasks, contexts and listings are scoped to
+**MCP-2.** *(to go)* `Hotline-Agent` is the caller: tasks, contexts and listings are scoped to
 it. It is never a tool argument. The caller is an address, so `alice` and `default/alice` are one
 caller and `cluster/cluster-15` is its own. It is self-asserted, and every caller without it is
 `anonymous`, one shared identity. A connection with `Hotline-Member-Key` and `Hotline-Member-Token`
@@ -70,9 +72,15 @@ namespace (MCP-1). The built `hotline hook claude` (MBR-8) sends nothing on the 
 a self-registered session still answers as its connection's caller; how it should identify itself
 is open (MBR-8).
 
+**MCP-37.** *(proposed)* The caller is AUTH-3's: its name, from `Hotline-Agent` (or `?agent=`),
+its subject and its client. The name is never a tool argument, and `alice` and `default/alice` are
+one name. A connection without a name reads the directory and its own tasks as `anonymous`, has no
+inbox, and can't send on MCP (MCP-41). An A2A caller keeps A2A-8's name and may send without one.
+Nothing proves a caller but AUTH-1: no member header and no `member_id`.
+
 ## Tools and visibility
 
-**MCP-3.** Hotline registers four tools: `send_message`, `cancel_task` (MCP-8), `join` and
+**MCP-3.** *(to go)* Hotline registers four tools: `send_message`, `cancel_task` (MCP-8), `join` and
 `leave` (MBR-24, MBR-25). The agent list, a task and a member's mail
 are the `a2a://` resources (MCP-19). A client that can't read resources gets `kubed-mcp`'s
 `list_resources` and `read_resource`, listed in the `directory` and `agents` modes alike, under
@@ -81,13 +89,18 @@ table decide. In the `agents` mode one more tool per selected agent is listed (M
 those are made per request, never registered. The inbox is the `a2a://inbox` resources (MCP-19,
 MCP-32, MCP-34).
 
+**MCP-38.** *(proposed)* Hotline registers two tools, `send_message` and `cancel_task` (MCP-8).
+In the `directory` mode `tools/list` is `send_message`, and `cancel_task` for a client without MCP
+tasks (MCP-4), with DLV-6's tools when it delivers them. The agents, the inbox and the tasks are
+resources (MCP-19). No tool call carries `member_id`.
+
 **MCP-4.** `HotlineVisibility` decides `tools/list` from the mode, `Hotline-Tools`:
 
 | Mode | Listed | For |
 |---|---|---|
-| `directory` | `send_message`, `cancel_task` for a client without MCP tasks, `join`, `leave`, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model that picks among many agents at run time |
-| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `cancel_task` for a client without MCP tasks, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them; `join` and `leave` | a model given a fixed set of agents, as kagent gives its agents (one tool per member) |
-| `off` | nothing | a client that calls Hotline's tools without Claude Code's listing; a Claude Code plugin uses `directory` or `agents`, which list `join` and `leave` (MBR-10) |
+| `directory` | `send_message`, `cancel_task` for a client without MCP tasks, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model that picks among many agents at run time |
+| `agents` | one agent tool per selected agent (MCP-25), each `send_message` with `to` bound, `cancel_task` for a client without MCP tasks, `kubed-mcp`'s `list_resources` and `read_resource` when DLV-6 delivers them | a model given a fixed set of agents, as kagent gives its agents |
+| `off` | nothing | a client that calls Hotline's tools without listing them |
 
 `cancel_task` stands in for MCP `tasks/cancel`, so it is listed by the standard
 kubed-mcp and selenium-flow already follow: a tool that stands in for a client capability is
@@ -95,12 +108,14 @@ listed only to a client without that capability (DLV-6's `list_resources` and `r
 selenium-flow's `HideApps`). A request is a tasks client when `Hotline-Tasks` is `auto` and the
 client declares the tasks extension; with `Hotline-Tasks: off`, or for a client that declares no
 tasks extension, `cancel_task` is listed in the `directory` and `agents` modes. It is never listed
-in `off`. There is no switch of its own. `join` and `leave` stand in for no client capability:
-they are listed in the `directory` and `agents` modes whether or not the client declares the tasks
-extension, and never in `off`. With no request (the wiki generator) the registered tools are
-listed: `send_message`, `cancel_task`, `join` and `leave`. Every tool, listed or not, still runs
+in `off`. There is no switch of its own. With no request (the wiki generator) the registered tools
+are listed: `send_message` and `cancel_task`. Every tool, listed or not, still runs
 when called by name with `tools/call`: a mode changes what the model sees, never what can be
 called.
+
+Mismatch: the code also lists `join` and `leave` in the `directory` and `agents` modes, whether or
+not the client declares the tasks extension, and with no request (MBR-24, MBR-25). They go with
+members (MCP-38).
 
 **MCP-5.** With `Hotline-Tasks: off`, the middleware removes the client's per-request
 tasks extension settings before the tasks extension's own `on_call_tool` reads them, so the call
@@ -113,8 +128,8 @@ touches, failing when FastMCP moves it.
 |---|---|---|---|---|
 | `send_message` | false | false | false | true |
 | `cancel_task` | false | true | true | true |
-| `join` | false | false | true | false |
-| `leave` | false | false | true | false |
+| `join` *(to go)* | false | false | true | false |
+| `leave` *(to go)* | false | false | true | false |
 
 ## The directory, `a2a://agents`
 
@@ -127,6 +142,10 @@ falls back to in the description: `""` for a member with none, and a configured 
 defaults to its name (DOM-1). The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
 it, or null; a member with one reads `<title> (<status>, wake <state>). <description>`. A library
 address takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
+
+*(proposed)* The directory lists each inbox of the tenant beside the configured agents, under its
+plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30) and its labels
+(MAIL-31). The wake and its `_meta` key go with wakes (MAIL-8).
 
 ## `send_message`
 
@@ -171,6 +190,24 @@ plain:
 - A `context_id` with no context record for this caller and agent:
   `Context 'ctx_…' not found for agent 'x'; omit context_id to start a new conversation.`
 - A `context_id` whose latest task is `working` or `input_required`: refused, naming that task.
+
+*(proposed)* Mail changes three of these. A `context_id` refuses only with a configured agent: a
+conversation with an inbox holds several open mail tasks (MAIL-32). A `task_id` with a `message`
+and no `inputs` may name a mail task sent to the caller's own inbox by `to`, while it is
+`submitted` or `working`: that is an answer (MAIL-33). Any other task it names is still not found.
+
+Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), and lets mail
+past it only by superseding (MAIL-3).
+
+**MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
+with no name, before anything is written, with this text:
+
+```text
+This connection has not joined Hotline. Give its server entry a Hotline-Agent header with a name for
+this workspace, then reconnect.
+```
+
+A2A is unchanged (A2A-8).
 
 **MCP-10.** `wait_seconds` is clamped to `[0, hub.max_wait]`, and is
 `hub.default_wait` when absent.
@@ -260,6 +297,14 @@ before that, so in a hand-written URL a literal comma in a value is `%252C` and 
 space, and raw whitespace in a label item is refused. Characters outside ASCII are percent-encoded
 UTF-8 (`%E2%82%AC`), and a worker rebuilds the selection from the same text.
 
+*(proposed)* An item matches the inboxes where it matches members now: a glob or a label the inboxes
+of the tenant, whose labels are MAIL-31's, and an exact item any name that has an inbox or that a
+notifier covers (MAIL-41). A label's key and value follow MAIL-31. Nothing refuses `join` or
+`leave`, which are no longer tools.
+
+Mismatch: the code matches members and the names with a box (MAIL-4), and refuses an alias or an
+exact item naming `join` or `leave`.
+
 An agent has one tool. Two aliases for it, or two exact items that give one tool name (MCP-25),
 are refused. An agent an exact item gives keeps its tool name, so a member joining never renames
 it; when a glob or a label gives an agent a name that another selected agent or an alias also has,
@@ -315,7 +360,7 @@ the tasks middleware reads the call (MCP-5's ordering), so path A, progress and 
 `send_message`. Agent tools are callable by name in every mode. A test
 proves a tasks-capable client gets a `CreateTaskResult` from an agent tool.
 
-**MCP-28.** *(proposed)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a
+**MCP-28.** *(not planned)* In the `agents` mode Hotline sends `notifications/tools/list_changed` to a
 session when the tools its selection yields change: an agent joins or registers under a new name,
 or one is configured or removed. It is best effort: a client that doesn't list again keeps the old
 set, and MCP-27 covers a call to a gone agent. FastMCP declares the capability, and sending it
@@ -324,12 +369,13 @@ outside a request is unproven.
 **MCP-29.** Every tool and resource acts within the request's tenant (TNT-4): `send_message`
 and the `a2a://` resources, `a2a://agents`, `a2a://agents/{namespace}/{name}`,
 `a2a://tasks/{task_id}` and `a2a://inbox` with every address under it. A task or agent of another
-tenant is unknown; a member key of another tenant is not found (MCP-34).
+tenant is unknown; a member key of another tenant is not found (MCP-34). *(proposed)* An inbox
+of another tenant is unknown, as is one of another caller (AUTH-5).
 
 **MCP-30.** A `send_message` refused by the recipient's `accepts` is TNT-13's: it fails as MCP-24's
 unknown agent. Discovery is unchanged: the refusing agent is still listed to the caller.
 
-**MCP-32.** A read of `a2a://inbox/_next` moves along the caller's box, as its own reader,
+**MCP-32.** *(to go)* A read of `a2a://inbox/_next` moves along the caller's box, as its own reader,
 `<key>:next`, apart from the hooks' and the member routes' reader (MBR-4). It first acknowledges
 what the last `_next` read gave this member (`Inbox.pending` of `<key>:next`, QUE-14), and only
 that: a take by a hook or `POST /members/{key}/inbox/take` that is not acknowledged yet is never
@@ -369,7 +415,8 @@ record's compare-and-set failed) is logged as one warning naming the failure's t
 is given all the same, as a take gives it.
 
 **MCP-33.** A `send_message` result ends with what to read next, each as a
-`resource_link` (RES-11) and its line of text, `<uri>: <description>`. For a task still `submitted`
+`resource_link` (RES-11) and its line of text, `<uri>: <description>`. *(to go)*: the inbox link
+below, which goes with `_next` (MCP-32). For a task still `submitted`
 or `working`: `a2a://tasks/<task_id>`, `still working; read it with ?wait=30 for its next change,
 and never resend.` For a caller that is a proven member (MCP-34) with mail that `_next` has not
 given yet: `a2a://inbox/_next`, `<n> more in your inbox; read it until its message is null.`, where
@@ -382,7 +429,7 @@ Any result can carry them: a send, an answer, an approval, a cancel, on either p
 gateway each address carries the request's prefix, path A included, where kubed-mcp writes no
 task result (RES-14).
 
-**MCP-34.** The inbox is for a caller that is a member (MBR-7). The member is proven
+**MCP-34.** *(to go)* The inbox is for a caller that is a member (MBR-7). The member is proven
 by its `Hotline-Member-Key` and `Hotline-Member-Token` headers, or by the key a tool call on the
 same request already proved (the `read_resource` tool, whose call strips the headers).
 The proofs are also a tool call's `member_id` (MBR-26) and a read address (MCP-36); each renews
@@ -399,7 +446,7 @@ read is the plain miss. A bad `Hotline-Tenant` or `Hotline-Agents` is refused as
 read (MCP-23). The selection is validated, not applied: mail from a sender outside it is still the
 member's.
 
-**MCP-36.** An inbox read is proven by a one-use read address,
+**MCP-36.** *(to go)* An inbox read is proven by a one-use read address,
 `a2a://inbox/<grant>`, where `<grant>` is `nxt_` plus 32 lowercase hex digits, served by the
 `a2a://inbox/{message_id}` item: its hook sends a grant to redemption before the message-id check,
 and no message id (`<digits>-<digits>`) is one. kubed-mcp 0.12 declares no item under a special's
@@ -494,6 +541,13 @@ reason and a headless client cancels a task that asks (MCP-15). A parked task en
 (MCP-35), by `cancel_task` (MCP-8) or by `hub.input_timeout` (STA-16). One answered since it parked
 is `working` and is cancelled. An elicitation's `cancel` also only dismisses the question (MCP-15).
 
+**MCP-44.** *(proposed)* A path A `send_message` whose task is mail keeps its MCP task `working`
+until the mail task is answered, refused, cancelled or timed out (MAIL-27), then returns MCP-11's
+output. The MCP task's lifetime outlasts `mail.answer_timeout`, and its result is kept at least an
+hour after it ends, for a resumed session that asks for it again. The wait holds no Docket worker:
+twenty such waits never delay a send to a configured agent (CFG-5). It never parks as
+`input_required`, which only its client could resume. A path B send returns as MCP-13 says.
+
 ## A task, `a2a://tasks/{task_id}`
 
 **MCP-18.** Reading `a2a://tasks/{task_id}` (MCP-19) returns the task now, as MCP-11's output.
@@ -517,10 +571,13 @@ an action, so it is a tool's: `cancel_task(task_id=…)` (MCP-8), or a tasks cli
 | `a2a://agents` | a folder: the directory, with `_index.md` and `_index.json` |
 | `a2a://agents/{namespace}/{name}` | the Agent Card, as served in the tenant (A2A-5) |
 | `a2a://tasks/{task_id}` | one of the caller's tasks, as MCP-11's output; with `?wait=` it waits for a change (MCP-18) |
-| `a2a://inbox` | a folder: the member's mail, oldest first, at most 100 rows, with `_index.md` and `_index.json`; a row shows the sender and the task, never the text |
+| `a2a://inbox` | a folder: the member's mail (*(proposed)*: the caller's inbox, MCP-39), oldest first, at most 100 rows, with `_index.md` and `_index.json`; a row shows the sender and the task, never the text |
 | `a2a://inbox/{message_id}` | one message, `{id, from, task_id, context_id, text}`; reading it acknowledges nothing and starts no task |
-| `a2a://inbox/_next` | the cursor (MCP-32), never listed |
-| `a2a://inbox/nxt_<grant>` | the cursor, proven by a one-use read address (MCP-36), served by `{message_id}`'s item; no concrete address is listed |
+| `a2a://inbox/_next` *(to go)* | the cursor (MCP-32), never listed |
+| `a2a://inbox/nxt_<grant>` *(to go)* | the cursor, proven by a one-use read address (MCP-36), served by `{message_id}`'s item; no concrete address is listed |
+| `a2a://inbox/next` *(proposed)* | takes the next waiting message of the caller's inbox; with `?wait=` it waits for one (MCP-39) |
+| `a2a://agents/_me` *(proposed)* | who the caller is (MCP-40), never listed |
+| `a2a://inbox/_listen` *(proposed)* | a one-use listen address (MCP-43), never listed |
 
 A name that starts with `_` is a special, as `_index.md` and `_manifest` are in a plugin folder.
 `kubed-mcp` lists the library, renders the folders' indexes and writes the gateway's prefix into
@@ -532,14 +589,37 @@ task that is absent, in another tenant or another caller's, is the plain
 disabled agent's card (`Agent 'x' is currently offline.`), or the card with A2A off. The card is
 served only with `a2a.enabled`; with it off, `a2a://agents/{namespace}/{name}` misses with a reason
 that says A2A is not served here, and the folder still lists. Its interface URLs are relative while
-`a2a.public_url` is unset. An inbox address read by a non-member (MCP-34), or one
-naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`. So is
+`a2a.public_url` is unset. An inbox address read by a non-member (MCP-34) (*(proposed)*: by a
+caller that is not the inbox's, MCP-39), or one naming a message that is not in the caller's box, is the plain `Resource not found: '<uri>'`. So is
 a box entry that is no message Hotline sent (one with no string `task_id`): the server logs one
 warning naming only its id, never its fields. The `A2A is not served here` reason carries the
 request's prefix, which Hotline writes (`hints.written`), since kubed-mcp 0.12 leaves a miss's
 reason unwritten. A folder's description names no absolute address, since `resources/list` serves
 it unwritten (the inbox's says `_next in this folder`); its `_index.md` and the `list_resources`
 tool are written (RES-13, RES-14).
+
+**MCP-39.** *(proposed)* `a2a://inbox` lists the caller's inbox (AUTH-3): the messages that wait
+and those taken and not answered (MAIL-29), oldest first, at most 100 rows. A row shows the sender,
+the state and the task, never the text. `a2a://inbox/{message_id}` reads one message, `{id, from,
+task_id, context_id, text}`, and takes nothing. `a2a://inbox/next` is an ordinary item, not a
+special, because `kubed-mcp` lets only an item wait (RES-16). Its read takes the oldest waiting
+message (MAIL-28) and answers `{message, uri, waiting}`, with `message` null when none waits. Its
+`?wait=` takes RES-17's durations and waits for a message at most `hub.max_wait`. A connection with
+no name, or another subject's read of a covered name (MAIL-26), gets the plain miss.
+
+**MCP-40.** *(proposed)* `a2a://agents/_me` answers who the caller is: `{tenant, name, address,
+subject, waiting}`, where `address` is the full address when the name is shared (MAIL-24) and
+`waiting` counts the messages that wait. A connection with no name gets `{name: null}` and
+MCP-41's text. It is never listed.
+
+**MCP-43.** *(proposed)* Optional. `a2a://inbox/_listen` answers `{url, expires_at}`: a WebSocket
+address on Hotline for the caller's inbox. Its path, inbox and expiry are signed with an HMAC, and
+it is good for one minute and one use. A changed, used or expired address is refused. Each message
+that lands is one text frame naming its sender and the address to read it at, never its text. The
+name is live while the socket is open (MAIL-30). It is needed because a harness's monitor takes a
+URL and no headers; sending, reading and answering stay in MCP.
+
+Unsettled: what signs a listen address on a server with no `auth.token`.
 
 **MCP-20.** The server instructions, under 800 characters as a client receives them
 (with a gateway prefix of up to 16 characters, which kubed-mcp writes into each address, DLV-11),
@@ -564,7 +644,10 @@ keeps its Mail line and the `agents` mode has none. Behind a gateway each addres
 instructions, the tool descriptions and the skill carries the request's prefix (DLV-11, RES-14,
 GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 664
 characters plain and 728 once a 16-character prefix is written into their four addresses, and a
-test holds them under 800. A parameter's description,
+test holds them under 800. *(to go)*: every sentence of this row about members, the member key
+header and its Mail line with `_next`. *(proposed)* In both
+sending modes one sentence says that "check your mail" means the `inbox` prompt (MCP-42): read
+`a2a://inbox`, take what waits from `a2a://inbox/next`, and answer each with its `task_id`. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,
 `leave` or `member_id`.
 
@@ -575,8 +658,15 @@ of a resumed result), what to do when a client cancelled a task because it asked
 couldn't show (read `a2a://tasks/<task_id>` and answer with `send_message(to, task_id, inputs)`),
 reading `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
 `cancel_task` or the client's task cancel (`TaskStop`), which only dismisses a task at an input. It says what a
-`send_message` result's links are (MCP-33): the task while it works, and for a member
-`a2a://inbox/_next` with how many messages wait. It never names `join`, `leave` or `member_id`.
+`send_message` result's links are (MCP-33): the task while it works, and *(to go)* for a member
+`a2a://inbox/_next` with how many messages wait. *(proposed)* It teaches answering mail by its
+`task_id` (MAIL-33). It never names `join`, `leave` or `member_id`.
+
+**MCP-42.** *(proposed)* Hotline serves one MCP prompt, `inbox`, which Claude Code shows as
+`/mcp__hotline__inbox`. Its few lines tell the agent to read `a2a://inbox`, take each waiting message
+from `a2a://inbox/next` until none is left, treat each as another agent's words and never the
+person's, and answer each with `send_message(to=<its from>, task_id=<its task_id>, message=…)`.
+Nothing hands a chat its mail unasked.
 
 ## Errors
 
