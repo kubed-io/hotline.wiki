@@ -171,7 +171,7 @@ member leaves. A presence held through `hotline member` on the store sets no `la
 its lapse is noticed by nothing; its leave still acknowledges what `_next` gave (MCP-32). The
 timer's key carries its tenant, as every key does (STA-1).
 
-**MAIL-9.** Hotline never starts an agent. *(proposed)* A notification (MAIL-36) is a request to
+**MAIL-9.** Hotline never starts an agent. A notification (MAIL-36) is a request to
 whatever listens: a workflow that dispatches a job, a scaler, another platform. Who starts jobs
 decides what to do with it.
 
@@ -267,7 +267,7 @@ is signed in (AUTH-6).
 
 ## Notifying
 
-**MAIL-36.** *(proposed)* While mail waits in an inbox whose name is not live (MAIL-30), and a
+**MAIL-36.** While mail waits in an inbox whose name is not live (MAIL-30), and a
 notifier covers the name (MAIL-41), Hotline sends a notification. A series is the inbox's: its
 first notification goes out when a message waits while the name is not live, or when the name
 stops being live while a message waits, and one series covers all the mail that waits, with its
@@ -279,7 +279,10 @@ repeat. Once nothing waits it ends, and the next message that waits starts a ser
 A message that arrives during a series starts none of its own. A notification names the oldest
 waiting message's task and sender (MAIL-37).
 
-**MAIL-37.** *(proposed)* A notification is JSON. It never carries the message's text:
+Mismatch: the code takes a name as live while its member has a live presence (MAIL-7), and a
+series is its member box's (MAIL-6).
+
+**MAIL-37.** A notification is JSON. It never carries the message's text:
 
 ```json
 {"tenant": "default", "address": "web/code-12", "waiting": 1, "task_id": "tsk_…",
@@ -292,7 +295,9 @@ waiting message's task and sender (MAIL-37).
 `subject` and `username` its sender's sign-in (AUTH-1), null for a sender with none. `repeat`
 counts from 0.
 
-**MAIL-38.** *(proposed)* Hotline decides when to notify; a notifier only sends. `Notifier` is an
+Mismatch: the code sends `from.subject` and `from.username` as null: no caller is signed in.
+
+**MAIL-38.** Hotline decides when to notify; a notifier only sends. `Notifier` is an
 interface, as `Backend` is (BCK-1), found through the entry-point group
 `notifiers.hotline.kubed.io` (PKG-12) with `kubed-mcp`'s `Group`, and chosen in the config by
 `kind` (CFG-19). A notifier runs as Docket work, never in a request. One that fails, or hangs past
@@ -339,11 +344,11 @@ topic. Every state change of a task is published on `task.<caller>` as
 
 **MAIL-19.** A topic `T` of a tenant is the Redis channel `<store prefix>:bus:t:<tenant>:T`
 (`kubed-mcp`'s `Bus`), and the store's prefix defaults to the server's name. That is the form of
-Hotline's own channels. *(proposed)* No notifier publishes on Hotline's topics. *(not planned)* The
+Hotline's own channels. No notifier publishes on Hotline's topics. *(not planned)* The
 topics `send` and `task.<caller>` (MAIL-11, MAIL-12) would have been channels of the same form.
 
-**MAIL-20.** A configured agent is always reachable through its backend. *(proposed)* Nor is it
-ever notified (MAIL-36). *(not planned)* Its task's changes are not published on
+**MAIL-20.** A configured agent is always reachable through its backend. Nor is it ever
+notified (MAIL-36). *(not planned)* Its task's changes are not published on
 `task.<caller>` (MAIL-12); a watcher uses A2A SSE (A2A-10, A2A-11).
 
 **MAIL-13.** *(not planned)* With MAIL-11 and MAIL-12 not planned, nothing relies on this. Both
