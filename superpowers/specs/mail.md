@@ -259,7 +259,7 @@ no name. Only a mail task still `submitted` or `working` can be refused; one tha
 is refused (`409`). The message leaves its inbox first, taken or not, so no read gives it after the
 refusal. Then its task ends `TASK_STATE_REJECTED` (DOM-4) with that reason as its status message,
 which its sender gets as it gets an answer, and its `expire:` timer is cancelled (MAIL-16).
-*(proposed)* The task leaves its notification series (MAIL-36) as any message that stops waiting
+The task leaves its notification series (MAIL-36) as any message that stops waiting
 does.
 
 Mismatch: the code lets any caller the gateway admits refuse any mail task of the tenant: no caller
