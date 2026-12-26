@@ -31,10 +31,10 @@ that tenant declare no `tenant` (A2A-5), so a client that never names one sees H
 without tenants.
 
 **TNT-4.** Everything a caller can reach is per tenant: the directory of members,
-boxes and mail, tasks and contexts, the pair index, and the bus topics (all of them keys under
+boxes and mail, tasks and contexts, the lists of open mail tasks, and the bus topics (all of them keys under
 `t:<tenant>:`, STA-1); so are wake events and `wake.stuck`, whose payload names its tenant
 (MAIL-7). *(proposed)* So are inboxes and notifications, whose payload names its tenant
-(MAIL-23, MAIL-37); wakes go, and the pair index becomes the list of open mail tasks (STA-1). No operation
+(MAIL-23, MAIL-37); wakes go. No operation
 reads or writes across tenants. The same name in two tenants is two agents.
 
 **TNT-5.** A configured agent is in every tenant, unless its entry lists `tenants`

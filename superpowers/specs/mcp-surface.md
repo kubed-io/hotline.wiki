@@ -154,7 +154,7 @@ plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30). T
 | `to` | string, required | The agent's address, `<namespace>/<name>` as the directory lists it (a bare name means `default/<name>`, MAIL-2), or the `from` of a message in your inbox |
 | `message` | string | The text; required unless `task_id` is given. On a task waiting on input, the reason sent with a `false` approval, or with no `inputs` the answer to every pending input (MCP-35) |
 | `context_id` | string | Continue that conversation |
-| `task_id` | string | The task being answered: one of yours waiting on input, or *(proposed)* a message in your inbox, by its `task_id` (MAIL-33) |
+| `task_id` | string | The task being answered: one of yours waiting on input, or a message in your inbox, by its `task_id` (MAIL-33) |
 | `inputs` | object, `{"<input_id>": true \| false \| string}` | Answers to the task's pending inputs, by `input_id`, several at once (MCP-35); only with `task_id` |
 | `wait_seconds` | number `>= 0` | Path B only: how long to wait before returning a working handle |
 
@@ -661,16 +661,14 @@ instructions, the tool descriptions and the skill carries the request's prefix (
 GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 675
 characters plain and 739 once a 16-character prefix is written into their four addresses, and a
 test holds them under 800. *(to go)*: every sentence of this row about members, the member key
-header and its Mail line with `_next`. *(proposed)* Every text that says how to answer mail names
+header and its Mail line with `_next`. Every text that says how to answer mail names
 the task: `send_message(to=<its from>, task_id=<its task_id>, message=…)` (MAIL-33). *(proposed)* In both
 sending modes one sentence says that "check your mail" means the `inbox` prompt (MCP-42): read
 `a2a://inbox`, take what waits from `a2a://inbox/next`, and answer each with its `task_id`. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,
 `leave` or `member_id`.
 
-Mismatch: the code's Mail lines and the inbox message's description say to answer with no
-`task_id`, and the instructions are 664 and 728 characters. The hooks' text (MBR-6) keeps saying so
-until it goes.
+Mismatch: the hooks' text (MBR-6) still says to answer with no `task_id` until it goes.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering an input
 (`pending_inputs` and their `value_schema`, `inputs`, a partial answer, a bare reply that accepts
@@ -680,11 +678,8 @@ couldn't show (read `a2a://tasks/<task_id>` and answer with `send_message(to, ta
 reading `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling with
 `cancel_task` or the client's task cancel (`TaskStop`), which only dismisses a task at an input. It says what a
 `send_message` result's links are (MCP-33): the task while it works, and *(to go)* for a member
-`a2a://inbox/_next` with how many messages wait. *(proposed)* It teaches answering mail by its
+`a2a://inbox/_next` with how many messages wait. It teaches answering mail by its
 `task_id` (MAIL-33). It never names `join`, `leave` or `member_id`.
-
-Mismatch: the skill says to answer mail with no `task_id`, and that a new send replaces the open
-one.
 
 **MCP-42.** *(proposed)* Hotline serves one MCP prompt, `inbox`, which Claude Code shows as
 `/mcp__hotline__inbox`. Its few lines tell the agent to read `a2a://inbox`, take each waiting message

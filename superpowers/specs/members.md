@@ -129,8 +129,6 @@ text}`, and a notice of the member's own task adds `state` and, for an input, `p
 message=…)` (MBR-5, MAIL-33): the server instructions and the bundled skill say so. `from` need not be in
 `a2a://agents`; it can be an A2A or anonymous asker.
 
-Mismatch: the instructions and the skill say to answer with no `task_id`.
-
 ## Joining before the harness
 
 **MBR-15.** *(to go)* `hotline member join --namespace NS --name NAME [--label KEY=VALUE]…

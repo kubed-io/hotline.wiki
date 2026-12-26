@@ -42,7 +42,10 @@ hotline member leave
 ```
 
 Each message reads `{id, from, task_id, context_id, text}`. To answer one, send to its `from`:
-there is no reply, an answer is a message. When the sender asked over
+there is no reply, an answer is a message. `member send` takes no `task_id`, so it answers only
+when a single task from that sender is open. With several open it sends a new message to a member,
+and is refused, naming them, for a sender with no inbox, whom you answer over MCP with its `task_id`
+(see "Read mail over MCP" below). When the sender asked over
 [A2A](https://a2a-protocol.org/), its task completes with
 your text. `hotline member ack ID` acknowledges one message without taking the rest. `leave` puts
 the member offline; it keeps its name, and mail still waits for it.
@@ -61,7 +64,7 @@ lists what waits. In [Claude Code](https://code.claude.com/docs/en/overview)'s `
 }
 ```
 
-Answer with `send_message` to the message's `from`, with no `task_id`.
+Answer with `send_message` to the message's `from`, with the message's `task_id`.
 
 ## A Claude Code session that joins on its own
 

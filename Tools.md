@@ -70,7 +70,7 @@ what to read next.
 | `to` | string | yes |  | The agent's address, <namespace>/<name> as the directory lists it (a bare name means default/<name>), or the `from` of a message in your inbox. |
 | `message` | string or null | no | `null` | The text to send. Required unless task_id is given. On a task waiting on input, the reason sent with a false approval, or with no inputs the answer to every pending input. |
 | `context_id` | string or null | no | `null` | Continue this conversation: the context_id an earlier message from the same agent returned. Omit to start a new one. |
-| `task_id` | string or null | no | `null` | The task waiting on input that this answers. |
+| `task_id` | string or null | no | `null` | The task this answers: one of yours waiting on input, or a message in your inbox, by its task_id. |
 | `inputs` | map of boolean or string or null | no | `null` | Answers to a task's pending inputs, by input_id: true or false for an approval, an option or text for a question. Only with task_id. |
 | `wait_seconds` | number or null | no | `null` | How long to wait for the agent's message before returning a task that is still working. Defaults to the server's. |
 
