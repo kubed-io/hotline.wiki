@@ -22,6 +22,7 @@
 | `backends[].model` |  |  | string or null | `null` |  | Sent when set. |
 | `backends[].body` |  |  | object |  |  | Merged into every request body (BCK-3). |
 | `backends[].stream` |  |  | boolean | `false` |  | Consume the endpoint's SSE (BCK-5). |
+| `backends[].metadata` |  |  | boolean | `true` |  | Send Hotline's context id, task id and sender in each request's metadata (BCK-3). |
 | `agents` | `HOTLINE_AGENTS` | `--agents` | list of `AgentEntry` |  |  | The configured agents, as a YAML list or a JSON array. Each names a backend, and its params fill that backend's {key} placeholders. |
 | `agents[].name` |  |  | string |  |  | Unique within its namespace. |
 | `agents[].title` |  |  | string or null | `null` |  | Display name; the name when unset. |

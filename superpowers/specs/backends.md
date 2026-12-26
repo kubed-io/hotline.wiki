@@ -99,14 +99,14 @@ would split the conversation (BCK-4).
 ## `openai_responses`: requests
 
 The rest of this page is the `openai_responses` backend. Its entry adds `continuity`,
-`approvals_url`, `conversations_url`, `model`, `body`, `stream` and *(proposed)* `metadata` to
+`approvals_url`, `conversations_url`, `model`, `body`, `stream` and `metadata` to
 `HttpBackendConfig` (CFG-15).
 
 **BCK-2.** A request is `POST <url>` with `Content-Type: application/json` and the
 agent's auth: `bearer` sends `<header>: Bearer <token>`, `header` sends `<header>: <token>`.
 
 **BCK-3.** The body is the agent's `body`, then Hotline's keys over it: `input` (the
-message text), the cursor (BCK-4), `model` when set, and `stream`. *(proposed)* It also carries
+message text), the cursor (BCK-4), `model` when set, and `stream`. It also carries
 `metadata` on every request, a first message and an answer alike: the agent's own
 `body.metadata`, then `hotline_context_id` (the task's `context_id`), `hotline_task_id` and
 `hotline_sender` (the task's caller, `<namespace>/<name>`) over it, so the agent can tell two
