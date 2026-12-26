@@ -119,7 +119,7 @@ title, and keeps them out of `open` mailbox names. All of that goes with members
 
 **MAIL-22.** *(to go)* A member's own task reaches its inbox. A task whose sender is a member proven on the
 send (MBR-26, MCP-34, or the member routes' token, MBR-5) is told each state its sender must see
-once, inline or by mail: `completed`, `input_required`, `failed`, and `cancelled` unless the sender
+once, inline or by mail: `completed`, `input_required`, `failed`, `rejected`, and `cancelled` unless the sender
 cancelled it itself (its `cancel_task` or a hang-up, MAIL-3). A
 send that returns such a state has told it, and it is not mailed. Any later one is put in the
 sender's box as mail, as MAIL-3 to MAIL-5 keep mail (`members.message_ttl`, acknowledged as any
@@ -217,7 +217,7 @@ them, a poller or a person, runs outside Hotline.
 **MAIL-16.** The timer `expire:<task_id>` fires at a mail's `answer_timeout` (MAIL-5). It is
 `pydocket`'s keyed scheduling: `docket.add(fn, when=<aware datetime>, key=…)` (a second add with the
 same key is a no-op while it is scheduled or running), and `docket.cancel(key)` when the mail was
-answered (*(proposed)*: answered, refused (MAIL-35) or cancelled). One replica runs it, and it survives a restart. Nothing in Hotline runs on
+answered, refused (MAIL-35) or cancelled. One replica runs it, and it survives a restart. Nothing in Hotline runs on
 a schedule of its own. It needs at least one serving Hotline on the store: a deployment with none
 expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes
 a taken message (MAIL-5). Its key carries its tenant, as every key does (STA-1).
