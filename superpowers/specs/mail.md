@@ -278,7 +278,8 @@ A message that arrives during a series starts none of its own. A notification na
 waiting message's task and sender (MAIL-37).
 
 Mismatch: the code takes a name as live while its member has a live presence (MAIL-7), and a
-series is its member box's (MAIL-6).
+series is its member box's (MAIL-6). A presence held straight to the store sets no `lapse:` timer
+(MAIL-21), so one that lapses doesn't resume a paused series until the next message lands.
 
 **MAIL-37.** A notification is JSON. It never carries the message's text:
 

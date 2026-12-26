@@ -128,6 +128,45 @@ To answer mail, Claude calls `send_message` with `to` set to the message's `from
 self-registered session's MCP connection carries no member headers, so its answers go out as a
 caller that Hotline has not verified.
 
+## When nobody is running
+
+A name can be covered before anyone has used it. List it in a `notifiers` entry's `addresses`, and
+mail to it waits in a box for the name ([MAIL-41](https://github.com/kubed-io/hotline/wiki/mail))
+though no member holds it yet. A webhook tells you it is waiting:
+
+```yaml
+notifiers:
+  - kind: webhook
+    addresses: "cluster/reviewer, docs/*"
+    url: https://hooks.example.com/hotline
+    auth: {type: bearer, token: {env: HOOK_TOKEN}}
+```
+
+`addresses` is a selection, with no alias and no `label:`; an exact item may not name a configured
+agent. A kind's other fields are in [the config schema](Configuration#notifiers).
+
+While mail waits for a covered name and no member of it is present, each entry covering the name is
+told at once, then again after 30, 60, 120 and 240 seconds, and every 300 seconds after that, until
+the mail is taken, refused or times out ([MAIL-36](https://github.com/kubed-io/hotline/wiki/mail) to
+MAIL-39). A member that was present when the mail landed is told when its presence ends. A webhook
+gets a POST with the tenant, the address, how many wait, the `task_id`, who sent it and a
+`notification_id` and `repeat` count; any 2xx delivers. It never carries the message text
+([MAIL-37](https://github.com/kubed-io/hotline/wiki/mail)). Start a member that joins the name, and
+it takes the mail.
+
+To say no instead, refuse the message with its `task_id`
+([HTTP-6](https://github.com/kubed-io/hotline/wiki/http)):
+
+```sh
+curl -X POST https://hotline.example.com/inbox/refuse \
+  -H 'Content-Type: application/json' \
+  -d '{"task_id": "TASK_ID", "reason": "Not something this inbox handles."}'
+```
+
+The message leaves its box, taken or not, and its task ends `rejected` with the reason as its
+status message, which the sender reads. A bad reason is a 400, an unknown mail task a 404, and one
+that already ended a 409.
+
 ---
 
 See also: [Clients](Clients) · [Tenants and selections](Tenants-and-Selections) ·

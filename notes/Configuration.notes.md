@@ -18,6 +18,15 @@ sendable and the default agent only in those tenants; anywhere else it is unknow
 unknown agent always gets. A member may take the name of a configured agent in a tenant the agent is
 not in.
 
+## Notifiers
+
+`notifiers[]` entries say who is told when mail waits for a name nobody is running; the entry's `kind`
+is `webhook`, and its fields, such as `url`, `auth` and `timeout`, are in the schema
+(`/config.schema.json`, also
+[`generated/config.schema.json`](https://github.com/kubed-io/hotline/blob/main/generated/config.schema.json)),
+as a backend's are. [Members and mail](Members-and-Mail#when-nobody-is-running) shows one at work
+([CFG-19](https://github.com/kubed-io/hotline/wiki/config)).
+
 ## Tenant over stdio
 
 An HTTP request names its tenant in `Hotline-Tenant`. Over stdio there are no headers, so the server
