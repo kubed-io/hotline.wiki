@@ -88,7 +88,7 @@ offline check and every refusal about the message or the task. The unknown-agent
 agents that accept the caller. On A2A the refusal is the route's `404` (`No such agent.` or
 `No default agent.`), given after the body is checked.
 
-**TNT-14.** An answer always passes (MAIL-3, MBR-5; *(proposed)* MAIL-33, by `task_id` or not): the recipient opened the
+**TNT-14.** An answer always passes (MAIL-3, MBR-5; MAIL-33, by `task_id` or not): the recipient opened the
 conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
 honest agents apart, not hostile ones; with verified identities (TNT-9) it checks them.
 

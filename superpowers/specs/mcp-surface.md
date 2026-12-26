@@ -202,7 +202,7 @@ These change, and the rest stand.
   is that task's next turn, queued behind the current one, and to an inbox it lands as a message of
   the same task. The two never meet: an answer names a task whose caller is `to`, a follow-up one
   whose caller is the caller. Any other task it names is still not found.
-- *(proposed)* A send with no `task_id` and a `to` the agent lookup refuses, from a caller that
+- A send with no `task_id` and a `to` the agent lookup refuses, from a caller that
   holds several open mail tasks from that `to`, is refused naming them (MAIL-33):
   `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
 
