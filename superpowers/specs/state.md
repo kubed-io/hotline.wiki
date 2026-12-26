@@ -27,6 +27,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
 | `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
 | `t:<tenant>:open:<caller>:<agent>` | the ids of the open mail tasks `<caller>` sent to `<agent>`, oldest first, at most 100 (the oldest dropped): a task joins it when it is created and leaves it when it ends, whatever ends it (an answer, a refusal, a cancel, its `expire:` timer, a stop); a reader skips an id whose task has ended, and a write that adds an id drops those (MAIL-33) | `members.answer_timeout` (`mail.answer_timeout` once CFG-20 is built) plus 60 s, reset on every write |
+| `t:<tenant>:queue:<caller>:<namespace>/<name>:<context_id>` *(proposed)* | a conversation's queue, `[[task_id, turn], …]`, oldest first (STA-17) | `hub.context_ttl`, reset on every write |
 | `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
@@ -42,6 +43,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:mcp:<mcp_task_id>` | the park index: `{task_id, caller}` of the Hotline task a path A MCP task parked on (MCP-15, STA-13); never cleared | `hub.input_timeout` plus 300 s |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | Docket `t:<tenant>:input:<task_id>:<turn>` | a task's input timeout (STA-16) | until it runs |
+| Docket `t:<tenant>:queued:<task_id>:<turn>` *(proposed)* | a queued turn's fallback check (STA-18) | until it runs |
 | Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` *(to go)* | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 | topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` *(to go)* | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
@@ -95,7 +97,8 @@ task group.
 
 **STA-7.** Where a turn runs:
 - an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
-  execution, and never enqueues a second task to wait on (QUE-10);
+  execution, and never enqueues a second task to wait on (QUE-10); *(proposed)* except a task that
+  waits in its conversation's queue, whose turn is Docket work as below (STA-18);
 - every other front door enqueues `work.turn(tenant, task_id, n)` with key
   `t:<tenant>:turn:<task_id>:<n>` and waits on the bus in the request.
 
@@ -122,6 +125,49 @@ message by id, so it neither adds the message again nor starts a second task.
 **STA-12.** `tasks.concurrency` defaults to `20` (CFG-5): one worker slot per running
 turn.
 
+## A conversation's queue
+
+**STA-17.** *(proposed)* Each conversation with a configured agent whose backend entry has
+`queue: true` (BCK-31) keeps its open tasks in order, in its queue (STA-1), built only by
+`hub/records.py`. Its entries are `[task_id, turn]`, so a later turn of a task can wait in it too;
+the head is a task, and its own later turns never wait behind it.
+- A task joins it when it is created, by a compare-and-set, so the order is the order in which the
+  joins landed. A redelivered send finds its task already made, and joins only if its entry is
+  missing and the task is still `submitted` at turn 0. A task created ended (STA-13) joins no
+  queue. A failed join is logged by type and never raised.
+- A task leaves it when it ends, however it ends: completed, failed, cancelled, timed out at an
+  input (STA-16), or stopped (STA-14). The leave is in the task write that ends it, as an open mail
+  task's is (STA-1). A failed leave is logged by type and never raised.
+- The head is the task of the first entry whose task is neither ended nor gone. A task that waits
+  on an input is still the head until it ends. A reader skips an entry whose task has ended or
+  gone, and a write drops them. A task whose entry is missing (its join failed, or the queue
+  expired) counts as the head: it runs rather than wait for a leave that will never come. A head
+  left `working` by a cursor write that ran out of time (STA-13) holds its queue until a cancel or
+  a redelivery (STA-11) ends it, or its record expires (`hub.task_ttl`).
+- A task behind the head is `submitted`, with the `status_message`
+  `waiting for the tasks before it in this conversation`. The claim of its turn clears it.
+- Mail joins no queue (MAIL-32), nor does a task with `queue: false`.
+
+**STA-18.** *(proposed)* A task behind its queue's head when it is accepted waits, and its turn
+runs only as Docket work, whichever door sent it (STA-7). Nothing waits for a queue in a worker, so
+more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of another conversation:
+- Every task that joins a queue has its fallback check `t:<tenant>:queued:<task_id>:<n>` armed
+  60 seconds out before it is created, so a crash anywhere after still leaves it a way to run. A
+  waiting task's turn is not queued when it is accepted: only its fallback is armed.
+- The write that ends a head and takes it off its queue queues the new head's turn at once as
+  `t:<tenant>:turn:<task_id>:<n>`, best effort: a failure is logged by type, and the fallback runs
+  it. A task that ends is the head when every entry before it has ended or gone. The write that
+  ends a task behind the head starts nothing.
+- The fallback check, when it runs, does nothing for a task that has ended or has run that turn.
+  It queues the turn of a head, and arms itself again 60 seconds out for a task still behind one,
+  so it fires every 60 seconds while its task waits, each time on a worker only for that check. It
+  is how a waiting task whose head ended without starting it, as across a restart, still runs.
+- As a guard, a turn reads the queue before its claim. Not its task's head, it arms the fallback
+  and ends at once, with nothing claimed or written. No door or check queues such a turn.
+- A head's turn runs where STA-7 says. When both a path A execution and a Docket turn queued by
+  the head's predecessor reach it, the claim (STA-9) lets one run it: a Docket turn that loses
+  ends, and a path A execution that loses waits on the task.
+
 ## Cancel and shutdown
 
 **STA-13.** A cancel, from any replica, sets `state = "cancelled"` through `Store.update`
@@ -133,16 +179,18 @@ execution cancelled before its claim (MCP `tasks/cancel`, or the caller's cancel
 accept, the listen setup or the claim's write) ends its task `cancelled` the same way, through a
 shielded `Hub.abandon`, with nothing sent; a sent turn is left to STA-11 or the runner's own
 cleanup. A send on either path cancelled after it claimed its conversation and before its task
-was written writes the task ended the same way, shielded, so the conversation takes the next
-message at once; only a sender that dies there holds it, until the claim lapses (10 seconds). Every
-shielded cleanup gives up after 10 seconds, each on its own, with one warning naming the task and
-what was left undone; the cancellation, or the call's result, then goes on. A conversation claimed
-by a send whose cleanup gave up is freed when the claim lapses. The shielded write of the backend's
+was written writes the task ended the same way, shielded, so the conversation's latest task is
+never one nobody will create. Every shielded cleanup gives up after 10 seconds, each on its own,
+with one warning naming the task and what was left undone; the cancellation, or the call's result,
+then goes on. The shielded write of the backend's
 cursor (or of the forgotten context) has the same 10 seconds, but running out fails it as a store
 error does: the result is never applied, and the task stays `working` under its runner until STA-11
 or a caller's cancel ends it. A redelivered turn that finds its task terminal clears its own `runner_key`; a path A
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
+
+Mismatch: the code holds a conversation whose claim names a task not yet created busy until the
+claim lapses (10 seconds, `CLAIM_GRACE`). No conversation is busy once MAIL-32 is built.
 
 A task parked at an input on path A (MCP-15) runs no code, so fastmcp-tasks' `tasks/cancel`
 reaches no `CancelledError`. Hotline's `TaskCancels` middleware hears it instead: after
@@ -162,7 +210,9 @@ path A turn is. A path A wait on mail cancelled the same way withdraws the mail 
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
 caller polls a task nobody runs. It writes every task first, then tells their backends, within
 10 seconds in all, however many turns run. When the time runs out it logs one warning with how many
-tasks it didn't write, and the drain goes on. Once `stop()` has begun, a cancelled claimed turn (including
+tasks it didn't write, and the drain goes on. *(proposed)* Each of those writes leaves its task's
+queue and queues the next head's turn (STA-18), inside the same 10 seconds; that turn runs on
+whichever worker takes it, as any turn queued while a replica stops. Once `stop()` has begun, a cancelled claimed turn (including
 one claimed after `stop()` ran), and a path A execution cancelled before its claim, ends `failed`
 with `the server stopped; send again`, not `cancelled`. A turn claimed after `stop()` ran and
 never cancelled runs to its end as usual: the drain never cancels it. A path B turn cancelled before its claim stays on Docket. Claims

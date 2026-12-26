@@ -102,7 +102,9 @@ load.
 `HOTLINE_BACKENDS` or `--backends`. Default `[]`. An entry's `kind` names an installed backend
 (BCK-20), and the entry is validated as that backend's own model (BCK-22), so each kind has its own
 fields and the config's JSON Schema describes every installed kind. A `kind` no installed backend
-has fails the load. Every entry has a `name` (a slug, unique among backends) and `kind`. Its URL
+has fails the load. Every entry has a `name` (a slug, unique among backends) and `kind`, and
+*(proposed)* `queue`, a `bool`, `true` by default, which says whether a second message in a
+conversation waits for the tasks before it (BCK-31). Its URL
 fields may hold placeholders (CFG-16), so one entry serves many agents:
 
 ```yaml
@@ -150,6 +152,7 @@ entry, which wins:
 | `model` | `str \| None` | `None` | Sent when set |
 | `body` | `dict` | `{}` | Merged into every request body (BCK-3) |
 | `stream` | `bool` | `false` | Consume SSE (BCK-5) |
+| `metadata` *(proposed)* | `bool` | `true` | Send Hotline's keys in the request's `metadata` (BCK-3) |
 
 *(proposed)* An `a2a` backend (the `kagent` entry above) has no `url`; it has `auth` and `timeout` as above, and:
 
