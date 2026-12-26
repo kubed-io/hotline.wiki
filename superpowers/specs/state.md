@@ -27,7 +27,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
 | `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
 | `t:<tenant>:open:<caller>:<agent>` | the ids of the open mail tasks `<caller>` sent to `<agent>`, oldest first, at most 100 (the oldest dropped): a task joins it when it is created and leaves it when it ends, whatever ends it (an answer, a refusal, a cancel, its `expire:` timer, a stop); a reader skips an id whose task has ended, and a write that adds an id drops those (MAIL-33) | `members.answer_timeout` (`mail.answer_timeout` once CFG-20 is built) plus 60 s, reset on every write |
-| `t:<tenant>:queue:<caller>:<namespace>/<name>:<context_id>` *(proposed)* | a conversation's queue, `[[task_id, turn], …]`, oldest first (STA-17) | `hub.context_ttl`, reset on every write |
+| `t:<tenant>:queue:<caller>:<namespace>/<name>:<context_id>` | a conversation's queue, `[[task_id, turn], …]`, oldest first (STA-17) | `hub.context_ttl`, reset on every write |
 | `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |
 | `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
@@ -127,7 +127,7 @@ turn.
 
 ## A conversation's queue
 
-**STA-17.** *(proposed)* Each conversation with a configured agent whose backend entry has
+**STA-17.** Each conversation with a configured agent whose backend entry has
 `queue: true` (BCK-31) keeps its open tasks in order, in its queue (STA-1), built only by
 `hub/records.py`. Its entries are `[task_id, turn]`, so a later turn of a task can wait in it too;
 the head is a task, and its own later turns never wait behind it.
@@ -144,7 +144,7 @@ the head is a task, and its own later turns never wait behind it.
   expired) counts as the head: it runs rather than wait for a leave that will never come. A head
   left `working` by a cursor write that ran out of time (STA-13) holds its queue until a cancel or
   a redelivery (STA-11) ends it, or its record expires (`hub.task_ttl`).
-- A task behind the head is `submitted`, with the `status_message`
+- *(proposed)* A task behind the head is `submitted`, with the `status_message`
   `waiting for the tasks before it in this conversation`. The claim of its turn clears it.
 - Mail joins no queue (MAIL-32), nor does a task with `queue: false`.
 
@@ -156,8 +156,9 @@ more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of anoth
   waiting task's turn is not queued when it is accepted: only its fallback is armed.
 - The write that ends a head and takes it off its queue queues the new head's turn at once as
   `t:<tenant>:turn:<task_id>:<n>`, best effort: a failure is logged by type, and the fallback runs
-  it. A task that ends is the head when every entry before it has ended or gone. The write that
-  ends a task behind the head starts nothing.
+  it. A task that ends is the head when every entry before it has ended or gone, or when a write
+  has already dropped its entry; either way the new head's turn is queued only when it has not
+  run yet. The write that ends a task behind the head starts nothing.
 - The fallback check, when it runs, does nothing for a task that has ended or has run that turn.
   It queues the turn of a head, and arms itself again 60 seconds out for a task still behind one,
   so it fires every 60 seconds while its task waits, each time on a worker only for that check. It
