@@ -359,7 +359,7 @@ curl -X POST "$URL/members/string/send" --json '{"text":"Hello","to":"default/as
 | 400 | The body isn't a send, its text is blank, or the tenant is no slug. | [Error](#error) |
 | 403 | The token is missing, wrong or superseded, or the member left. | [Error](#error) |
 | 404 | No such member, agent or conversation. | [Error](#error) |
-| 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
+| 409 | The agent is offline. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
 ## POST /members/{member_key}/wake

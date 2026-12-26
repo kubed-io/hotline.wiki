@@ -189,9 +189,6 @@ or a caller's cancel ends it. A redelivered turn that finds its task terminal cl
 cancel nobody hears clears the key and tells the backend. A running path A turn holds one Redis
 subscription.
 
-Mismatch: the code holds a conversation whose claim names a task not yet created busy until the
-claim lapses (10 seconds, `CLAIM_GRACE`). No conversation is busy once MAIL-32 is built.
-
 A task parked at an input on path A (MCP-15) runs no code, so fastmcp-tasks' `tasks/cancel`
 reaches no `CancelledError`. Hotline's `TaskCancels` middleware hears it instead: after
 fastmcp-tasks' own handler succeeds, it looks the MCP task up in the park index

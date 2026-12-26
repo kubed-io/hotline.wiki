@@ -187,14 +187,13 @@ plain:
   text. Nothing is written or sent before these checks pass.
 - A `context_id` with no context record for this caller and agent:
   `Context 'ctx_…' not found for agent 'x'; omit context_id to start a new conversation.`
-- A `context_id` whose latest task is `working` or `input_required`: refused, naming that task.
 
 These change, and the rest stand.
 
 - A `context_id` refuses no second mail task: the conversation holds several open
   mail tasks (MAIL-32).
-- *(proposed)* A `context_id` refuses no second task with a configured agent either: the line
-  above that refuses one whose latest task is `working` or `input_required` goes (MAIL-32).
+- A `context_id` refuses no second task with a configured agent either, whatever state its
+  latest task is in (MAIL-32).
 - *(proposed)* With a configured agent, a second task on a conversation waits its turn or goes at
   once (MAIL-32, BCK-31).
 - A `task_id` with a `message` and no `inputs` may name a mail task the caller received from `to`,
@@ -208,8 +207,7 @@ These change, and the rest stand.
   holds several open mail tasks from that `to`, is refused naming them (MAIL-33):
   `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
 
-Mismatch: the code refuses a second open task in a configured agent's conversation
-(`ContextBusy`), and takes no follow-up.
+Mismatch: the code takes no follow-up.
 
 **MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
 with no name, before anything is written, with this text:
