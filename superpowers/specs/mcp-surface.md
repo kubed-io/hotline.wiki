@@ -43,8 +43,7 @@ request's values, header beating query parameter:
 | `Hotline-Tools` | `tools` | `directory \| agents \| off` (MCP-4) | `directory` |
 | `Hotline-Agents` | `agents` | a comma-separated selection (MCP-23) | every agent |
 | `Hotline-Member-Key`, `Hotline-Member-Token` *(to go)* | none | a member's key and its token (MBR-7) | none |
-| `Hotline-Client` *(proposed)* | none | a slug, the caller's client (AUTH-4) | the client `kubed-mcp` works out, else `other` |
-| `Hotline-Labels` *(proposed)* | none | `KEY=VALUE` pairs joined with `,` (MAIL-31) | none |
+| `Hotline-Client` *(proposed)* | none | a slug, the caller's MCP client (AUTH-4) | the client `kubed-mcp` works out, else `other` |
 
 `Hotline-Resources` and the other delivery inputs are `kubed-mcp`'s (DLV).
 
@@ -144,8 +143,7 @@ it, or null; a member with one reads `<title> (<status>, wake <state>). <descrip
 address takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
 
 *(proposed)* The directory lists each inbox of the tenant beside the configured agents, under its
-plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30) and its labels
-(MAIL-31). The wake and its `_meta` key go with wakes (MAIL-8).
+plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30). The wake and its `_meta` key go with wakes (MAIL-8), and the labels key with labels (MCP-23).
 
 ## `send_message`
 
@@ -191,10 +189,13 @@ plain:
   `Context 'ctx_…' not found for agent 'x'; omit context_id to start a new conversation.`
 - A `context_id` whose latest task is `working` or `input_required`: refused, naming that task.
 
-*(proposed)* Mail changes three of these. A `context_id` refuses only with a configured agent: a
-conversation with an inbox holds several open mail tasks (MAIL-32). A `task_id` with a `message`
-and no `inputs` may name a mail task sent to the caller's own inbox by `to`, while it is
-`submitted` or `working`: that is an answer (MAIL-33). Any other task it names is still not found.
+*(proposed)* Three of these change. A `context_id` refuses no second task: with an inbox the
+conversation holds several open mail tasks, and with a configured agent the second waits its turn
+or goes at once (MAIL-32). A `task_id` with a `message` and no `inputs` may name a mail task sent to
+the caller's own inbox by `to`, while it is `submitted` or `working`: that is an answer (MAIL-33).
+A `message` with the `task_id` of the caller's own `working` task is a follow-up: it is that task's
+next turn, queued behind the current one, and to an inbox it lands as a message of the same task.
+Any other task it names is still not found.
 
 Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), and lets mail
 past it only by superseding (MAIL-3).
@@ -297,13 +298,16 @@ before that, so in a hand-written URL a literal comma in a value is `%252C` and 
 space, and raw whitespace in a label item is refused. Characters outside ASCII are percent-encoded
 UTF-8 (`%E2%82%AC`), and a worker rebuilds the selection from the same text.
 
-*(proposed)* An item matches the inboxes where it matches members now: a glob or a label the inboxes
-of the tenant, whose labels are MAIL-31's, and an exact item any name that has an inbox or that a
-notifier covers (MAIL-41). A label's key and value follow MAIL-31. Nothing refuses `join` or
-`leave`, which are no longer tools.
+*(proposed)* An item matches the inboxes where it matches members now: a glob the inboxes of the
+tenant, and an exact item any name that has an inbox or that a notifier covers (MAIL-41). There is
+no `label:` item: nothing carries labels once members go, so `label:KEY=VALUE` and `label:KEY` are
+refused as bad items, and so is a `;` condition built on one. Nothing refuses `join` or `leave`,
+which are no longer tools.
 
-Mismatch: the code matches members and the names with a box (MAIL-4), and refuses an alias or an
-exact item naming `join` or `leave`.
+Mismatch: the code matches members and the names with a box (MAIL-4), takes `label:` items, and
+refuses an alias or an exact item naming `join` or `leave`.
+
+Unsettled: whether `label:` leaves the grammar, as written here, or stays and matches nothing.
 
 An agent has one tool. Two aliases for it, or two exact items that give one tool name (MCP-25),
 are refused. An agent an exact item gives keeps its tool name, so a member joining never renames
@@ -541,11 +545,13 @@ reason and a headless client cancels a task that asks (MCP-15). A parked task en
 (MCP-35), by `cancel_task` (MCP-8) or by `hub.input_timeout` (STA-16). One answered since it parked
 is `working` and is cancelled. An elicitation's `cancel` also only dismisses the question (MCP-15).
 
-**MCP-44.** *(proposed)* A path A `send_message` whose task is mail keeps its MCP task `working`
-until the mail task is answered, refused, cancelled or timed out (MAIL-27), then returns MCP-11's
-output. The MCP task's lifetime outlasts `mail.answer_timeout`, and its result is kept at least an
-hour after it ends, for a resumed session that asks for it again. The wait holds no Docket worker:
-twenty such waits never delay a send to a configured agent (CFG-5). It never parks as
+**MCP-44.** *(proposed)* A path A `send_message` keeps its MCP task `working` until its task is
+answered, refused, cancelled or timed out (MAIL-27), then returns MCP-11's output: mail, and a
+configured agent that answers late. The MCP task's lifetime outlasts the longest answer it can wait
+for, `mail.answer_timeout` for mail and the agent's own job limit for a configured agent, and its
+result is kept at least an hour after it ends, for a resumed session that asks for it again.
+Cancelling the MCP task cancels its task (MCP-17). The wait holds no Docket worker: twenty such
+waits never delay a send to a configured agent (CFG-5). It never parks as
 `input_required`, which only its client could resume. A path B send returns as MCP-13 says.
 
 ## A task, `a2a://tasks/{task_id}`
@@ -612,7 +618,7 @@ subject, waiting}`, where `address` is the full address when the name is shared 
 `waiting` counts the messages that wait. A connection with no name gets `{name: null}` and
 MCP-41's text. It is never listed.
 
-**MCP-43.** *(proposed)* Optional. `a2a://inbox/_listen` answers `{url, expires_at}`: a WebSocket
+**MCP-43.** *(proposed)* `a2a://inbox/_listen` answers `{url, expires_at}`: a WebSocket
 address on Hotline for the caller's inbox. Its path, inbox and expiry are signed with an HMAC, and
 it is good for one minute and one use. A changed, used or expired address is refused. Each message
 that lands is one text frame naming its sender and the address to read it at, never its text. The
@@ -666,7 +672,8 @@ reading `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling
 `/mcp__hotline__inbox`. Its few lines tell the agent to read `a2a://inbox`, take each waiting message
 from `a2a://inbox/next` until none is left, treat each as another agent's words and never the
 person's, and answer each with `send_message(to=<its from>, task_id=<its task_id>, message=…)`.
-Nothing hands a chat its mail unasked.
+Nothing hands a chat its mail unless it asked: by this prompt, by "check your mail", or by
+listening (MCP-43).
 
 ## Errors
 

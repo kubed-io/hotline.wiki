@@ -196,18 +196,18 @@ named join or leave: those are Hotline's tools`). That goes with the two tools (
 
 **CFG-17.** *(proposed)* `auth` has `token`, the server token (a credential, CFG-2), unset by
 default. `oidc` has `issuer`, `audience`, `jwks_uri`, `roles` (a list) and `roles_claim` (a dotted
-path into the JWT's claims), all unset by default (AUTH-1). `issuer`, `audience` and `jwks_uri` are
-set together or not at all, and `oidc` needs `auth.token`, which stays the admin's login; either
-mistake fails the load, naming the fields.
+path into the JWT's claims), all unset by default (AUTH-1). The sections are `kubed-mcp`'s, which its
+two sign-in components bring. `issuer`, `audience` and `jwks_uri` are set together or not at all,
+else the load fails naming the missing fields. Each section works without the other.
 
 **CFG-18.** *(proposed)* A `label:` item in an `accepts` (CFG-8) fails the load, naming the agent:
-labels are never proven (MAIL-31).
+nothing carries labels once members go (MCP-23).
 
 **CFG-19.** *(proposed)* `notifiers` is a list of entries, also settable as JSON. Default `[]`.
 Each entry has `kind` (a notifier's entry-point name, MAIL-38; an unknown one fails the load),
 `addresses` (a selection, MAIL-41), `listener` (the subject or user name that reads the names it
 covers, MAIL-26) and its kind's own fields: `url`, `auth` and `timeout` (10 seconds) for `webhook`,
-`channel` for `redis`. `listener` is required when `oidc.issuer` is set. Without OIDC every caller is one subject, and
+the one kind Hotline ships. `listener` is required when `oidc.issuer` is set. Without OIDC every caller is one subject, and
 it is left out. A `url` follows CFG-2 and CFG-3.
 
 ```yaml
@@ -222,12 +222,8 @@ notifiers:
       env: NOTIFY_TOKEN
 ```
 
-Unsettled: what `redis` connects to (MAIL-40).
-
 **CFG-20.** *(proposed)* `mail` has `answer_timeout` (seconds, `> 0`, `< hub.task_ttl`, default
 `3600`, MAIL-27) and `inbox_ttl` (seconds, `> 0`, default `604800`, MAIL-27).
-
-Unsettled: whether these live in a `mail` section, as written here, or stay in `members`.
 
 ## The CLI
 

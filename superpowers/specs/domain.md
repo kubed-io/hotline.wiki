@@ -17,7 +17,7 @@ wire is [MCP surface](mcp-surface.md) and [A2A](a2a.md).
 | `kind` | `str` | The backend's kind (BCK-20), or `member` for a live session (*(proposed)*: `inbox` for an inbox, MAIL-23) |
 | `status` | `Literal["online", "busy", "offline"]` | A configured agent is `online` when `enabled`, else `offline`; a member's comes from its presence and heartbeat (MBR-2) (*(proposed)*: an inbox is `online` while it is live, MAIL-30, else `offline`) |
 | `skills` | `list[AgentSkill]` | `{id, name, description, tags}` |
-| `labels` | `dict[str, str]` | A member's labels (MBR-18) (*(proposed)*: an inbox's, MAIL-31); empty for a configured agent |
+| `labels` | `dict[str, str]` | A member's labels (MBR-18); empty for a configured agent (*(proposed)*: the field goes with labels, MCP-23) |
 | `capabilities` | `{streaming, multi_turn, approvals, push_notifications}` | DOM-3 |
 | `metadata` | `dict` | Display only; never a credential or an internal URL |
 
@@ -74,6 +74,7 @@ A2A-9). The field is not named `schema`, which shadows `BaseModel.schema`.
 | `context_id` | `str` | `ctx_` + a ULID; groups the turns of one conversation |
 | `agent` | `str` | The target agent's address, `<namespace>/<name>` (MAIL-1) |
 | `caller` | `str` | MCP-1's identity, or `a2a` |
+| `sender` *(proposed)* | `{subject, username} \| None` | The person who sent it (AUTH-7); null with no auth |
 | `state` | DOM-4 | |
 | `version` | `int` | +1 on every write |
 | `turn` | `int` | The turn running or last run, from 1 |

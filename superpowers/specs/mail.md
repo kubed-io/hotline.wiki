@@ -2,7 +2,7 @@
 
 How a message reaches an agent that may not be running: addresses, boxes that keep mail for an
 absent member, the wake events that ask something else to start it. *(proposed)* A connection's name
-is its inbox (MAIL-23 to MAIL-31), each send is a task that an answer names (MAIL-32 to MAIL-35),
+is its inbox (MAIL-23 to MAIL-30), each send is a task that an answer names (MAIL-32 to MAIL-35),
 and a notifier tells whoever starts agents until the mail is taken (MAIL-36 to MAIL-41). Outside apps send through A2A
 over HTTP, never through Hotline's store or bus (MAIL-11). A2A 1.0 says nothing about agents that
 aren't reachable; this area is Hotline's answer, carried so that a stock A2A client still works
@@ -37,7 +37,7 @@ aren't reachable; this area is Hotline's answer, carried so that a stock A2A cli
 Ids are never renumbered, so the file is not in numeric order. Read it by area: addresses (MAIL-1,
 MAIL-2), boxes (MAIL-3 to MAIL-6, MAIL-15, MAIL-22), waking (MAIL-7, MAIL-8, MAIL-17, MAIL-18,
 MAIL-16, MAIL-21, MAIL-9, MAIL-10), the bus (MAIL-19, MAIL-20; MAIL-11 to MAIL-13 are not planned),
-transports (MAIL-14), and *(proposed)* inboxes (MAIL-23 to MAIL-31), answering (MAIL-32 to MAIL-35)
+transports (MAIL-14), and *(proposed)* inboxes (MAIL-23 to MAIL-30), answering (MAIL-32 to MAIL-35)
 and notifying (MAIL-36 to MAIL-41).
 
 **MAIL-1.** Every agent has an address `<namespace>/<name>`, both slugs (CFG-8's
@@ -270,12 +270,10 @@ No turn runs for it.
 
 **MAIL-24.** *(proposed)* When a name has more than one inbox in a tenant, each has a full address,
 `<name>@<user>.<client>`: the name as the directory shows it (MAIL-2), the subject's
-`preferred_username`, and its client (AUTH-4). With no auth, or with the server
-token alone, there is one subject and no user part: `docs@claude`. A full address always names its
+user name (AUTH-1), and its client (AUTH-4). Beside OIDC the admin's user part is `admin`. With no
+auth, or with the server token alone, there is one subject and no user part: `docs@claude`. A full address always names its
 own inbox, wherever an agent is named. The agents index (MCP-7) and `GET /agents` (HTTP-2) show the
 plain name while the name has one inbox, and every full address once it has more.
-
-Unsettled: the user part of a JWT with no `preferred_username`, and of the admin beside OIDC.
 
 **MAIL-25.** *(proposed)* A plain name names the only inbox of that name in the tenant. With
 several, it names the sender's own subject's, when that subject has exactly one. Otherwise a send
@@ -285,7 +283,7 @@ card (A2A-5) and its A2A route follow the same rule.
 **MAIL-26.** *(proposed)* A name that a notifier covers (MAIL-41) has one inbox, which takes mail
 before anybody has used the name, and it is one caller whatever its client: a job's program and its
 model share it. It belongs to the notifier's `listener` (CFG-19). A request under that name from
-any other subject is refused, a send included. Without OIDC every caller is the listener.
+any other subject, the admin included, is refused, a send included. Without OIDC every caller is the listener.
 
 **MAIL-27.** *(proposed)* A mail task that nobody answers within `mail.answer_timeout` (CFG-20,
 an hour by default), taken or not, fails with `no answer from <agent>` (MAIL-16). Its message is
@@ -293,13 +291,9 @@ over then, and no read gives it again. An inbox that nobody reads and nobody wri
 `mail.inbox_ttl` (a week by default) is forgotten with what it holds. `hub.task_ttl` must exceed
 `mail.answer_timeout`, else the load fails naming both.
 
-Unsettled: where these two settings live once `members` goes (CFG-20).
-
 **MAIL-28.** *(proposed)* A message is *waiting*, *taken* or over. Several connections of one
 caller may read its inbox, and each message is taken by exactly one of them. A read of
-`a2a://inbox/next` (MCP-39) takes the message it gives. A program's `POST /inbox/take` lends it, and
-`POST /inbox/ack` with its id takes it (HTTP-5); a message lent and not acknowledged within 30
-seconds waits again. No read acknowledges or ends a message that another read took. Two reads at
+`a2a://inbox/next` (MCP-39) takes the message it gives. No read acknowledges or ends a message that another read took. Two reads at
 once never get one message. Taking moves its task from `submitted` to `working`.
 
 **MAIL-29.** *(proposed)* A message that was taken and not answered stays a row of `a2a://inbox`,
@@ -307,22 +301,20 @@ and readable at `a2a://inbox/{message_id}`, until its task ends (MCP-39). So a m
 was lost is still in sight. `next` never gives it again.
 
 **MAIL-30.** *(proposed)* A name is live while a read of `a2a://inbox/next` waits on its inbox, or
-a listen stream is open on it (MCP-43), and for 90 seconds after any request that carries the name.
-The agents index (MCP-7), `GET /agents` (HTTP-2) and the card show whether each inbox is live.
+a listen stream is open on it (MCP-43), and for 90 seconds after any request on its inbox: a read of
+`a2a://inbox` or of an address under it. A send under the name is no such request. The agents
+index (MCP-7), `GET /agents` (HTTP-2) and the card show whether each inbox is live.
 
-Unsettled: whether a send under the name counts as "a request on the inbox", or only a read of it.
-
-**MAIL-31.** *(proposed)* A request may carry `Hotline-Labels` (MCP-1), `KEY=VALUE` pairs joined
-with `,`: at most 32 keys, a key of 1 to 63 characters of letters, digits, `.`, `_`, `/` and `-`
-that starts with a letter or digit, and a value of at most 256 characters. The index, `GET /agents`
-and the card show the labels of whoever listened last (MAIL-30). They are for reading only:
-nobody proves them, so no accept list uses them (CFG-18).
+**MAIL-31.** *(not planned)* Labels on an inbox, sent in a `Hotline-Labels` header. They were for
+a job that listens on its own inbox, and such a runner is a backend instead (BCK-1).
 
 ## Answering
 
 **MAIL-32.** *(proposed)* Each send is a task of its own. Nothing is superseded, and a
 conversation can hold several open mail tasks, so a second message may follow before the first is
-answered. With a configured agent a conversation still holds one task at a time (MCP-9).
+answered. With a configured agent, too, a second message in a conversation opens a task of its
+own: it is sent once the tasks before it have ended, in the order they came, unless the agent's
+backend entry says to send it at once (MCP-9).
 
 **MAIL-33.** *(proposed)* An answer names its task: `send_message(to, task_id, message)` with the
 `task_id` the message carried in the inbox. It completes that task `COMPLETED` with the message, and
@@ -344,12 +336,13 @@ sender gets as it gets an answer. A task that has ended already is refused (`409
 ## Notifying
 
 **MAIL-36.** *(proposed)* While mail waits in an inbox whose name is not live (MAIL-30), and a
-notifier covers the name (MAIL-41), Hotline sends a notification. It repeats after 30 seconds,
-then with growing pauses up to five minutes, until the mail is taken, refused or timed out. One
-wait has one notification id, so a receiver can tell a repeat.
-
-Unsettled: whether one wait is an inbox's (one series for all its waiting mail) or a message's, and
-whether a repeat goes out while the name is live.
+notifier covers the name (MAIL-41), Hotline sends a notification. A series is the inbox's: it
+starts when a message waits while the name is not live, and one series covers all the mail that
+waits, with its count. It repeats after 30 seconds, then with growing pauses up to five minutes,
+until nothing waits: every message taken, refused or timed out. While the name is live no repeat
+goes out; when it stops being live with mail still waiting, the same series goes on. A series has
+one notification id, so a receiver can tell a repeat. A message that arrives during a series starts
+none of its own. A notification names the oldest waiting message's task and sender (MAIL-37).
 
 **MAIL-37.** *(proposed)* A notification is JSON. It never carries the message's text:
 
@@ -369,10 +362,9 @@ repeat tries again.
 **MAIL-39.** *(proposed)* `kind: webhook` POSTs the notification to the entry's `url`, with its
 `auth` and `timeout` (10 seconds by default). Nothing logged holds the URL or a token.
 
-**MAIL-40.** *(proposed)* `kind: redis` PUBLISHes the notification on the entry's `channel`, at
-most once for each repeat. The channel is the entry's own, never one of Hotline's topics (MAIL-19).
-
-Unsettled: which Redis it publishes to (CFG-19).
+**MAIL-40.** *(not planned)* A `redis` notifier. A webhook reaches whatever starts jobs, and a
+runner that must get the message itself is a backend (BCK-1). Another notifier is a package of its
+own (PKG-12).
 
 **MAIL-41.** *(proposed)* A notifier entry's `addresses` is a selection in MCP-23's grammar. Every
 name it covers has its inbox (MAIL-26) before its first use. A name a configured agent holds is
@@ -405,8 +397,8 @@ topic. Every state change of a task is published on `task.<caller>` as
 wake channels are `hotline:bus:t:<tenant>:wake` and `hotline:bus:t:<tenant>:wake.stuck`. That is
 the form of Hotline's own channels. The wake topics are internal: an external waker uses the
 namespace webhook (MAIL-10) and finds stuck boxes with `GET /agents?wake=stuck`, and subscribes to
-nothing. *(proposed)* The wake topics go with wakes. The `redis` notifier publishes on a channel
-of its own entry's (MAIL-40), never on one of Hotline's. *(not planned)* The topics `send` and `task.<caller>` (MAIL-11, MAIL-12) would have been
+nothing. *(proposed)* The wake topics go with wakes, and no notifier publishes on Hotline's
+topics. *(not planned)* The topics `send` and `task.<caller>` (MAIL-11, MAIL-12) would have been
 channels of the same form.
 
 **MAIL-20.** A send to a configured agent publishes no wake: such an agent is always
