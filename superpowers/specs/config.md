@@ -103,7 +103,7 @@ load.
 (BCK-20), and the entry is validated as that backend's own model (BCK-22), so each kind has its own
 fields and the config's JSON Schema describes every installed kind. A `kind` no installed backend
 has fails the load. Every entry has a `name` (a slug, unique among backends) and `kind`, and
-*(proposed)* `queue`, a `bool`, `true` by default, which says whether a second message in a
+`queue`, a `bool`, `true` by default, which says whether a second message in a
 conversation waits for the tasks before it (BCK-31). Its URL
 fields may hold placeholders (CFG-16), so one entry serves many agents:
 

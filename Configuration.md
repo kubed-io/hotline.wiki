@@ -8,6 +8,7 @@
 | `backends` | `HOTLINE_BACKENDS` | `--backends` | list of `OpenAIResponsesConfig` |  |  | The named connections, as a YAML list or a JSON array. An entry's kind names an installed backend, which adds its own fields. |
 | `backends[].name` |  |  | string |  |  | Unique across the backends. |
 | `backends[].kind` |  |  | string |  |  |  |
+| `backends[].queue` |  |  | boolean | `true` |  | Whether a second message in a conversation waits for the tasks before it (BCK-31); false sends it at once. |
 | `backends[].url` |  |  | string |  |  | The agent's endpoint. |
 | `backends[].auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
 | `backends[].auth.type` |  |  | string | `"none"` |  |  |

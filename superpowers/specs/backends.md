@@ -89,7 +89,7 @@ next one as `TurnResult.cursor`, which the hub stores back on the context record
 last turn to end writes it. A `TurnResult` with `forget_context` set tells the hub to delete the
 context record.
 
-**BCK-31.** *(proposed)* Every backend entry has `queue`, `true` by default (CFG-15). It is the
+**BCK-31.** Every backend entry has `queue`, `true` by default (CFG-15). It is the
 entry's alone: no agent sets its own. With `true` the conversations of its agents keep a queue
 (STA-17), so a second message waits for the tasks before it. With `false` each task's turn is sent
 at once, beside any open one. An `openai_responses` entry with `queue: false` and `continuity:
