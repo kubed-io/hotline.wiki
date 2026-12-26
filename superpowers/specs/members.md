@@ -40,7 +40,7 @@ one of those suffixed names keeps it. A title whose slug is empty names nothing.
 address follows its title: a registration with no alias, or a heartbeat, whose title gives another
 name renames the member and releases the old name, with no redirect from it, as if the session had
 had the new name the whole time: its mail, tasks and token are keyed by `member_key` and stay its
-own. A rename never adopts an open name's box (MAIL-6) waiting at the new name: it takes the next
+own. A rename never adopts a covered name's box (MAIL-6) waiting at the new name: it takes the next
 suffixed name instead. A heartbeat's title never renames a member an alias named, nor one that
 finds no free name. An explicit alias that is held is `409`. The name is unique in its namespace
 (MAIL-1) and changeable. Two registrations of one session at once, with

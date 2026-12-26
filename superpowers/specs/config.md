@@ -69,9 +69,8 @@ task's `ttlMs` (MCP-12). Work takes `Inject[Hub]`, and `Turns` resolves `Docket`
 configured agent fails the load.
 
 **CFG-13.** *(to go)* `members` (`MembersSettings`). Built: `ttl`, `join_ttl`, `answer_timeout`,
-`record_ttl`, `message_ttl`, the `namespaces` names and a namespace's `mailbox`; the rest is *(proposed)*,
-except `bus_ingress`, which is *(not planned)*: outside apps send through A2A over HTTP, never
-the bus (MAIL-11):
+`record_ttl` and `message_ttl`. `bus_ingress` is *(not planned)*: outside apps send through A2A
+over HTTP, never the bus (MAIL-11):
 
 | Field | Type | Default | env | arg |
 |---|---|---|---|---|
@@ -81,14 +80,11 @@ the bus (MAIL-11):
 | `record_ttl` | `int`, seconds, `>= max(ttl, join_ttl)` | `604800` | `MEMBERS_RECORD_TTL` | `--members-record-ttl` |
 | `message_ttl` | `int`, seconds, `> 0` | unset: `record_ttl`; at most `record_ttl` | `MEMBERS_MESSAGE_TTL` | `--members-message-ttl` |
 | `bus_ingress` *(not planned)* | `bool` | `true` | `MEMBERS_BUS_INGRESS` | `--members-bus-ingress` |
-| `namespaces` | list of namespace entries | `[]` | `MEMBERS_NAMESPACES` (JSON) | `--members-namespaces` |
 
 `answer_timeout` is checked on the root, against `hub.task_ttl`: a config whose `hub.task_ttl` is at
 or below it does not load. The two are independent: the sender waits `answer_timeout` for an
 answer, and the box lives `message_ttl` after its latest message, for an IDE closed for hours;
-no message in it is taken once it is `message_ttl` old (kubed-mcp's `max_age`). Built, a namespace
-entry is `{name, mailbox: "registered" | "open" = "registered"}`. A namespace not listed has the
-defaults. Two entries with one name fail the load.
+no message in it is taken once it is `message_ttl` old (kubed-mcp's `max_age`).
 
 **CFG-14.** *(proposed)* `a2a` also has `push_hosts`, a list of host names (default `[]`, env
 `A2A_PUSH_HOSTS`, arg `--a2a-push-hosts`) that push webhooks may point at (A2A-17).

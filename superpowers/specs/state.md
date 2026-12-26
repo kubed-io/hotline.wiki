@@ -32,7 +32,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:idx:ctx:<caller>:<namespace>/<name>:<context_id>` | `[task_id, …]`, newest first, at most 100 | `hub.context_ttl` |
 | `t:<tenant>:member:<member_key>` *(to go)* | the member's record (MBR-2) | `members.record_ttl` |
 | `t:<tenant>:presence:<member_key>` *(to go)* | the member's presence | `members.ttl`; a join's first is `members.join_ttl`; a renewal (MBR-26) writes `members.join_ttl` for a member a runner joined, `members.ttl` otherwise |
-| `t:<tenant>:name:<namespace>/<name>` *(to go)* | the claim of a name, the member key holding it (MAIL-6) | as the record; an `open` name's claim `members.message_ttl`, else `members.record_ttl` |
+| `t:<tenant>:name:<namespace>/<name>` *(to go)* | the claim of a name, the member key holding it (MAIL-6) | as the record; a covered name's claim `members.message_ttl`, else `members.record_ttl` |
 | `t:<tenant>:mid:<member_id>` *(to go)* | the claim of a session's `member_id`, the member key it is bound to (MBR-16) | as the record |
 | `t:<tenant>:idx:members` *(to go)* | the tenant's roster, the keys of its members | as the record |
 | box `t:<tenant>:<member_key>` *(to go)* | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message; each message the same from its send |

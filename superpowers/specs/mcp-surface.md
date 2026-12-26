@@ -285,7 +285,7 @@ read from the store on every call; there is no cache. It is matched on every `to
 against the configured agents, whatever their `enabled` flag, and against the members, whatever
 their presence. An exact item is matched against every name with a box (MAIL-4) too: mail to an
 absent member waits, so its tool stays listed while it's offline. A glob or a label never selects
-an open name nobody holds. An item that matches nothing adds nothing. Empty items (`a,,b`) are
+a covered name nobody holds. An item that matches nothing adds nothing. Empty items (`a,,b`) are
 skipped, and the rest are named by position (`item 2`), quoted only when the text is safe to quote.
 
 A selector may also be:

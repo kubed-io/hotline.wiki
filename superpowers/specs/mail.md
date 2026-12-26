@@ -78,12 +78,10 @@ with `members.message_ttl`. A crash at any point ends by `members.answer_timeout
 answers by sending (MBR-5, MAIL-33); a proven member asker gets the answer in its box as MAIL-22's
 notice. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A).
 
-**MAIL-4.** *(to go)* A namespace's `mailbox` setting (CFG-13) decides which names have a box:
-`registered` (the default) gives one to a member that has joined or registered, and keeps its record
-(address and labels) for `members.record_ttl` from the record's last write, so mail to a turn that
-just finished still waits; `open` gives one to every well-formed name in the namespace,
-so mail can wait for an agent that doesn't exist yet. Mail to a name without a box fails as an
-unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
+**MAIL-4.** *(to go)* A member that has joined or registered has a box, and its record
+(address and labels) lives `members.record_ttl` from the record's last write, so mail to a turn that
+just finished still waits. A name a notifier covers has one before its first use (MAIL-41). Mail to
+a name without a box fails as an unknown agent. Boxes are per tenant: a name has a box in a tenant, never across
 tenants (TNT-4).
 
 **MAIL-5.** *(to go)* A mail task and its message have two lifetimes. A task not answered within
@@ -100,7 +98,7 @@ expiry that finds no task record does nothing.
 
 **MAIL-6.** *(to go)* A box, a member's record and its presence are keyed by the member's
 `member_key` (MBR-21), never by its address: mail sent before the member joins, after its session is
-bound (MBR-16) and after a rename is in the same box. An address resolves to the key; an `open` name
+bound (MBR-16) and after a rename is in the same box. An address resolves to the key; a covered name
 that nobody holds gets a key when its first mail is sent, never when a card is read, and a later
 join adopts that key. A member's key, record, presence and box belong to its tenant
 (TNT-7). A join that adopts a key and then fails keeps the box and the key, so mail
@@ -112,7 +110,7 @@ may still send under it (MCP-37).
 
 Mismatch: the code refuses a join or registration under a configured agent's name, or under `join`
 or `leave` (`409`, `that name belongs to a Hotline tool`), skips them in a name derived from a
-title, and keeps them out of `open` mailbox names. All of that goes with members and `join`.
+title, and keeps them out of covered names. All of that goes with members and `join`.
 
 **MAIL-22.** *(to go)* A member's own task reaches its inbox. A task whose sender is a member proven on the
 send (MBR-26, MCP-34, or the member routes' token, MBR-5) is told each state its sender must see
@@ -317,8 +315,11 @@ own (PKG-12).
 
 **MAIL-41.** A notifier entry's `addresses` is a selection in MCP-23's grammar, with no alias and
 no `label:` item (CFG-19). A name a configured agent holds is never covered (MAIL-15): an exact
-item that names one fails the load, and a glob passes over it. *(proposed)* Every name it covers
+item that names one fails the load, and a glob passes over it. Every name it covers
 has its inbox (MAIL-26) before its first use.
+
+Mismatch: the code gives a covered name a member box, keyed at its first mail (MAIL-6), not an
+inbox.
 
 ## The bus
 
