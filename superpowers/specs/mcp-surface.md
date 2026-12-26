@@ -195,7 +195,8 @@ or goes at once (MAIL-32). A `task_id` with a `message` and no `inputs` may name
 the caller's own inbox by `to`, while it is `submitted` or `working`: that is an answer (MAIL-33).
 A `message` with the `task_id` of the caller's own `working` task is a follow-up: it is that task's
 next turn, queued behind the current one, and to an inbox it lands as a message of the same task.
-Any other task it names is still not found.
+Any other task it names is still not found. A send with no `task_id` from a caller that holds
+several open mail tasks from a `to` that has no box, inbox or agent is refused naming them (MAIL-33).
 
 Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), and lets mail
 past it only by superseding (MAIL-3).
@@ -651,7 +652,8 @@ instructions, the tool descriptions and the skill carries the request's prefix (
 GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 664
 characters plain and 728 once a 16-character prefix is written into their four addresses, and a
 test holds them under 800. *(to go)*: every sentence of this row about members, the member key
-header and its Mail line with `_next`. *(proposed)* In both
+header and its Mail line with `_next`. *(proposed)* Every text that says how to answer mail names
+the task: `send_message(to=<its from>, task_id=<its task_id>, message=…)` (MAIL-33). *(proposed)* In both
 sending modes one sentence says that "check your mail" means the `inbox` prompt (MCP-42): read
 `a2a://inbox`, take what waits from `a2a://inbox/next`, and answer each with its `task_id`. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,

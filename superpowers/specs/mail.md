@@ -319,7 +319,12 @@ backend entry says to send it at once (MCP-9).
 **MAIL-33.** *(proposed)* An answer names its task: `send_message(to, task_id, message)` with the
 `task_id` the message carried in the inbox. It completes that task `COMPLETED` with the message, and
 opens no task of its own. A send with no `task_id` to an agent that holds exactly one open mail task
-to the sender answers that one. With none or several it is a new message. An answer always passes
+to the sender answers that one, found by the list of open mail tasks from `to` to the sender
+(STA-1). With none or several it is a new message, with one exception: when `to` has no box or inbox
+and is no configured agent (an A2A or anonymous asker, say), so a new message to it could only be an
+unknown agent, a send with several open tasks from it is refused naming those task ids, to pass one
+as `task_id`. That check comes before the agent lookup, as an answer does. The text is a template
+and the ids are its values. An answer always passes
 the recipient's accept list (TNT-14). Two answers at once complete the task once: the second is
 refused as an answer to an ended task is (MCP-9).
 
