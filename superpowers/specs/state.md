@@ -43,7 +43,7 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | `t:<tenant>:mcp:<mcp_task_id>` | the park index: `{task_id, caller}` of the Hotline task a path A MCP task parked on (MCP-15, STA-13); never cleared | `hub.input_timeout` plus 300 s |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | Docket `t:<tenant>:input:<task_id>:<turn>` | a task's input timeout (STA-16) | until it runs |
-| Docket `t:<tenant>:queued:<task_id>:<turn>` *(proposed)* | a queued turn's fallback check (STA-18) | until it runs |
+| Docket `t:<tenant>:queued:<task_id>:<turn>` | a queued turn's fallback check (STA-18) | until it runs |
 | Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` *(to go)* | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 | topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` *(to go)* | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |
@@ -144,12 +144,12 @@ the head is a task, and its own later turns never wait behind it.
   expired) counts as the head: it runs rather than wait for a leave that will never come. A head
   left `working` by a cursor write that ran out of time (STA-13) holds its queue until a cancel or
   a redelivery (STA-11) ends it, or its record expires (`hub.task_ttl`).
-- *(proposed)* A task behind the head is `submitted`, with the `status_message`
+- A task behind the head is `submitted`, with the `status_message`
   `waiting for the tasks before it in this conversation`. The claim of its turn clears it.
 - Mail joins no queue (MAIL-32), nor does a task with `queue: false`.
 
-**STA-18.** *(proposed)* A task behind its queue's head when it is accepted waits, and its turn
-runs only as Docket work, whichever door sent it (STA-7). Nothing waits for a queue in a worker, so
+**STA-18.** A task behind its queue's head when it is accepted waits, and its turn
+runs only as Docket work (STA-7), *(proposed)* whichever door sent it. Nothing waits for a queue in a worker, so
 more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of another conversation:
 - Every task that joins a queue has its fallback check `t:<tenant>:queued:<task_id>:<n>` armed
   60 seconds out before it is created, so a crash anywhere after still leaves it a way to run. A
@@ -165,7 +165,7 @@ more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of anoth
   is how a waiting task whose head ended without starting it, as across a restart, still runs.
 - As a guard, a turn reads the queue before its claim. Not its task's head, it arms the fallback
   and ends at once, with nothing claimed or written. No door or check queues such a turn.
-- A head's turn runs where STA-7 says. When both a path A execution and a Docket turn queued by
+- A head's turn runs where STA-7 says. *(proposed)* When both a path A execution and a Docket turn queued by
   the head's predecessor reach it, the claim (STA-9) lets one run it: a Docket turn that loses
   ends, and a path A execution that loses waits on the task.
 
@@ -208,7 +208,7 @@ path A turn is. A path A wait on mail cancelled the same way withdraws the mail 
 replica can't finish within the drain `failed`, with a message saying the server stopped, so no
 caller polls a task nobody runs. It writes every task first, then tells their backends, within
 10 seconds in all, however many turns run. When the time runs out it logs one warning with how many
-tasks it didn't write, and the drain goes on. *(proposed)* Each of those writes leaves its task's
+tasks it didn't write, and the drain goes on. Each of those writes leaves its task's
 queue and queues the next head's turn (STA-18), inside the same 10 seconds; that turn runs on
 whichever worker takes it, as any turn queued while a replica stops. Once `stop()` has begun, a cancelled claimed turn (including
 one claimed after `stop()` ran), and a path A execution cancelled before its claim, ends `failed`

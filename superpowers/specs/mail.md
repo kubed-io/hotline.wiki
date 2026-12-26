@@ -306,7 +306,7 @@ a job that listens on its own inbox, and such a runner is a backend instead (BCK
 **MAIL-32.** Each send is a task of its own. Nothing is superseded, and a
 conversation can hold several open mail tasks, so a second message may follow before the first is
 answered: a mail task never makes its conversation busy, and two sends racing on one conversation
-are both accepted. So it is with a configured agent too (MCP-9). *(proposed)* There
+are both accepted. So it is with a configured agent too (MCP-9). There
 the second message waits for the tasks before it in the conversation to end, however they end, in
 the order they came (STA-17, STA-18), unless `queue: false` on the agent's backend entry sends it
 at once (BCK-31).

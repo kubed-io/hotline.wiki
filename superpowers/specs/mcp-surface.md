@@ -194,7 +194,7 @@ These change, and the rest stand.
   mail tasks (MAIL-32).
 - A `context_id` refuses no second task with a configured agent either, whatever state its
   latest task is in (MAIL-32).
-- *(proposed)* With a configured agent, a second task on a conversation waits its turn or goes at
+- With a configured agent, a second task on a conversation waits its turn or goes at
   once (MAIL-32, BCK-31).
 - A `task_id` with a `message` and no `inputs` may name a mail task the caller received from `to`,
   while it is `submitted` or `working`: that is an answer (MAIL-33). One that has ended
