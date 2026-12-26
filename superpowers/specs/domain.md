@@ -40,9 +40,11 @@ streams is `metadata.backend_streaming`. `push_notifications` is `false`: push i
 | `completed` | `TASK_STATE_COMPLETED` | `completed` | yes |
 | `failed` | `TASK_STATE_FAILED` | `failed` | yes |
 | `cancelled` | `TASK_STATE_CANCELED` | `cancelled` | yes |
+| `rejected` *(proposed)* | `TASK_STATE_REJECTED` | `failed` | yes |
 
-The A2A spelling has one L. A2A's `TASK_STATE_REJECTED` and `TASK_STATE_AUTH_REQUIRED` are not
-produced by any current backend.
+The A2A spelling has one L. *(proposed)* `rejected` is a refused message (MAIL-35). The MCP tasks
+extension has no such status, so it shows `failed`, with the reason as its status message. No
+backend produces `rejected`, and none produces A2A's `TASK_STATE_AUTH_REQUIRED`.
 
 ## Parts, messages, artifacts, pending inputs
 

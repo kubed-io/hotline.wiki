@@ -331,19 +331,25 @@ reads the task instead (A2A-12).
 
 **MAIL-35.** *(proposed)* Whoever may read an inbox, and the admin (AUTH-6), can refuse a message
 in it with a reason: `POST /inbox/refuse` with the `task_id` and the `reason` (HTTP-6), which needs
-no name. Its task ends `TASK_STATE_REJECTED` with that reason as its status message, which its
-sender gets as it gets an answer. A task that has ended already is refused (`409`).
+no name. Only a mail task still `submitted` or `working` can be refused; one that has ended already
+is refused (`409`). The message leaves its inbox first, taken or not, so no read gives it after the
+refusal. Then its task ends `TASK_STATE_REJECTED` (DOM-4) with that reason as its status message,
+which its sender gets as it gets an answer, and its `expire:` timer is cancelled (MAIL-16). The
+task leaves its notification series (MAIL-36) as any message that stops waiting does.
 
 ## Notifying
 
 **MAIL-36.** *(proposed)* While mail waits in an inbox whose name is not live (MAIL-30), and a
-notifier covers the name (MAIL-41), Hotline sends a notification. A series is the inbox's: it
-starts when a message waits while the name is not live, and one series covers all the mail that
-waits, with its count. It repeats after 30 seconds, then with growing pauses up to five minutes,
-until nothing waits: every message taken, refused or timed out. While the name is live no repeat
-goes out; when it stops being live with mail still waiting, the same series goes on. A series has
-one notification id, so a receiver can tell a repeat. A message that arrives during a series starts
-none of its own. A notification names the oldest waiting message's task and sender (MAIL-37).
+notifier covers the name (MAIL-41), Hotline sends a notification. A series is the inbox's: its
+first notification goes out when a message waits while the name is not live, or when the name
+stops being live while a message waits, and one series covers all the mail that waits, with its
+count. It repeats 30 seconds after the first, then after 60, 120 and 240 seconds,
+then every 300 seconds, until nothing waits: every message taken, refused or timed out. While the
+name is live no repeat goes out; when it stops being live with mail still waiting, the same series
+goes on at once with its next repeat. A series has one notification id, so a receiver can tell a
+repeat. Once nothing waits it ends, and the next message that waits starts a series with a new id.
+A message that arrives during a series starts none of its own. A notification names the oldest
+waiting message's task and sender (MAIL-37).
 
 **MAIL-37.** *(proposed)* A notification is JSON. It never carries the message's text:
 
@@ -353,23 +359,33 @@ none of its own. A notification names the oldest waiting message's task and send
  "notification_id": "ntf_…", "repeat": 0}
 ```
 
+`address` is the inbox's, as `display` writes it (MAIL-2). `waiting` counts the messages that wait.
+`task_id` and `from` are the oldest waiting message's: `name` is its sender's address, and
+`subject` and `username` its sender's sign-in (AUTH-1), null for a sender with none. `repeat`
+counts from 0.
+
 **MAIL-38.** *(proposed)* Hotline decides when to notify; a notifier only sends. `Notifier` is an
 interface, as `Backend` is (BCK-1), found through the entry-point group
 `notifiers.hotline.kubed.io` (PKG-12) with `kubed-mcp`'s `Group`, and chosen in the config by
 `kind` (CFG-19). A notifier runs as Docket work, never in a request. One that fails, or hangs past
 its `timeout`, never fails or delays a send: the failure is logged with its type, and the next
-repeat tries again.
+repeat tries again. Each notifier entry that covers the name is called once per repeat. Each
+repeat is a one-shot Docket timer keyed by its series' id and its number (STA-1). A timer that finds
+the name live, nothing waiting, another series' id, or its repeat already sent sends nothing and
+arms nothing, so a late timer never sends.
 
 **MAIL-39.** *(proposed)* `kind: webhook` POSTs the notification to the entry's `url`, with its
-`auth` and `timeout` (10 seconds by default). Nothing logged holds the URL or a token.
+`auth` and `timeout` (10 seconds by default). Any `2xx` answer delivers it, and its body is not
+read. Nothing logged holds the URL or a token.
 
 **MAIL-40.** *(not planned)* A `redis` notifier. A webhook reaches whatever starts jobs, and a
 runner that must get the message itself is a backend (BCK-1). Another notifier is a package of its
 own (PKG-12).
 
-**MAIL-41.** *(proposed)* A notifier entry's `addresses` is a selection in MCP-23's grammar. Every
-name it covers has its inbox (MAIL-26) before its first use. A name a configured agent holds is
-never covered (MAIL-15).
+**MAIL-41.** *(proposed)* A notifier entry's `addresses` is a selection in MCP-23's grammar, with
+no alias and no `label:` item (CFG-19). Every name it covers has its inbox (MAIL-26) before its
+first use. A name a configured agent holds is never covered (MAIL-15): an exact item that names one
+fails the load, and a glob passes over it.
 
 ## The bus
 

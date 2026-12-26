@@ -203,12 +203,15 @@ else the load fails naming the missing fields. Each section works without the ot
 **CFG-18.** *(proposed)* A `label:` item in an `accepts` (CFG-8) fails the load, naming the agent:
 nothing carries labels once members go (MCP-23).
 
-**CFG-19.** *(proposed)* `notifiers` is a list of entries, also settable as JSON. Default `[]`.
+**CFG-19.** *(proposed)* `notifiers` is a list of entries, also settable as JSON in
+`HOTLINE_NOTIFIERS` or `--notifiers`. Default `[]`.
 Each entry has `kind` (a notifier's entry-point name, MAIL-38; an unknown one fails the load),
 `addresses` (a selection, MAIL-41), `listener` (the subject or user name that reads the names it
 covers, MAIL-26) and its kind's own fields: `url`, `auth` and `timeout` (10 seconds) for `webhook`,
 the one kind Hotline ships. `listener` is required when `oidc.issuer` is set. Without OIDC every caller is one subject, and
-it is left out. A `url` follows CFG-2 and CFG-3.
+it is left out. A `url` follows CFG-2 and CFG-3. An alias or a `label:` item in `addresses`, or an
+exact item that names a configured agent, enabled or not and whatever its `tenants` (MAIL-41),
+fails the load, naming the entry by its position, never its text.
 
 ```yaml
 notifiers:

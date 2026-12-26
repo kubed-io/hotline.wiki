@@ -38,10 +38,12 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 | box `t:<tenant>:<member_key>` *(to go)* | the member's `Inbox` box (the store adds `inbox:`) | `members.message_ttl` (else `members.record_ttl`) after its latest message; each message the same from its send |
 | `t:<tenant>:wake:<member_key>` *(to go)* | the box's wake (MAIL-8) | `members.message_ttl` (else `members.record_ttl`), reset on every write |
 | `t:<tenant>:idx:wakes` *(to go)* | the keys of the tenant's boxes that have a wake, so `GET /agents?wake=` finds open ones; a cleared wake leaves with the next write | `members.message_ttl` (else `members.record_ttl`), reset on every write |
+| `t:<tenant>:notify:<member_key>` *(proposed)* | the box's notification series (MAIL-36): `{address, notification_id, repeat, waiting}`, where `address` is the box's as the series began, `repeat` is the number the next repeat goes out as and `waiting` the ids of the box's mail tasks still `submitted`, oldest first. A task joins when its message lands and leaves on the write that moves it out of `submitted`; a reader skips an id whose task is no longer `submitted` | `members.answer_timeout` plus 60 s, reset on every write |
 | `t:<tenant>:grant:<sha256>` *(to go)* | a read address (MCP-36), `{member_key, token_hash}` | `members.join_ttl`, deleted by its read |
 | `t:<tenant>:mcp:<mcp_task_id>` | the park index: `{task_id, caller}` of the Hotline task a path A MCP task parked on (MCP-15, STA-13); never cleared | `hub.input_timeout` plus 300 s |
 | Docket `t:<tenant>:turn:<task_id>:<n>`, `t:<tenant>:expire:<task_id>` | a task's turn (its `runner_key`) and its mail's expiry timer (MAIL-16) | until they run |
 | Docket `t:<tenant>:input:<task_id>:<turn>` | a task's input timeout (STA-16) | until it runs |
+| Docket `t:<tenant>:notify:<member_key>:<notification_id>:<n>` *(proposed)* | a notification series' repeat `n` (MAIL-38) | until it runs |
 | Docket `t:<tenant>:lapse:<member_key>`, `t:<tenant>:stuck:<member_key>:<attempt>`, `t:<tenant>:hook:<member_key>:<attempt>` *(to go)* | a presence's lapse, a wake's stuck timer and its webhook call (MAIL-21) | until they run |
 | topic `t:<tenant>:cancel:task:<task_id>`, `changed:t:<tenant>:task:<task_id>` | the bus topics that stop a turn (STA-13) and announce a task write (BUS-5) | none: best effort |
 | topic `t:<tenant>:wake`, `t:<tenant>:wake.stuck` *(to go)* | a wake, and a wake that went `stuck` (MAIL-7, MAIL-21) | none: best effort |

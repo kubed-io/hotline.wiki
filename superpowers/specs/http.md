@@ -39,8 +39,11 @@ its own inbox. Such a runner is a backend instead (BCK-1), and a model reads `a2
 (MCP-39).
 
 **HTTP-6.** *(proposed)* `POST /inbox/refuse {task_id, reason}` refuses a message (MAIL-35). It
-needs no name: the caller is whoever may read the inbox, or the admin. Anyone else gets `404`, and a
-task that has ended `409`.
+needs no name: the caller is whoever may read the inbox, or the admin. It answers `200` with the
+task as `a2a://tasks/{task_id}` reads it. A `reason` that is missing, empty or over 1,000
+characters is `400`. A `task_id` no key can hold, no task, a task that is not mail, and a caller
+who may not refuse it are `404`, and a task that has ended is `409`. Its tenant is the request's
+(TNT-1).
 
 ## The OpenAPI document
 
