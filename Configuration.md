@@ -39,6 +39,16 @@
 | `agents[].skills[].tags` |  |  | list of string |  |  |  |
 | `agents[].model` |  |  | string or null | `null` |  | Sent when set. |
 | `agents[].body` |  |  | object |  |  | Merged into every request body (BCK-3). |
+| `notifiers` | `HOTLINE_NOTIFIERS` | `--notifiers` | list of `WebhookConfig` |  |  | Who is told that mail waits in an inbox nobody reads, as a YAML list or a JSON array. An entry's kind names an installed notifier, which adds its own fields; its addresses are the names it covers. |
+| `notifiers[].kind` |  |  | string |  |  |  |
+| `notifiers[].addresses` |  |  | string |  |  | The names it covers (MAIL-41): a selection in Hotline-Agents' grammar, names and globs, with no alias and no label: item. An exact name of a configured agent fails the load; a glob passes over one. |
+| `notifiers[].url` |  |  | string |  |  | Where the notification is POSTed: http or https, no userinfo and no {placeholder} (CFG-3). A credential goes in auth. |
+| `notifiers[].auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
+| `notifiers[].auth.type` |  |  | string | `"none"` |  |  |
+| `notifiers[].auth.header` |  |  | string | `"Authorization"` |  |  |
+| `notifiers[].auth.token` |  |  | string or `EnvRef` or null |  | yes | Required unless type is none. A SecretStr once loaded. |
+| `notifiers[].auth.token.env` |  |  | string |  |  | The variable's name. |
+| `notifiers[].timeout` |  |  | number | `10` |  | Seconds the POST may take. |
 | `server` |  |  | `ServerSettings` |  |  | What an HTTP transport serves with: `QuickMCP.run()` reads it off stdio. |
 | `server.host` | `HOST` | `--host` | string | `"127.0.0.1"` |  | The address an HTTP transport listens on. |
 | `server.port` | `PORT` | `--port` | integer | `8000` |  | The port an HTTP transport listens on. |

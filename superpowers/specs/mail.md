@@ -302,7 +302,7 @@ repeat is a one-shot Docket timer keyed by its series' id and its number (STA-1)
 the name live, nothing waiting, another series' id, or its repeat already sent sends nothing and
 arms nothing, so a late timer never sends.
 
-**MAIL-39.** *(proposed)* `kind: webhook` POSTs the notification to the entry's `url`, with its
+**MAIL-39.** `kind: webhook` POSTs the notification to the entry's `url`, with its
 `auth` and `timeout` (10 seconds by default). Any `2xx` answer delivers it, and its body is not
 read. Nothing logged holds the URL or a token.
 
@@ -310,10 +310,10 @@ read. Nothing logged holds the URL or a token.
 runner that must get the message itself is a backend (BCK-1). Another notifier is a package of its
 own (PKG-12).
 
-**MAIL-41.** *(proposed)* A notifier entry's `addresses` is a selection in MCP-23's grammar, with
-no alias and no `label:` item (CFG-19). Every name it covers has its inbox (MAIL-26) before its
-first use. A name a configured agent holds is never covered (MAIL-15): an exact item that names one
-fails the load, and a glob passes over it.
+**MAIL-41.** A notifier entry's `addresses` is a selection in MCP-23's grammar, with no alias and
+no `label:` item (CFG-19). A name a configured agent holds is never covered (MAIL-15): an exact
+item that names one fails the load, and a glob passes over it. *(proposed)* Every name it covers
+has its inbox (MAIL-26) before its first use.
 
 ## The bus
 

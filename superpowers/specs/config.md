@@ -23,15 +23,15 @@ variable's content is logged.
 **CFG-3.** Every URL field of a backend entry (`url`, `approvals_url`, `conversations_url`,
 `card_url`) is an `http://` or `https://` URL with a host, checked after its placeholders are
 filled (CFG-16). One with userinfo (`user:pass@host`), no scheme, or another scheme fails the load:
-credentials go in `auth`. *(proposed)* A `webhook` notifier's `url` is checked the same way
-(CFG-19).
+credentials go in `auth`. A `webhook` notifier's `url` is checked the same way, and holds no
+placeholder (CFG-19).
 
 ## Sections
 
 **CFG-4.** The config is composed of `kubed-mcp`'s built-in sections (`server`,
 `transport`, `telemetry`, `delivery`, `logging`, `store`, `redis`) and Hotline's `hub`, `a2a`,
-`members`, `backends` and `agents` (*(proposed)*: `members` goes, and `auth`, `oidc`, `mail` and
-`notifiers` join, CFG-17 to CFG-20). Each of Hotline's sections is taken by the component that reads
+`members`, `backends`, `agents` and `notifiers` (*(proposed)*: `members` goes, and `auth`, `oidc`
+and `mail` join, CFG-17, CFG-18 and CFG-20). Each of Hotline's sections is taken by the component that reads
 it (`kubed-mcp` CMP-2), which is how it joins the config. `store.engine` (`memory` | `redis`) picks
 the store's backend, and the `redis` section is its connection (`kubed-mcp` STO-2). Hotline restates
 neither.
@@ -200,7 +200,7 @@ else the load fails naming the missing fields. Each section works without the ot
 **CFG-18.** *(proposed)* A `label:` item in an `accepts` (CFG-8) fails the load, naming the agent:
 nothing carries labels once members go (MCP-23).
 
-**CFG-19.** *(proposed)* `notifiers` is a list of entries, also settable as JSON in
+**CFG-19.** `notifiers` is a list of entries, also settable as JSON in
 `HOTLINE_NOTIFIERS` or `--notifiers`. Default `[]`.
 Each entry has `kind` (a notifier's entry-point name, MAIL-38; an unknown one fails the load),
 `addresses` (a selection, MAIL-41), `listener` (the subject or user name that reads the names it
@@ -221,6 +221,8 @@ notifiers:
     token:
       env: NOTIFY_TOKEN
 ```
+
+Mismatch: the code has no `listener`: every caller is the listener (MAIL-26).
 
 **CFG-20.** *(proposed)* `mail` has `answer_timeout` (seconds, `> 0`, `< hub.task_ttl`, default
 `3600`, MAIL-27) and `inbox_ttl` (seconds, `> 0`, default `604800`, MAIL-27).
