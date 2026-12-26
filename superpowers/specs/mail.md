@@ -324,8 +324,7 @@ session's selection (MCP-24), which narrow whom a caller can send a new message,
 answers. Two answers at once complete the task once: the second is refused as an answer
 to an ended task is (MCP-9), and the same answer delivered again returns the task it completed.
 
-Mismatch: the code takes no `task_id` for an answer, and without one answers only a single open
-task, so with several open a send to an unknown `to` is an unknown agent.
+Mismatch: with several open tasks, a send with no `task_id` to an unknown `to` is an unknown agent.
 
 **MAIL-34.** *(proposed)* When nobody waits for a mail task any more, its outcome goes to the
 sender's inbox as mail: the answer, the refusal (MAIL-35) or the timeout (MAIL-27), with the

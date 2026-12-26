@@ -175,8 +175,8 @@ plain:
   a2a://agents/_index.md to inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
 - `message` is given, or `task_id` with `inputs`.
 - `inputs` needs `task_id`.
-- A `task_id` must exist, belong to the caller and have `agent == to` (*(proposed)* or name a
-  mail task the caller received from `to`, below); otherwise `Task 'tsk_…' not found.`
+- A `task_id` must exist, belong to the caller and have `agent == to` (or name a mail task
+  the caller received from `to`, below); otherwise `Task 'tsk_…' not found.`
 - A task that is terminal or `working` takes no input; the message says to use `context_id` for a
   new turn. A task that isn't `input_required` refuses `inputs` the same way.
 - A task that is `input_required` takes a reply, with or without `inputs` (MCP-35). Every key of
@@ -195,8 +195,8 @@ These change, and the rest stand.
   mail tasks (MAIL-32).
 - *(proposed)* With a configured agent, a second task on a conversation waits its turn or goes at
   once (MAIL-32).
-- *(proposed)* A `task_id` with a `message` and no `inputs` may name a mail task the caller received
-  from `to`, while it is `submitted` or `working`: that is an answer (MAIL-33). One that has ended
+- A `task_id` with a `message` and no `inputs` may name a mail task the caller received from `to`,
+  while it is `submitted` or `working`: that is an answer (MAIL-33). One that has ended
   is refused, as a second answer is: `Task 'tsk_…' is <state> and takes no answer.`
 - *(proposed)* A `message` with the `task_id` of the caller's own `working` task is a follow-up: it
   is that task's next turn, queued behind the current one, and to an inbox it lands as a message of
@@ -207,7 +207,7 @@ These change, and the rest stand.
   `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
 
 Mismatch: the code refuses a second open task in a configured agent's conversation
-(`ContextBusy`), answers mail only without a `task_id`, and takes no follow-up.
+(`ContextBusy`), and takes no follow-up.
 
 **MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
 with no name, before anything is written, with this text:

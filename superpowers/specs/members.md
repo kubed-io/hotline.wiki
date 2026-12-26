@@ -102,8 +102,6 @@ caller is self-asserted (MCP-2), and its send answers the same way. `POST
 /members/{member_key}/send` and `hotline member send TO TEXT` (`-` reads the text from stdin) do it;
 they take no `task_id`, so they answer only a single open task.
 
-Mismatch: the code takes no `task_id` for an answer.
-
 **MBR-6.** *(to go)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
 Built for `claude` (MBR-8); `agy` and `codex` are *(proposed)* (MBR-12, MBR-14). `hotline hook claude
