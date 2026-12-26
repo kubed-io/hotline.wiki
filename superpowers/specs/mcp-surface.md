@@ -206,8 +206,8 @@ These change, and the rest stand.
   holds several open mail tasks from that `to`, is refused naming them (MAIL-33):
   `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
 
-Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), lets mail past
-it only by superseding (MAIL-3), answers mail only without a `task_id`, and takes no follow-up.
+Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), mail's too
+(MAIL-32), answers mail only without a `task_id`, and takes no follow-up.
 
 **MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
 with no name, before anything is written, with this text:

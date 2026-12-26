@@ -310,9 +310,7 @@ are both accepted. *(proposed)* With a configured agent, too, a second message i
 opens a task of its own: it is sent once the tasks before it have ended, in the order they came,
 unless the agent's backend entry says to send it at once (MCP-9).
 
-Mismatch: the code ends the open mail task from the same sender `CANCELED` (`superseded by a newer
-message`) when a new one is sent, keeps one open mail task per pair under `pair:`, and refuses a
-second mail send on a busy conversation unless it supersedes the task in the way.
+Mismatch: the code refuses a second mail send on a busy conversation.
 
 **MAIL-33.** *(proposed)* An answer names its task: `send_message(to, task_id, message)` with the
 `task_id` the message carried in the inbox. It completes that task `COMPLETED` with the message, and
@@ -328,8 +326,8 @@ session's selection (MCP-24), which narrow whom a caller can send a new message,
 answers. Two answers at once complete the task once: the second is refused as an answer
 to an ended task is (MCP-9), and the same answer delivered again returns the task it completed.
 
-Mismatch: the code takes no `task_id` for an answer, and without one answers the single task
-`pair:` names, so with several open a send to an unknown `to` is an unknown agent.
+Mismatch: the code takes no `task_id` for an answer, and without one answers only a single open
+task, so with several open a send to an unknown `to` is an unknown agent.
 
 **MAIL-34.** *(proposed)* When nobody waits for a mail task any more, its outcome goes to the
 sender's inbox as mail: the answer, the refusal (MAIL-35) or the timeout (MAIL-27), with the

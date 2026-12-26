@@ -26,7 +26,6 @@ carrying its tenant as `t:<tenant>:` (TNT-4):
 |---|---|---|
 | `t:<tenant>:task:<task_id>` | `TaskRecord` | `hub.task_ttl`, reset on every write |
 | `t:<tenant>:ctx:<caller>:<namespace>/<name>:<context_id>` | `ContextRecord` | `hub.context_ttl`, reset on every write |
-| `t:<tenant>:pair:<caller>:<agent>` *(to go)* | the open mail task id (MAIL-32's Mismatch) | `members.answer_timeout` plus 60 s |
 | `t:<tenant>:open:<caller>:<agent>` | the ids of the open mail tasks `<caller>` sent to `<agent>`, oldest first: a task joins it when it is created and leaves it when it ends, whatever ends it (an answer, a refusal, a cancel, its `expire:` timer, a stop); a reader skips an id whose task has ended, and a write that adds an id drops those (MAIL-33) | `members.answer_timeout` (`mail.answer_timeout` once CFG-20 is built) plus 60 s, reset on every write |
 | `t:<tenant>:ans:<message_id>` | the task id an answering message completed, so its redelivery finds it | `hub.task_ttl` |
 | `t:<tenant>:idx:caller:<caller>` | `[[task_id, created_at], …]`, newest first, at most 500 | `hub.task_ttl` |

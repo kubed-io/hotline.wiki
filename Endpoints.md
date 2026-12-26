@@ -338,9 +338,9 @@ curl -X POST "$URL/members/string/inbox/take" --json '{}'
 
 Sends a message as the member, whose address is the sender.
 
-A send to an agent whose mail the member holds answers that task: it comes
-back `completed`. Otherwise the message opens a task, or, to a member the
-sender already has one open with, replaces it.
+A send to an agent whose one open mail task the member holds answers that
+task: it comes back `completed`. Otherwise the message opens a task of its
+own.
 
 ```sh
 curl -X POST "$URL/members/string/send" --json '{"text":"Hello","to":"default/assistant"}'
