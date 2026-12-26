@@ -84,8 +84,6 @@ failure is `503` with a fixed text.
 | `POST /members/{member_key}/inbox/ack` | Body `{ids}` (at most 1000): `{acked: n}`, the ids removed |
 | `POST /members/{member_key}/send` | Token in `Hotline-Member-Token`; body `{to, text, context_id?}`: the member sends a message, as itself (MBR-5); `200 {task_id, state}` |
 | `DELETE /members/{member_key}` | Leaves: ends the presence, marks the member `offline` (MBR-17) |
-| `POST /members/{member_key}/wake/claim` | Body `{by, ref?, note?, failed?, attempt?}`: a waker answers the box's wake (MAIL-17); no member token |
-| `POST /members/{member_key}/wake` | Sends the box's wake again (MAIL-18); no member token |
 | `POST /hooks/claude` | *(proposed)* Claude Code `type: "http"` hooks (MBR-9) |
 
 **MBR-4.** *(to go)* A message a hook printed is acknowledged only afterwards, so a hook that dies first gets
@@ -246,7 +244,7 @@ value is never the session id`.
 (MBR-2): it is `Members.leave` found by `member_id`, with no token. An unknown `member_id` is the
 tool error `no such member`. A second leave answers the same view and changes nothing. It answers
 the join's shape with `presence: "offline"` and `next: null`. The acknowledgement of what `_next`
-gave (MCP-32), the wake rules and mail still accepted stay as MBR-17 has them. A call or read from
+gave (MCP-32) and mail still accepted stay as MBR-17 has them. A call or read from
 a member that has left is refused, or misses, until it joins again. A member a runner joined (MBR-15)
 is refused with the bound-session text, as a join of its `member_id` is: its job leaves it. A
 leave that lands while a join of the same `member_id` is under way may win: the member is then
@@ -263,16 +261,13 @@ A `member_id` sent as null is `no such member` too, never a call with no proof.
 Every proof that succeeds renews the presence, writing at most once every 60 seconds and never
 writing the record, so an idle chat's record lives `members.record_ttl` from its last join. The
 presence lives `members.join_ttl` for a member a runner joined (MBR-15) and `members.ttl` otherwise.
-A renewal is a compare-and-set that writes only a lapsed presence or this token's old one, and
-clears the box's wake as a heartbeat does (MBR-8): so a read proven by headers renews too, and a
-woken member's first read clears its wake. A renewal that fails never fails the call. A member a
+A renewal is a compare-and-set that writes only a lapsed presence or this token's old one: so a
+read proven by headers renews too. A renewal that fails never fails the call. A member a
 runner joined is never proven by `member_id`, as a join of its `member_id` is refused (MBR-1): the
 call is refused with the bound-session text. The HTTP routes are unchanged (MBR-8).
 A member with no hooks is made present by a read or a tool listing that its headers prove, for
-`members.ttl` (`members.join_ttl` if a runner joined it): mail that lands in that window wakes
-nobody until the presence lapses, `ttl` plus a second later (MAIL-7), where before a member that
-only read stayed absent and new mail woke it at once. `member_id` guards against misdelivery, not
-against a hostile chat run by the same local user: Claude Code keeps every session id in
+`members.ttl` (`members.join_ttl` if a runner joined it). `member_id` guards against misdelivery,
+not against a hostile chat run by the same local user: Claude Code keeps every session id in
 `~/.claude/projects/`, so one chat's model can pass another chat's `member_id` and read or
 acknowledge its mail, as a registration by `member_id` over HTTP already allowed (MBR-1).
 
@@ -312,8 +307,7 @@ acknowledge its mail, as a registration by `member_id` over HTTP already allowed
 A message is printed and flushed first and acknowledged afterwards (MBR-4); an acknowledgement that
 fails is remembered (the newest 1000 ids), so the retake 30 seconds later is acknowledged without being
 shown again. Hotline does not cut long mail: past Claude Code's 10,000 characters it saves the
-overflow to a file. Hooks never claim a wake (MAIL-17): a join, and the binding's heartbeat, clear
-it (MAIL-7).
+overflow to a file.
 
 A self-registered session answers as its MCP connection's caller, not as itself, until the choice of
 how it identifies itself is made: its connection carries no member headers, so a `send_message` goes

@@ -27,12 +27,10 @@ key is `400`). It is the roster of one tenant, named by `Hotline-Tenant` or
 `?tenant=` (TNT-1; a tenant that is not a slug is `400`). It takes the selection from
 `Hotline-Agents`, else from `agents=` (MCP-1's order), in MCP-23's grammar; a bad one is `400` with
 MCP-23's text. `label=KEY=VALUE` stays as shorthand for `label:KEY=VALUE` items that must all
-match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-18), and each entry carries its box's wake state as `wake`, null when it has none (MAIL-8), as its
-`a2a://agents` row does. Only under `wake=` are the open names nobody holds that have a wake also listed (offline, no labels), so a poller finds a box a waker can claim; the plain listing is unchanged.
+match.
 
 *(proposed)* The roster lists each inbox as MCP-7 does: by its plain name or full addresses
-(MAIL-24) and whether it is live (MAIL-30). The `wake` filter and the `wake` entry go with wakes
-(MAIL-8), and the `label=` filter goes with labels (MCP-23).
+(MAIL-24) and whether it is live (MAIL-30). The `label=` filter goes with labels (MCP-23).
 
 **HTTP-5.** *(not planned)* `POST /inbox/take` and `POST /inbox/ack`, for a program that reads
 its own inbox. Such a runner is a backend instead (BCK-1), and a model reads `a2a://inbox/next`

@@ -58,10 +58,7 @@ Every agent's card, filtered by selection, namespace, status and label.
 Whatever its status, unless `status` says otherwise: the rows of `a2a://agents`.
 Members follow the configured agents; `label` keeps the members with every pair.
 A selection (`Hotline-Agents`, else `agents`) lists the agents it names, members
-included; `label`, `namespace` and `status` filter them further. Each member
-carries its `wake` state, or null. `wake` keeps only the boxes in that state,
-and then also lists the open names nobody holds that have one (offline, no
-labels): their `wake.member_key` is what a waker claims and redrives with. The
+included; `label`, `namespace` and `status` filter them further. The
 query is decoded once, so in a URL a literal comma in a label value is `%252C`
 and a literal space `%2520` (`%20` and `+` decode to a raw space, which is
 refused); in the header they are `%2C` and `%20`.
@@ -76,7 +73,6 @@ curl -X GET "$URL/agents"
 | `agents` | query | string | no | The selection, where a header can't be sent; repeatable (OR). |
 | `namespace` | query | string | no | Only this namespace's agents. |
 | `status` | query | string | no | Only agents with this status. Every agent by default. |
-| `wake` | query | string | no | Only the boxes in this wake state. Open names nobody holds are listed only with it. |
 | `label` | query | string | no | KEY=VALUE, repeatable; every pair must match, a key once (else 400). |
 | `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
 | `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
@@ -386,58 +382,6 @@ curl -X POST "$URL/members/string/send" --json '{"text":"Hello","to":"default/as
 | 409 | The conversation is busy, or the agent is offline. | [Error](#error) |
 | 503 | Hotline's store is busy; try again. | [Error](#error) |
 
-## POST /members/{member_key}/wake
-
-Sends a box's wake again, past `max_attempts`, from any state.
-
-The wake is attempt `n + 1` (the first with none), `pending`, and a `wake`
-event goes out. Takes no body and no member token.
-
-```sh
-curl -X POST "$URL/members/string/wake"
-```
-
-| Parameter | In | Type | Required | Description |
-| --- | --- | --- | --- | --- |
-| `member_key` | path | string | yes |  |
-| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
-| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
-
-| Code | Description | Schema |
-| --- | --- | --- |
-| 200 | Sends a box's wake again, past `max_attempts`, from any state. | [WakeView](#wakeview) |
-| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
-| 404 | The box has no wake, or no such box. | [Error](#error) |
-| 409 | The agent is present, or the box is empty. | [Error](#error) |
-| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
-
-## POST /members/{member_key}/wake/claim
-
-Answers a box's wake: the waker says it took it, or could not.
-
-A claim marks the wake `claimed` with `by`, `ref` and `note`; a second claim
-replaces the first's. With `failed` the wake becomes `stuck` and `note` says
-why. With `attempt`, a claim for an attempt that has since been sent again is
-refused. Takes no member token: the key names the box.
-
-```sh
-curl -X POST "$URL/members/string/wake/claim" --json '{"by":"runner"}'
-```
-
-| Parameter | In | Type | Required | Description |
-| --- | --- | --- | --- | --- |
-| `member_key` | path | string | yes |  |
-| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
-| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
-
-| Code | Description | Schema |
-| --- | --- | --- |
-| 200 | Answers a box's wake: the waker says it took it, or could not. | [WakeView](#wakeview) |
-| 400 | The body isn't valid for this call, or the tenant isn't a slug. | [Error](#error) |
-| 404 | The box has no wake, or no such box. | [Error](#error) |
-| 409 | The wake is stuck, or has moved on from `attempt`. | [Error](#error) |
-| 503 | Hotline's store is busy, or there is no scheduler; try again. | [Error](#error) |
-
 ## GET /openapi.json
 
 The OpenAPI document, as JSON.
@@ -558,7 +502,6 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `skills` | list of `kubed__hotline__domain__cards__AgentSkill` | yes |  |
 | `capabilities` | `kubed__hotline__domain__cards__AgentCapabilities` | yes |  |
 | `labels` | map of string | yes | A member's labels: shown, never a credential. Empty for a configured agent. |
-| `wake` | `WakeView` or null | yes | The box's wake state (MAIL-8), with the member_key a waker claims and redrives with; null when it has none. Always null for a configured agent. |
 
 ### Artifact
 
@@ -840,35 +783,6 @@ The signals that are on.
 | `kind` | string | no |  |
 | `text` | string | yes |  |
 
-### WakeClaim
-
-A waker's answer to a wake (MAIL-17): who took it, and with what. `failed`
-says it could not start the agent, which marks the wake `stuck`. `attempt`
-refuses a claim for a wake that has since been sent again.
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `by` | string | yes | Who claims it. |
-| `ref` | string or null | no | What it started: a job, a run. |
-| `note` | string or null | no |  |
-| `failed` | boolean | no | It could not start the agent. |
-| `attempt` | integer or null | no | The attempt the waker heard; a later one refuses. |
-
-### WakeView
-
-What a box shows of its wake.
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `member_key` | string | yes |  |
-| `state` | string | yes |  |
-| `since` | string | yes |  |
-| `attempt` | integer | yes |  |
-| `waiting` | integer | yes | The most mail the box has held during this wake: an ack does not lower it. Not the card's top-level `waiting`, which is the mail in the box now. |
-| `by` | string or null | no |  |
-| `ref` | string or null | no |  |
-| `note` | string or null | no |  |
-
 ### kubed__hotline__a2a__wire__AgentCapabilities
 
 | Field | Type | Required | Description |
@@ -922,13 +836,7 @@ Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Versio
 parameter: without one the server answers `-32009`. An A2A call also needs `-H 'A2A-Version: 1.0'`, on
 every `curl` example above that posts to an A2A route.
 
-`GET /agents`' `status` is `online`, `busy`, `offline` or `all`, and its `wake` is `pending`, `claimed`
-or `stuck`: then the open names nobody holds that have one are listed too (MAIL-18). Any other `wake` is
-`400`.
-
-A wake is answered and redriven by member key, with no member token: `POST /members/{member_key}/wake/claim`
-(`{by, ref?, note?, failed?, attempt?}`) says a waker took it, and `POST /members/{member_key}/wake` sends it
-again. Both are open to any caller the gateway admits (MAIL-17).
+`GET /agents`' `status` is `online`, `busy`, `offline` or `all`. Any other `status` is `400`.
 
 A tenant is named by the `Hotline-Tenant` header or the `?tenant=` query parameter (the header wins),
 on `/agents`, on every `/members/*` route and on the card routes. With neither, the request is in

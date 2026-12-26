@@ -91,17 +91,6 @@
 | `members.namespaces` | `MEMBERS_NAMESPACES` | `--members-namespaces` | list of `NamespaceEntry` |  |  | The listed namespaces, as a YAML list or a JSON array. |
 | `members.namespaces[].name` |  |  | string |  |  | The namespace's name, a slug. |
 | `members.namespaces[].mailbox` |  |  | string | `"registered"` |  | Whose name has a mailbox: a registered member's only, or any well-formed name's (open). |
-| `members.namespaces[].wake` |  |  | `WakeSettings` |  |  | How mail to an absent member wakes it. |
-| `members.namespaces[].wake.stuck_after` |  |  | integer | `900` |  | Seconds a wake may go unclaimed before the box is stuck. |
-| `members.namespaces[].wake.max_attempts` |  |  | integer | `5` |  | Wakes sent for one box before mail stops redriving it. |
-| `members.namespaces[].wake.webhook` |  |  | `WakeWebhook` or null |  |  | A URL to POST each wake to; none means the bus alone. |
-| `members.namespaces[].wake.webhook.url` |  |  | string |  |  | The endpoint a wake is POSTed to: an http or https URL. |
-| `members.namespaces[].wake.webhook.auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
-| `members.namespaces[].wake.webhook.auth.type` |  |  | string | `"none"` |  |  |
-| `members.namespaces[].wake.webhook.auth.header` |  |  | string | `"Authorization"` |  |  |
-| `members.namespaces[].wake.webhook.auth.token` |  |  | string or `EnvRef` or null |  | yes | Required unless type is none. A SecretStr once loaded. |
-| `members.namespaces[].wake.webhook.auth.token.env` |  |  | string |  |  | The variable's name. |
-| `members.namespaces[].wake.webhook.timeout` |  |  | number | `10` |  | Seconds the POST may take. |
 
 ---
 

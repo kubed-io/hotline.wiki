@@ -93,7 +93,7 @@ Frames come from the store and bus, whether or not the backend streams. When the
 completed task's last message, the task's `status.message` is that message, as A2A
 SDK servers send it, so the final `statusUpdate` carries it. An error after the first frame is
 the stream's last event. `configuration.historyLength` applies to the first `task` frame; the
-updates carry no history. A stream whose wake-ups stop (the bus closed as the server stops) ends
+updates carry no history. A stream whose updates stop (the bus closed as the server stops) ends
 with an error event naming the task to poll with `GetTask`. Open streams end when
 `server.graceful_timeout` runs out, so set it short.
 
@@ -144,9 +144,8 @@ from A2A is mail (MAIL-23).
 **A2A-19.** *(to go)* A member's card declares the extension
 `{uri: "https://github.com/kubed-io/hotline/wiki/Mail", required: false, params: {…}}` under
 `capabilities.extensions`, its `params` being
-`{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>,
-"wake": {"state", "since", "attempt", "by"?, "ref"?, "note"?}}` (`wake` only while the box has a
-wake state, MAIL-8). Built: `labels`, `presence` and `waiting`, which is the mail in the box now (the wake state's own `waiting`, MAIL-8, counts the mail since the wake went out, and an ack does not lower it). `wake` is *(proposed)*: an offline member's card is `404` (A2A-5) and a present member has no wake, so a card has nowhere to carry it, and `GET /agents` and the member's `a2a://agents` row show it (HTTP-2, MCP-7). `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
+`{"labels": {…}, "presence": "online" | "offline", "waiting": <mail in the box>}`, where `waiting`
+is the mail in the box now. `presence` is never `busy`: a busy member's card is served, with `presence: "online"`. The
 extension is on the card only. The
 card's description is `A live <harness> session.`; it has one skill, `mail`, `multi_turn` is true
 and `streaming` is false. An offline member's card is `404` (A2A-5). A2A 1.0's `AgentCard` has no

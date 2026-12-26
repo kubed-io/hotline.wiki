@@ -12,13 +12,7 @@ Every A2A request, `POST /a2a` and `POST /agents/.../a2a`, needs the `A2A-Versio
 parameter: without one the server answers `-32009`. An A2A call also needs `-H 'A2A-Version: 1.0'`, on
 every `curl` example above that posts to an A2A route.
 
-`GET /agents`' `status` is `online`, `busy`, `offline` or `all`, and its `wake` is `pending`, `claimed`
-or `stuck`: then the open names nobody holds that have one are listed too (MAIL-18). Any other `wake` is
-`400`.
-
-A wake is answered and redriven by member key, with no member token: `POST /members/{member_key}/wake/claim`
-(`{by, ref?, note?, failed?, attempt?}`) says a waker took it, and `POST /members/{member_key}/wake` sends it
-again. Both are open to any caller the gateway admits (MAIL-17).
+`GET /agents`' `status` is `online`, `busy`, `offline` or `all`. Any other `status` is `400`.
 
 A tenant is named by the `Hotline-Tenant` header or the `?tenant=` query parameter (the header wins),
 on `/agents`, on every `/members/*` route and on the card routes. With neither, the request is in

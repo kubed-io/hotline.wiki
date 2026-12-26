@@ -135,15 +135,15 @@ touches, failing when FastMCP moves it.
 **MCP-7.** `a2a://agents` is the directory (MCP-19). It lists every agent in the request's tenant
 and selection, whatever its status, as `GET /agents` does. Each row's name is the agent's address
 as `display` shows it (what `to` takes), its description `<title> (<status>). <description>`, and its `_meta` carries
-`io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels`,
-`io.kubed.hotline/title` and `io.kubed.hotline/wake`. The title is the one given, never the name it
+`io.kubed.hotline/status`, `io.kubed.hotline/kind`, `io.kubed.hotline/labels` and
+`io.kubed.hotline/title`. The title is the one given, never the name it
 falls back to in the description: `""` for a member with none, and a configured agent's own, which
-defaults to its name (DOM-1). The wake is a member's box's wake state (MAIL-8), as `GET /agents` shows
-it, or null; a member with one reads `<title> (<status>, wake <state>). <description>`. A library
+defaults to its name (DOM-1). A library
 address takes no query (RES-25), so the folder has no filters; `GET /agents` keeps them (HTTP-2).
 
 *(proposed)* The directory lists each inbox of the tenant beside the configured agents, under its
-plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30). The wake and its `_meta` key go with wakes (MAIL-8), and the labels key with labels (MCP-23).
+plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30).
+The labels key goes with labels (MCP-23).
 
 ## `send_message`
 
@@ -417,10 +417,9 @@ they take, acknowledge and start nothing, except a read of `a2a://inbox/nxt_<gra
 message but a one-use read address (MCP-36): it spends its grant, then reads as `_next` does.
 `_next` and a read address are the only resources with an effect. A reader reads `_next` until
 `message` is null: that read acknowledges the last message given, which otherwise stays in the box
-until the member's presence ends: its wake holds (MAIL-8), and a hook retakes it. When the presence
+until the member's presence ends, and a hook retakes it. When the presence
 ends, by a leave or by its TTL lapsing (MAIL-7), Hotline acknowledges whatever `<key>:next` still
-holds, before it looks at the box for a wake, so a member that answers and stops after one read
-leaves its box empty: the wake clears and no second wake goes out. Only `<key>:next`'s holdings go:
+holds, so a member that answers and stops after one read leaves its box empty. Only `<key>:next`'s holdings go:
 a take by a hook or the take route is left as it is. A store failure there is one warning naming the
 failure's type, and the presence ends all the same. The instructions' Mail line (MCP-20), the read's
 description and the `hotline` skill say to read until null. A failure after the take never fails the
