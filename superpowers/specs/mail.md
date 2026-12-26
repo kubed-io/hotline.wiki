@@ -329,13 +329,17 @@ sender's inbox as mail: the answer, the refusal (MAIL-35) or the timeout (MAIL-2
 `task_id`, the `context_id` and the state. A sender with no inbox (an A2A caller with no name)
 reads the task instead (A2A-12).
 
-**MAIL-35.** *(proposed)* Whoever may read an inbox, and the admin (AUTH-6), can refuse a message
+**MAIL-35.** Whoever may read an inbox, and the admin (AUTH-6), can refuse a message
 in it with a reason: `POST /inbox/refuse` with the `task_id` and the `reason` (HTTP-6), which needs
 no name. Only a mail task still `submitted` or `working` can be refused; one that has ended already
 is refused (`409`). The message leaves its inbox first, taken or not, so no read gives it after the
 refusal. Then its task ends `TASK_STATE_REJECTED` (DOM-4) with that reason as its status message,
-which its sender gets as it gets an answer, and its `expire:` timer is cancelled (MAIL-16). The
-task leaves its notification series (MAIL-36) as any message that stops waiting does.
+which its sender gets as it gets an answer, and its `expire:` timer is cancelled (MAIL-16).
+*(proposed)* The task leaves its notification series (MAIL-36) as any message that stops waiting
+does.
+
+Mismatch: the code lets any caller the gateway admits refuse any mail task of the tenant: no caller
+is signed in (AUTH-6).
 
 ## Notifying
 

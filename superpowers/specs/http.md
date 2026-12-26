@@ -38,12 +38,15 @@ match. It filters by `wake` (`pending`, `claimed` or `stuck`, else `400`; MAIL-1
 its own inbox. Such a runner is a backend instead (BCK-1), and a model reads `a2a://inbox/next`
 (MCP-39).
 
-**HTTP-6.** *(proposed)* `POST /inbox/refuse {task_id, reason}` refuses a message (MAIL-35). It
+**HTTP-6.** `POST /inbox/refuse {task_id, reason}` refuses a message (MAIL-35). It
 needs no name: the caller is whoever may read the inbox, or the admin. It answers `200` with the
 task as `a2a://tasks/{task_id}` reads it. A `reason` that is missing, empty or over 1,000
 characters is `400`. A `task_id` no key can hold, no task, a task that is not mail, and a caller
 who may not refuse it are `404`, and a task that has ended is `409`. Its tenant is the request's
 (TNT-1).
+
+Mismatch: the code lets any caller the gateway admits refuse any mail task of the tenant: no caller
+is signed in (AUTH-6).
 
 ## The OpenAPI document
 
@@ -51,7 +54,7 @@ who may not refuse it are `404`, and a task that has ended is `409`. Its tenant 
 body=Model, response=Model, parameters=[…])` (OAS-1 to OAS-15; A2A's JSON-RPC body is its
 envelope model), and `kubed-mcp` serves the document. `GET /openapi.yaml` and `GET /openapi.json`
 are an OpenAPI 3.1 document for `/health`, `/agents`, the Agent Card routes, the JSON-RPC
-endpoints and the `/members/*` routes (*(to go)*; *(proposed)* `POST /inbox/refuse`, HTTP-6). The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
+endpoints and the `/members/*` routes (*(to go)*; `POST /inbox/refuse`, HTTP-6). The committed copy is written and checked by `kubed-mcp`'s generator, and Redocly's
 lint passes under `redocly.yaml`. CI runs that lint.
 
 **HTTP-4.** `kubed-mcp`'s docs generator (DOC-1 to DOC-5) renders `Tools.md` from the live server,

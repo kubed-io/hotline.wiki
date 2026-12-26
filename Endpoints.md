@@ -206,6 +206,30 @@ curl -X GET "$URL/health"
 | --- | --- | --- |
 | 200 | What each component reports; 200 for as long as the server serves. | [Health](#health) |
 
+## POST /inbox/refuse
+
+Refuses a mail message: its task ends `rejected` with `reason`.
+
+The sender is told the reason as it is told an answer. Only a mail task that
+has not ended can be refused.
+
+```sh
+curl -X POST "$URL/inbox/refuse" --json '{"reason":"not for me","task_id":"tsk_0123456789abcdef0123456789abcdef"}'
+```
+
+| Parameter | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `Hotline-Tenant` | header | string | no | The tenant the call is in: a slug. Defaults to default. Members, mail and the directory are each tenant's own. |
+| `tenant` | query | string | no | The tenant, where a header can't be sent. Defaults to default. |
+
+| Code | Description | Schema |
+| --- | --- | --- |
+| 200 | Refuses a mail message: its task ends `rejected` with `reason`. | [TaskView](#taskview) |
+| 400 | The body isn't a refusal, its reason is missing, empty or over 1,000 characters, or the tenant isn't a slug. | [Error](#error) |
+| 404 | No such mail task. | [Error](#error) |
+| 409 | The task has ended. | [Error](#error) |
+| 503 | Hotline's store is busy; try again. | [Error](#error) |
+
 ## POST /members/register
 
 Joins a name, or registers a session with its `member_id`.
@@ -536,6 +560,15 @@ An agent's card as a caller sees it: DOM-1 without `metadata`.
 | `labels` | map of string | yes | A member's labels: shown, never a credential. Empty for a configured agent. |
 | `wake` | `WakeView` or null | yes | The box's wake state (MAIL-8), with the member_key a waker claims and redrives with; null when it has none. Always null for a configured agent. |
 
+### Artifact
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `artifact_id` | string | yes |  |
+| `name` | string or null | no |  |
+| `parts` | list of `TextPart` or `DataPart` | yes |  |
+| `metadata` | object | no |  |
+
 ### ComponentFailed
 
 What `/health` reports for a component whose `health()` failed.
@@ -544,6 +577,14 @@ What `/health` reports for a component whose `health()` failed.
 | --- | --- | --- | --- |
 | `status` | string | yes |  |
 | `detail` | null | no |  |
+
+### DataPart
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | no |  |
+| `data` |  | yes |  |
+| `mime_type` | string or null | no |  |
 
 ### Error
 
@@ -654,6 +695,22 @@ A member's send: a message to `to`, which answers the mail it holds from
 | `text` | string | yes | The message; not blank. |
 | `context_id` | string or null | no | Continue this conversation. |
 
+### PendingInputView
+
+A pending input as a caller sees it (DOM-7, MCP-11): `PendingInput`'s
+fields, with the schema of the value that answers it. Not a subclass: the field
+would shadow `PendingInput.value_schema()`.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `input_id` | string | yes |  |
+| `kind` | string | yes |  |
+| `prompt` | string | yes |  |
+| `options` | list of string | yes |  |
+| `required` | boolean | yes |  |
+| `metadata` | object | yes |  |
+| `value_schema` | object | yes | The JSON Schema of the value that answers this input: a boolean for an approval, one of options for a choice, text for a question. |
+
 ### Readiness
 
 Whether a component can serve now: `ok`, `degraded` or `failed`.
@@ -671,6 +728,16 @@ Each component's readiness and the worst of them.
 | --- | --- | --- | --- |
 | `status` | string | yes |  |
 | `components` | map of `Readiness` | yes |  |
+
+### RefuseRequest
+
+A refusal of the mail task `task_id` (MAIL-35): it ends `rejected` with
+`reason` as its status message.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `task_id` | string | yes | The mail task to refuse. |
+| `reason` | string | yes | Why; the sender is told it. |
 
 ### Registration
 
@@ -736,6 +803,28 @@ What a take answers when there is mail.
 | --- | --- | --- | --- |
 | `messages` | list of `MailMessage` | yes |  |
 
+### TaskState
+
+A task's state, as the domain and Hotline's own JSON write it.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+
+### TaskView
+
+A task as a caller sees it (MCP-11): never its `backend_state`.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `task_id` | string | yes |  |
+| `context_id` | string | yes |  |
+| `agent` | string | yes |  |
+| `state` | `TaskState` | yes |  |
+| `message` | string or null | yes | The text of the agent's latest message, or null (DOM-10). |
+| `artifacts` | list of `Artifact` | yes |  |
+| `pending_inputs` | list of `PendingInputView` | yes |  |
+| `status_message` | string or null | yes |  |
+
 ### TelemetryHealth
 
 The signals that are on.
@@ -743,6 +832,13 @@ The signals that are on.
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `signals` | list of string | yes |  |
+
+### TextPart
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | no |  |
+| `text` | string | yes |  |
 
 ### WakeClaim
 
