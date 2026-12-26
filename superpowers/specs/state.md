@@ -97,7 +97,7 @@ task group.
 
 **STA-7.** Where a turn runs:
 - an MCP `send_message` running as an MCP task (MCP-12, path A) runs the turn inside its own
-  execution, and never enqueues a second task to wait on (QUE-10); *(proposed)* except a task that
+  execution, and never enqueues a second task to wait on (QUE-10); except a task that
   waits in its conversation's queue, whose turn is Docket work as below (STA-18);
 - every other front door enqueues `work.turn(tenant, task_id, n)` with key
   `t:<tenant>:turn:<task_id>:<n>` and waits on the bus in the request.
@@ -149,7 +149,7 @@ the head is a task, and its own later turns never wait behind it.
 - Mail joins no queue (MAIL-32), nor does a task with `queue: false`.
 
 **STA-18.** A task behind its queue's head when it is accepted waits, and its turn
-runs only as Docket work (STA-7), *(proposed)* whichever door sent it. Nothing waits for a queue in a worker, so
+runs only as Docket work (STA-7), whichever door sent it. Nothing waits for a queue in a worker, so
 more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of another conversation:
 - Every task that joins a queue has its fallback check `t:<tenant>:queued:<task_id>:<n>` armed
   60 seconds out before it is created, so a crash anywhere after still leaves it a way to run. A
@@ -165,7 +165,7 @@ more waiting tasks than `tasks.concurrency` (STA-12) never delay a turn of anoth
   is how a waiting task whose head ended without starting it, as across a restart, still runs.
 - As a guard, a turn reads the queue before its claim. Not its task's head, it arms the fallback
   and ends at once, with nothing claimed or written. No door or check queues such a turn.
-- A head's turn runs where STA-7 says. *(proposed)* When both a path A execution and a Docket turn queued by
+- A head's turn runs where STA-7 says. When both a path A execution and a Docket turn queued by
   the head's predecessor reach it, the claim (STA-9) lets one run it: a Docket turn that loses
   ends, and a path A execution that loses waits on the task.
 

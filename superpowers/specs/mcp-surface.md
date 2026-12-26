@@ -487,7 +487,7 @@ address (`mcp.resource.uri`): accepted, because that read spends it.
 **MCP-12.** `send_message` is declared `task=TaskConfig(mode="optional",
 poll_interval=hub.poll_interval)`. Path A: a client that opts into MCP tasks gets a
 `CreateTaskResult` at once; the execution runs the turn (STA-7) with no foreground cap and returns
-MCP-11's output when the task is terminal. *(proposed)* A task that waits in its conversation's
+MCP-11's output when the task is terminal. A task that waits in its conversation's
 queue is the exception: its turn is Docket work (STA-18), and the execution waits on the task up to
 `wait_seconds`, as path B does (MCP-13); one still `submitted` or `working` then is returned as
 MCP-13 returns it. At `input_required` the MCP task stays open and asks (MCP-15). Its `ttlMs` is the tasks component's `execution_ttl` (CFG-5), which outlives
