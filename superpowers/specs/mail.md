@@ -303,14 +303,12 @@ a job that listens on its own inbox, and such a runner is a backend instead (BCK
 
 ## Answering
 
-**MAIL-32.** *(proposed)* Each send is a task of its own. Nothing is superseded, and a
+**MAIL-32.** Each send is a task of its own. Nothing is superseded, and a
 conversation can hold several open mail tasks, so a second message may follow before the first is
 answered: a mail task never makes its conversation busy, and two sends racing on one conversation
 are both accepted. *(proposed)* With a configured agent, too, a second message in a conversation
 opens a task of its own: it is sent once the tasks before it have ended, in the order they came,
 unless the agent's backend entry says to send it at once (MCP-9).
-
-Mismatch: the code refuses a second mail send on a busy conversation.
 
 **MAIL-33.** *(proposed)* An answer names its task: `send_message(to, task_id, message)` with the
 `task_id` the message carried in the inbox. It completes that task `COMPLETED` with the message, and
