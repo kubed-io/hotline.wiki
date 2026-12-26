@@ -187,14 +187,15 @@ plain:
   text. Nothing is written or sent before these checks pass.
 - A `context_id` with no context record for this caller and agent:
   `Context 'ctx_…' not found for agent 'x'; omit context_id to start a new conversation.`
-- A `context_id` whose latest task is `working` or `input_required`: refused, naming that task.
 
 These change, and the rest stand.
 
 - A `context_id` refuses no second mail task: the conversation holds several open
   mail tasks (MAIL-32).
-- *(proposed)* With a configured agent, a second task on a conversation waits its turn or goes at
-  once (MAIL-32).
+- A `context_id` refuses no second task with a configured agent either, whatever state its
+  latest task is in (MAIL-32).
+- With a configured agent, a second task on a conversation waits its turn or goes at
+  once (MAIL-32, BCK-31).
 - A `task_id` with a `message` and no `inputs` may name a mail task the caller received from `to`,
   while it is `submitted` or `working`: that is an answer (MAIL-33). One that has ended
   is refused, as a second answer is: `Task 'tsk_…' is <state> and takes no answer.`
@@ -206,8 +207,7 @@ These change, and the rest stand.
   holds several open mail tasks from that `to`, is refused naming them (MAIL-33):
   `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
 
-Mismatch: the code refuses a second open task in a configured agent's conversation
-(`ContextBusy`), and takes no follow-up.
+Mismatch: the code takes no follow-up.
 
 **MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
 with no name, before anything is written, with this text:
@@ -486,8 +486,10 @@ address (`mcp.resource.uri`): accepted, because that read spends it.
 **MCP-12.** `send_message` is declared `task=TaskConfig(mode="optional",
 poll_interval=hub.poll_interval)`. Path A: a client that opts into MCP tasks gets a
 `CreateTaskResult` at once; the execution runs the turn (STA-7) with no foreground cap and returns
-MCP-11's output when the task is terminal. At `input_required` the MCP task stays open and asks
-(MCP-15). Its `ttlMs` is the tasks component's `execution_ttl` (CFG-5), which outlives
+MCP-11's output when the task is terminal. A task that waits in its conversation's
+queue is the exception: its turn is Docket work (STA-18), and the execution waits on the task up to
+`wait_seconds`, as path B does (MCP-13); one still `submitted` or `working` then is returned as
+MCP-13 returns it. At `input_required` the MCP task stays open and asks (MCP-15). Its `ttlMs` is the tasks component's `execution_ttl` (CFG-5), which outlives
 `hub.input_timeout`, so a parked task is still there when its input lapses (STA-16).
 
 **MCP-13.** Path B: any other call enqueues the turn and waits on the bus (STA-5) up

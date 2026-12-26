@@ -83,6 +83,7 @@ A2A-9). The field is not named `schema`, which shadows `BaseModel.schema`.
 | `runner_key` | `str \| None` | The Docket key running the current turn (STA-9) |
 | `notice` *(to go)* | `str \| None` | The `member_key` of a sender proven on its send, whose box the states it must see reach (MAIL-22) |
 | `told` *(to go)* | `str \| None` | What the sender was last told, `<state>:<turn>`, inline or by mail; empty while its call waits on the task (MAIL-22) |
+| `queue` | `bool` | Whether it waits its turn in its conversation's queue (STA-17); `false` for mail; never returned to a caller |
 | `status_message` | `str \| None` | Short progress or error summary, sanitized (BCK-15) |
 | `messages` | `list[Message]` | In order; an agent's sanitized (BCK-15) |
 | `artifacts` | `list[Artifact]` | Sanitized (BCK-15) |

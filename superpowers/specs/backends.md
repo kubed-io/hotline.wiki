@@ -81,23 +81,41 @@ by a backend that streams. A `TurnResult` carries the state, the agent message, 
 inputs, status message and the updated `backend_state` and context cursor. `BackendRegistry` maps
 each configured agent's address to its resolved entry (BCK-27) and its backend.
 
-**BCK-19.** A backend touches no store. The hub starts a new task in an existing
-context with `backend_state = {"cursor": <the context's backend_cursor>}`; the backend sends that
-cursor (BCK-4), and returns the next one as `TurnResult.cursor`, which the hub stores back on the
-context record. A `TurnResult` with `forget_context` set tells the hub to delete the context
-record.
+**BCK-19.** A backend touches no store. A task's first turn takes the context's
+`backend_cursor` when the turn is claimed (STA-9), not when the task is created, as
+`backend_state = {"cursor": <the context's backend_cursor>}`, so a task that waited in its queue
+(STA-17) continues from the tasks before it. The backend sends that cursor (BCK-4), and returns the
+next one as `TurnResult.cursor`, which the hub stores back on the context record, unchecked, so the
+last turn to end writes it. A `TurnResult` with `forget_context` set tells the hub to delete the
+context record.
+
+**BCK-31.** Every backend entry has `queue`, `true` by default (CFG-15). It is the
+entry's alone: no agent sets its own. With `true` the conversations of its agents keep a queue
+(STA-17), so a second message waits for the tasks before it. With `false` each task's turn is sent
+at once, beside any open one. An `openai_responses` entry with `queue: false` and `continuity:
+previous_response_id`, set or by default, fails the load, naming the backend: two open responses
+would split the conversation (BCK-4).
 
 ## `openai_responses`: requests
 
 The rest of this page is the `openai_responses` backend. Its entry adds `continuity`,
-`approvals_url`, `conversations_url`, `model`, `body` and `stream` to `HttpBackendConfig`
-(CFG-15).
+`approvals_url`, `conversations_url`, `model`, `body`, `stream` and `metadata` to
+`HttpBackendConfig` (CFG-15).
 
 **BCK-2.** A request is `POST <url>` with `Content-Type: application/json` and the
 agent's auth: `bearer` sends `<header>: Bearer <token>`, `header` sends `<header>: <token>`.
 
 **BCK-3.** The body is the agent's `body`, then Hotline's keys over it: `input` (the
-message text), the cursor (BCK-4), `model` when set, and `stream`.
+message text), the cursor (BCK-4), `model` when set, and `stream`. It also carries
+`metadata` on every request, a first message and an answer alike: the agent's own
+`body.metadata`, then `hotline_context_id` (the task's `context_id`), `hotline_task_id` and
+`hotline_sender` (the task's caller, `<namespace>/<name>`) over it, so the agent can tell two
+messages of one conversation apart before it has returned a cursor. With `metadata: false` on the
+entry (CFG-15) Hotline adds none of its keys, and the agent's own are still sent. An agent whose
+`body.metadata` is not an object, or whose distinct keys, with Hotline's three unless
+`metadata: false`, come to more than 16 (the field's limit), fails the load, naming the agent.
+Hotline's keys win a clash with the agent's own. `metadata` is the entry's alone, as `queue` is
+(BCK-31).
 
 **BCK-4.** `continuity: previous_response_id` sends the last response's `id` as
 `previous_response_id`. `continuity: conversation` sends the context's conversation id as

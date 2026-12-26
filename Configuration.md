@@ -8,6 +8,7 @@
 | `backends` | `HOTLINE_BACKENDS` | `--backends` | list of `OpenAIResponsesConfig` |  |  | The named connections, as a YAML list or a JSON array. An entry's kind names an installed backend, which adds its own fields. |
 | `backends[].name` |  |  | string |  |  | Unique across the backends. |
 | `backends[].kind` |  |  | string |  |  |  |
+| `backends[].queue` |  |  | boolean | `true` |  | Whether a second message in a conversation waits for the tasks before it (BCK-31); false sends it at once. |
 | `backends[].url` |  |  | string |  |  | The agent's endpoint. |
 | `backends[].auth` |  |  | `AgentAuth` |  |  | How Hotline authenticates to an agent's endpoint. |
 | `backends[].auth.type` |  |  | string | `"none"` |  |  |
@@ -21,6 +22,7 @@
 | `backends[].model` |  |  | string or null | `null` |  | Sent when set. |
 | `backends[].body` |  |  | object |  |  | Merged into every request body (BCK-3). |
 | `backends[].stream` |  |  | boolean | `false` |  | Consume the endpoint's SSE (BCK-5). |
+| `backends[].metadata` |  |  | boolean | `true` |  | Send Hotline's context id, task id and sender in each request's metadata (BCK-3). |
 | `agents` | `HOTLINE_AGENTS` | `--agents` | list of `AgentEntry` |  |  | The configured agents, as a YAML list or a JSON array. Each names a backend, and its params fill that backend's {key} placeholders. |
 | `agents[].name` |  |  | string |  |  | Unique within its namespace. |
 | `agents[].title` |  |  | string or null | `null` |  | Display name; the name when unset. |
