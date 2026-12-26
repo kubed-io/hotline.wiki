@@ -74,18 +74,12 @@ and HTTP. No turn runs for mail, and an MCP task-mode send waits for the answer 
 time. An MCP send's result links `a2a://tasks/{task_id}` while the task waits for its answer
 (MCP-33). A path A send cancelled while it waits (MCP `tasks/cancel`, MCP-17) cancels
 the mail task, shielded, unless the hub is stopping; the message stays in the box. After the wait
-the MCP task is done, and the mail task ends with the answer, a supersede, MAIL-5's expiry or
+the MCP task is done, and the mail task ends with the answer, MAIL-5's expiry or
 `cancel_task`. The order is: arm `expire:<task_id>` (MAIL-16), record the task, then `Inbox.send`
 with `members.message_ttl`. A crash at any point ends by `members.answer_timeout`. The task moves to
 `TASK_STATE_WORKING` when the member takes the message, and on to `COMPLETED` when the member
-answers by sending (MBR-5): a send from `B` to `A` while `A` holds an open mail task to `B`
-completes that task with `B`'s message and opens no task of its own; a proven member `A` gets the
-answer in its box as MAIL-22's notice. There is at most one open mail task per
-ordered pair, found by `pair:<caller>:<agent>`, kept per tenant (STA-1). A new send
-from `A` to `B` ends the old task `CANCELED` with `superseded by a newer message`; its message stays
-in the box. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A), so two
-such sends, even from two clients, are two sends from one caller, and the second supersedes the
-first. A client that wants its own pair names itself with `Hotline-Agent` (or `?agent=`) (MCP-2).
+answers by sending (MBR-5, MAIL-33); a proven member asker gets the answer in its box as MAIL-22's
+notice. A sender Hotline can't identify is the one caller `anonymous` (`a2a` on A2A).
 
 **MAIL-4.** *(to go)* A namespace's `mailbox` setting (CFG-13) decides which names have a box:
 `registered` (the default) gives one to a member that has joined or registered, and keeps its record
@@ -126,7 +120,7 @@ title, and keeps them out of `open` mailbox names. All of that goes with members
 **MAIL-22.** *(to go)* A member's own task reaches its inbox. A task whose sender is a member proven on the
 send (MBR-26, MCP-34, or the member routes' token, MBR-5) is told each state its sender must see
 once, inline or by mail: `completed`, `input_required`, `failed`, and `cancelled` unless the sender
-cancelled it itself (its `cancel_task`, a hang-up, or its newer message superseding it, MAIL-3). A
+cancelled it itself (its `cancel_task` or a hang-up, MAIL-3). A
 send that returns such a state has told it, and it is not mailed. Any later one is put in the
 sender's box as mail, as MAIL-3 to MAIL-5 keep mail (`members.message_ttl`, acknowledged as any
 message) and waking its box as MAIL-7 does, with `from` the agent that answered (`display`), the
@@ -223,8 +217,7 @@ them, a poller or a person, runs outside Hotline.
 **MAIL-16.** The timer `expire:<task_id>` fires at a mail's `answer_timeout` (MAIL-5). It is
 `pydocket`'s keyed scheduling: `docket.add(fn, when=<aware datetime>, key=…)` (a second add with the
 same key is a no-op while it is scheduled or running), and `docket.cancel(key)` when the mail was
-answered or superseded (*(proposed)*: answered, refused or cancelled; nothing is superseded,
-MAIL-32). One replica runs it, and it survives a restart. Nothing in Hotline runs on
+answered (*(proposed)*: answered, refused (MAIL-35) or cancelled). One replica runs it, and it survives a restart. Nothing in Hotline runs on
 a schedule of its own. It needs at least one serving Hotline on the store: a deployment with none
 expires nothing. A cancel is best effort: an `expire:` left armed is harmless, as it never removes
 a taken message (MAIL-5). Its key carries its tenant, as every key does (STA-1).
@@ -312,21 +305,31 @@ a job that listens on its own inbox, and such a runner is a backend instead (BCK
 
 **MAIL-32.** *(proposed)* Each send is a task of its own. Nothing is superseded, and a
 conversation can hold several open mail tasks, so a second message may follow before the first is
-answered. With a configured agent, too, a second message in a conversation opens a task of its
-own: it is sent once the tasks before it have ended, in the order they came, unless the agent's
-backend entry says to send it at once (MCP-9).
+answered: a mail task never makes its conversation busy, and two sends racing on one conversation
+are both accepted. *(proposed)* With a configured agent, too, a second message in a conversation
+opens a task of its own: it is sent once the tasks before it have ended, in the order they came,
+unless the agent's backend entry says to send it at once (MCP-9).
+
+Mismatch: the code ends the open mail task from the same sender `CANCELED` (`superseded by a newer
+message`) when a new one is sent, keeps one open mail task per pair under `pair:`, and refuses a
+second mail send on a busy conversation unless it supersedes the task in the way.
 
 **MAIL-33.** *(proposed)* An answer names its task: `send_message(to, task_id, message)` with the
 `task_id` the message carried in the inbox. It completes that task `COMPLETED` with the message, and
 opens no task of its own. A send with no `task_id` to an agent that holds exactly one open mail task
 to the sender answers that one, found by the list of open mail tasks from `to` to the sender
-(STA-1). With none or several it is a new message, with one exception: when `to` has no box or inbox
-and is no configured agent (an A2A or anonymous asker, say), so a new message to it could only be an
-unknown agent, a send with several open tasks from it is refused naming those task ids, to pass one
-as `task_id`. That check comes before the agent lookup, as an answer does. The text is a template
-and the ids are its values. An answer always passes
-the recipient's accept list (TNT-14). Two answers at once complete the task once: the second is
-refused as an answer to an ended task is (MCP-9).
+(STA-1). With none or several it is a new message, with one exception: when the agent lookup refuses
+`to` (it has no box or inbox and is no configured agent, as an A2A or anonymous asker has none, or
+it is out of the caller's reach), so a new message to it could only be an unknown agent, a send with
+several open tasks from it is refused naming those task ids, to pass one as `task_id` (MCP-9's
+text). The ids are the caller's own mail, so the refusal tells it nothing it could not read. An
+answer, with or without `task_id`, always passes the recipient's accept list (TNT-14) and the
+session's selection (MCP-24), which narrow whom a caller can send a new message, never whom it
+answers. Two answers at once complete the task once: the second is refused as an answer
+to an ended task is (MCP-9), and the same answer delivered again returns the task it completed.
+
+Mismatch: the code takes no `task_id` for an answer, and without one answers the single task
+`pair:` names, so with several open a send to an unknown `to` is an unknown agent.
 
 **MAIL-34.** *(proposed)* When nobody waits for a mail task any more, its outcome goes to the
 sender's inbox as mail: the answer, the refusal (MAIL-35) or the timeout (MAIL-27), with the

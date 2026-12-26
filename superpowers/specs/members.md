@@ -93,13 +93,17 @@ it again (`retake`, QUE-5). A take first retakes the member's own mail idle for 
 seconds), then takes new mail; `hotline member take` prints the messages as JSON lines and then
 acks them.
 
-**MBR-5.** *(to go)* There is no reply. A member answers by sending: a send to `T` while `T` holds an open
-mail task to the member (MAIL-3) completes that task `COMPLETED` with the message as the answer, and
-opens no task; a proven member `T` gets the answer as mail (MAIL-22). A send with no such task is a
-new message (MAIL-3). A member's send carries `Hotline-Member-Key` and `Hotline-Member-Token`, so
-its caller is the member's address; a wrong token or a member that left is refused. Without them the
+**MBR-5.** *(to go)* There is no reply. A member answers by sending (MAIL-33): a send to `T` that
+names the task by its `task_id`, or that names none while `T` holds exactly one open mail task to
+the member, completes that task `COMPLETED` with the message as the answer, and opens no task; a
+proven member `T` gets the answer as mail (MAIL-22). Any other send is a new message (MAIL-3). A member's send carries `Hotline-Member-Key` and
+`Hotline-Member-Token`, so its caller is the member's address; a wrong token or a member that left is refused. Without them the
 caller is self-asserted (MCP-2), and its send answers the same way. `POST
-/members/{member_key}/send` and `hotline member send TO TEXT` (`-` reads the text from stdin) do it.
+/members/{member_key}/send` and `hotline member send TO TEXT` (`-` reads the text from stdin) do it;
+they take no `task_id`, so they answer only a single open task.
+
+Mismatch: the code takes no `task_id` for an answer, and without one answers the single task
+`pair:` names.
 
 **MBR-6.** *(to go)* `hotline hook <harness> <event>`, shipped in the package, is every command
 hook: it reads the harness's stdin JSON, calls the routes, and prints that harness's output format.
@@ -124,9 +128,11 @@ and `a2a://inbox/_next`, until its `message` is null, with the member headers `H
 and `Hotline-Member-Token` (MCP-32, MCP-34). A message reads as `{id, from, task_id, context_id,
 text}`, and a notice of the member's own task adds `state` and, for an input, `pending_inputs`
 (MAIL-22), where `from` is the sender's address as `display` shows it: the bare name in `default`,
-`namespace/name` elsewhere. To answer it, call `send_message(to=<its from>, message=…)` with no
-`task_id` (MBR-5): the server instructions and the bundled skill say so. `from` need not be in
+`namespace/name` elsewhere. To answer it, call `send_message(to=<its from>, task_id=<its task_id>,
+message=…)` (MBR-5, MAIL-33): the server instructions and the bundled skill say so. `from` need not be in
 `a2a://agents`; it can be an A2A or anonymous asker.
+
+Mismatch: the instructions and the skill say to answer with no `task_id`.
 
 ## Joining before the harness
 

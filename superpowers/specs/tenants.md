@@ -34,7 +34,7 @@ without tenants.
 boxes and mail, tasks and contexts, the pair index, and the bus topics (all of them keys under
 `t:<tenant>:`, STA-1); so are wake events and `wake.stuck`, whose payload names its tenant
 (MAIL-7). *(proposed)* So are inboxes and notifications, whose payload names its tenant
-(MAIL-23, MAIL-37); the pair index and wakes go. No operation
+(MAIL-23, MAIL-37); wakes go, and the pair index becomes the list of open mail tasks (STA-1). No operation
 reads or writes across tenants. The same name in two tenants is two agents.
 
 **TNT-5.** A configured agent is in every tenant, unless its entry lists `tenants`
@@ -88,7 +88,7 @@ offline check and every refusal about the message or the task. The unknown-agent
 agents that accept the caller. On A2A the refusal is the route's `404` (`No such agent.` or
 `No default agent.`), given after the body is checked.
 
-**TNT-14.** An answer always passes (MAIL-3, MBR-5; *(proposed)* MAIL-33): the recipient opened the
+**TNT-14.** An answer always passes (MAIL-3, MBR-5; *(proposed)* MAIL-33, by `task_id` or not): the recipient opened the
 conversation by sending first. While a caller's name is self-asserted (MCP-2), an accept list keeps
 honest agents apart, not hostile ones; with verified identities (TNT-9) it checks them.
 

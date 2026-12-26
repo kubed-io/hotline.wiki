@@ -154,7 +154,7 @@ plain name or its full addresses (MAIL-24), with whether it is live (MAIL-30). T
 | `to` | string, required | The agent's address, `<namespace>/<name>` as the directory lists it (a bare name means `default/<name>`, MAIL-2), or the `from` of a message in your inbox |
 | `message` | string | The text; required unless `task_id` is given. On a task waiting on input, the reason sent with a `false` approval, or with no `inputs` the answer to every pending input (MCP-35) |
 | `context_id` | string | Continue that conversation |
-| `task_id` | string | The task being answered |
+| `task_id` | string | The task being answered: one of yours waiting on input, or *(proposed)* a message in your inbox, by its `task_id` (MAIL-33) |
 | `inputs` | object, `{"<input_id>": true \| false \| string}` | Answers to the task's pending inputs, by `input_id`, several at once (MCP-35); only with `task_id` |
 | `wait_seconds` | number `>= 0` | Path B only: how long to wait before returning a working handle |
 
@@ -175,8 +175,8 @@ plain:
   a2a://agents/_index.md to inspect.`) that is enabled (`Agent 'foo' is currently offline.`).
 - `message` is given, or `task_id` with `inputs`.
 - `inputs` needs `task_id`.
-- A `task_id` must exist, belong to the caller and have `agent == to`; otherwise
-  `Task 'tsk_…' not found.`
+- A `task_id` must exist, belong to the caller and have `agent == to` (*(proposed)* or name a
+  mail task the caller received from `to`, below); otherwise `Task 'tsk_…' not found.`
 - A task that is terminal or `working` takes no input; the message says to use `context_id` for a
   new turn. A task that isn't `input_required` refuses `inputs` the same way.
 - A task that is `input_required` takes a reply, with or without `inputs` (MCP-35). Every key of
@@ -189,17 +189,25 @@ plain:
   `Context 'ctx_…' not found for agent 'x'; omit context_id to start a new conversation.`
 - A `context_id` whose latest task is `working` or `input_required`: refused, naming that task.
 
-*(proposed)* Three of these change. A `context_id` refuses no second task: with an inbox the
-conversation holds several open mail tasks, and with a configured agent the second waits its turn
-or goes at once (MAIL-32). A `task_id` with a `message` and no `inputs` may name a mail task sent to
-the caller's own inbox by `to`, while it is `submitted` or `working`: that is an answer (MAIL-33).
-A `message` with the `task_id` of the caller's own `working` task is a follow-up: it is that task's
-next turn, queued behind the current one, and to an inbox it lands as a message of the same task.
-Any other task it names is still not found. A send with no `task_id` from a caller that holds
-several open mail tasks from a `to` that has no box, inbox or agent is refused naming them (MAIL-33).
+These change, and the rest stand.
 
-Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), and lets mail
-past it only by superseding (MAIL-3).
+- *(proposed)* A `context_id` refuses no second mail task: the conversation holds several open
+  mail tasks (MAIL-32).
+- *(proposed)* With a configured agent, a second task on a conversation waits its turn or goes at
+  once (MAIL-32).
+- *(proposed)* A `task_id` with a `message` and no `inputs` may name a mail task the caller received
+  from `to`, while it is `submitted` or `working`: that is an answer (MAIL-33). One that has ended
+  is refused, as a second answer is: `Task 'tsk_…' is <state> and takes no answer.`
+- *(proposed)* A `message` with the `task_id` of the caller's own `working` task is a follow-up: it
+  is that task's next turn, queued behind the current one, and to an inbox it lands as a message of
+  the same task. The two never meet: an answer names a task whose caller is `to`, a follow-up one
+  whose caller is the caller. Any other task it names is still not found.
+- *(proposed)* A send with no `task_id` and a `to` the agent lookup refuses, from a caller that
+  holds several open mail tasks from that `to`, is refused naming them (MAIL-33):
+  `Several messages from 'x' wait for your answer: tsk_…, tsk_…. Answer one with task_id=<its id>.`
+
+Mismatch: the code refuses a second open task in one conversation (`ContextBusy`), lets mail past
+it only by superseding (MAIL-3), answers mail only without a `task_id`, and takes no follow-up.
 
 **MCP-41.** *(proposed)* On MCP, `send_message` and every agent tool are refused for a connection
 with no name, before anything is written, with this text:
@@ -330,7 +338,8 @@ text. A refusal is invalid params (-32602) naming the item, never a tool error:
 A bad `Hotline-Agent`, `Hotline-Tasks` or `Hotline-Tools` keeps MCP-1's mapping.
 
 **MCP-24.** The selection is the caller's view in every mode: `a2a://agents` lists only selected
-agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), the message naming
+agents, and `send_message` to one outside it fails as an unknown agent (MCP-9), unless it
+answers mail (MAIL-33), the message naming
 the selection: `Unknown agent 'x'. Available agents in this session's Hotline-Agents selection: a,
 b. Read a2a://agents/_index.md to inspect.` The list is less any agent whose accepts leave the
 caller out (TNT-13). A stale agent-tool name is that text in the `agents` mode and
@@ -646,11 +655,11 @@ mode says `the same tool, task_id, inputs={id: value}`). The working line names
 `Hotline-Tasks` is `auto`, it names "your client's task cancel" instead. On a connection with the
 member key header, the instructions' Mail line names `a2a://inbox/_next`, to be read until its
 message is null (each read acknowledges the one before; answer with `send_message(to=<its from>,
-message=…)`, no `task_id`), the same in both sending modes. Without the header the `directory` mode
+task_id=<its task_id>, message=…)`), the same in both sending modes. Without the header the `directory` mode
 keeps its Mail line and the `agents` mode has none. Behind a gateway each address in the
 instructions, the tool descriptions and the skill carries the request's prefix (DLV-11, RES-14,
-GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 664
-characters plain and 728 once a 16-character prefix is written into their four addresses, and a
+GW-5). The longest instructions, a member's in the `directory` mode with a tasks client, are 675
+characters plain and 739 once a 16-character prefix is written into their four addresses, and a
 test holds them under 800. *(to go)*: every sentence of this row about members, the member key
 header and its Mail line with `_next`. *(proposed)* Every text that says how to answer mail names
 the task: `send_message(to=<its from>, task_id=<its task_id>, message=…)` (MAIL-33). *(proposed)* In both
@@ -658,6 +667,10 @@ sending modes one sentence says that "check your mail" means the `inbox` prompt 
 `a2a://inbox`, take what waits from `a2a://inbox/next`, and answer each with its `task_id`. A parameter's description,
 which kubed-mcp writes no prefix into, names no address. The instructions never name `join`,
 `leave` or `member_id`.
+
+Mismatch: the code's Mail lines and the inbox message's description say to answer with no
+`task_id`, and the instructions are 664 and 728 characters. The hooks' text (MBR-6) keeps saying so
+until it goes.
 
 **MCP-21.** A bundled `hotline` skill teaches reusing `context_id`, answering an input
 (`pending_inputs` and their `value_schema`, `inputs`, a partial answer, a bare reply that accepts
@@ -669,6 +682,9 @@ reading `a2a://tasks/<task_id>?wait=30` for a task still working, and cancelling
 `send_message` result's links are (MCP-33): the task while it works, and *(to go)* for a member
 `a2a://inbox/_next` with how many messages wait. *(proposed)* It teaches answering mail by its
 `task_id` (MAIL-33). It never names `join`, `leave` or `member_id`.
+
+Mismatch: the skill says to answer mail with no `task_id`, and that a new send replaces the open
+one.
 
 **MCP-42.** *(proposed)* Hotline serves one MCP prompt, `inbox`, which Claude Code shows as
 `/mcp__hotline__inbox`. Its few lines tell the agent to read `a2a://inbox`, take each waiting message
